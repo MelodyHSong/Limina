@@ -8,7 +8,7 @@ Built by **Paper Saucer Softworks**, a division of **Cassiopeia Studios**.
 
 ## Features
 
-- **Full-Bleed Mobile Viewfinder**: Edge-to-edge WebGL canvas framed with subtle camcorder reticle brackets, live channel tag, date stamp, and floating right-side quick controls (**Flip**, **HUD**, **Mic**).
+- **Full-Bleed Mobile Viewfinder**: Edge-to-edge WebGL canvas framed with subtle camcorder reticle brackets, live channel tag, date stamp, translucent auto-fading **Zoom Slider** (`1.0×`–`4.0×`), and floating right-side quick controls (**Flip**, **HUD**, **Mic**).
 - **Tap-for-Photo & Hold-for-Video Shutter**:
   - **Default (`Photo` mode)**: Quick tap snaps a full-resolution filtered PNG with instant shutter flash, thumbnail preview, and an actionable **Share / Save** toast.
   - **Press & Hold (~360 ms)**: Smoothly fills a red radial hold ring and locks into **hands-free video recording** until you tap the shutter button again to stop.
@@ -36,6 +36,7 @@ Limina/
 ├── README.md               # Project & developer documentation
 ├── index.html              # Mobile-first Limina Camera Studio shell
 ├── manifest.webmanifest    # PWA manifest for "Add to Home Screen"
+├── sw.js                   # Minimal network-first PWA service worker
 ├── prototype.html          # Original single-file WebGL prototype (reference)
 ├── assets/
 │   ├── favicon.svg         # Scalable Limina isometric room + viewfinder icon
@@ -157,7 +158,9 @@ LiminaCamera.enableTestSignal(true);
 
 ## Developer
 
-- **MelodyHSong** — Creator & Lead Developer, *Paper Saucer Softworks* (a division of *Cassiopeia Studios*)
+- **MelodyHSong** — *Developer | Musician | Writer | World Builder*
+- *"A passionate creative bringing ideas to life through the magic of writing and code."*
+- **Studio:** Paper Saucer Softworks, a division of Cassiopeia Studios
 - **GitHub:** [https://github.com/MelodyHSong](https://github.com/MelodyHSong)
 
 ---

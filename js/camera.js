@@ -36,9 +36,11 @@
     attribute vec2 aPosition;
     varying vec2 vTexCoord;
     uniform float uMirror;
+    uniform float uZoom;
     void main() {
       vec2 uv = aPosition * 0.5 + 0.5;
       if (uMirror > 0.5) uv.x = 1.0 - uv.x;
+      uv = (uv - 0.5) / max(uZoom, 1.0) + 0.5;
       vTexCoord = vec2(uv.x, 1.0 - uv.y);
       gl_Position = vec4(aPosition, 0.0, 1.0);
     }
@@ -233,6 +235,9 @@
 
     let saveBadgeTimer = null;
     let pendingSnapshot = null;
+    let zoomLevel = 1.0;
+    let appliedHardwareZoom = 1.0;
+    let zoomFadeTimer = null;
     const sessionTapes = [];
 
     const testSignal = createTestSignalGenerator();
@@ -274,6 +279,9 @@
     const modePhotoBtn = document.getElementById("mode-photo-btn");
     const modeVideoBtn = document.getElementById("mode-video-btn");
     const latestTapeThumbEl = document.getElementById("latest-tape-thumb");
+    const zoomPillEl = document.getElementById("zoom-pill");
+    const zoomSliderEl = document.getElementById("zoom-slider");
+    const zoomResetBtn = document.getElementById("zoom-reset-btn");
 
     // Settings preferences
     const prefHudBtn = document.getElementById("pref-hud-btn");
@@ -356,6 +364,7 @@
       const uniformLocations = {
         uTime: gl.getUniformLocation(program, "uTime"),
         uMirror: gl.getUniformLocation(program, "uMirror"),
+        uZoom: gl.getUniformLocation(program, "uZoom"),
         uResolution: gl.getUniformLocation(program, "uResolution")
       };
       for (const ctrl of def.controls) {
@@ -724,6 +733,10 @@
           gl.uniform1f(
             compiled.uniforms.uMirror,
             sourceMode === "camera" && appState.facingMode === "user" ? 1.0 : 0.0
+          );
+          gl.uniform1f(
+            compiled.uniforms.uZoom,
+            Math.max(1.0, zoomLevel / Math.max(1.0, appliedHardwareZoom))
           );
           gl.uniform2f(compiled.uniforms.uResolution, canvas.width, canvas.height);
 
@@ -1167,6 +1180,71 @@
     }
 
     // -----------------------------------------------------------------------
+    // Translucent Camera Zoom Control (Hardware + Smooth WebGL uZoom)
+    // -----------------------------------------------------------------------
+    function wakeZoomPill(autoFade = true) {
+      if (!zoomPillEl) return;
+      zoomPillEl.classList.add("is-active");
+      window.clearTimeout(zoomFadeTimer);
+      if (autoFade) {
+        zoomFadeTimer = window.setTimeout(() => {
+          zoomPillEl.classList.remove("is-active");
+        }, 1800);
+      }
+    }
+
+    function applyZoomLevel(nextZoom, keepAwake = true) {
+      const clamped = Math.min(4.0, Math.max(1.0, Number(nextZoom) || 1.0));
+      zoomLevel = clamped;
+
+      if (zoomSliderEl) zoomSliderEl.value = clamped.toFixed(2);
+      if (zoomResetBtn) {
+        zoomResetBtn.textContent = `${clamped.toFixed(1)}×`;
+        zoomResetBtn.classList.toggle("is-zoomed", clamped > 1.02);
+      }
+
+      // Use native optical/sensor zoom when supported; WebGL uZoom smoothly covers the remainder
+      appliedHardwareZoom = 1.0;
+      if (sourceMode === "camera" && currentStream) {
+        const videoTrack = currentStream.getVideoTracks()[0];
+        if (videoTrack && typeof videoTrack.getCapabilities === "function") {
+          try {
+            const caps = videoTrack.getCapabilities();
+            if (caps && caps.zoom && typeof caps.zoom.min === "number" && typeof caps.zoom.max === "number") {
+              const targetHw = Math.min(caps.zoom.max, Math.max(caps.zoom.min, clamped));
+              appliedHardwareZoom = targetHw / Math.max(caps.zoom.min, 1.0);
+              videoTrack.applyConstraints({ advanced: [{ zoom: targetHw }] }).catch(() => {
+                appliedHardwareZoom = 1.0;
+              });
+            }
+          } catch {
+            appliedHardwareZoom = 1.0;
+          }
+        }
+      }
+
+      if (keepAwake) wakeZoomPill(true);
+    }
+
+    if (zoomSliderEl) {
+      zoomSliderEl.addEventListener("pointerdown", () => wakeZoomPill(false));
+      zoomSliderEl.addEventListener("focus", () => wakeZoomPill(false));
+      zoomSliderEl.addEventListener("input", () => {
+        applyZoomLevel(parseFloat(zoomSliderEl.value), false);
+      });
+      zoomSliderEl.addEventListener("pointerup", () => wakeZoomPill(true));
+      zoomSliderEl.addEventListener("pointercancel", () => wakeZoomPill(true));
+      zoomSliderEl.addEventListener("change", () => wakeZoomPill(true));
+      zoomSliderEl.addEventListener("blur", () => wakeZoomPill(true));
+    }
+
+    if (zoomResetBtn) {
+      zoomResetBtn.addEventListener("click", () => {
+        applyZoomLevel(1.0, true);
+      });
+    }
+
+    // -----------------------------------------------------------------------
     // Mode Tabs, Rail Controls & Settings Event Listeners
     // -----------------------------------------------------------------------
     if (modePhotoBtn) {
@@ -1188,6 +1266,7 @@
     if (flipBtn) {
       flipBtn.addEventListener("click", () => {
         appState.facingMode = appState.facingMode === "environment" ? "user" : "environment";
+        applyZoomLevel(1.0, false);
         saveState();
         if (sourceMode === "camera") {
           startCamera();
@@ -1305,10 +1384,11 @@
       enableTestSignal,
       selectFilter,
       setCaptureMode,
+      setZoom: (z) => applyZoomLevel(z, true),
       toggleRecording,
       captureSnapshot,
       setStageMode,
-      getState: () => ({ ...appState, sourceMode, captureMode })
+      getState: () => ({ ...appState, sourceMode, captureMode, zoomLevel })
     };
   }
 

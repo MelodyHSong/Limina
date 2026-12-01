@@ -24,10 +24,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>LIMINA — Found Footage Camera Studio</title>
 
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=4">
-  <link rel="apple-touch-icon" href="assets/logo.png?v=4">
-  <link rel="manifest" href="manifest.webmanifest?v=4">
-  <link rel="stylesheet" href="css/styles.css?v=4">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=5">
+  <link rel="apple-touch-icon" href="assets/logo.png?v=5">
+  <link rel="manifest" href="manifest.webmanifest?v=5">
+  <link rel="stylesheet" href="css/styles.css?v=5">
 </head>
 <body class="tab-camera">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -304,6 +304,23 @@
 
         <!-- Bottom Floating Camera Controls (Camera Tab Only) -->
         <div class="camera-bottom-overlay" id="camera-bottom-overlay">
+          <!-- Translucent Zoom Control (fades back when idle so framing stays clear) -->
+          <div class="zoom-pill" id="zoom-pill" aria-label="Camera Zoom Control">
+            <button type="button" class="zoom-pill__readout" id="zoom-reset-btn" title="Tap to reset zoom to 1.0x" aria-label="Reset zoom to 1.0x">
+              1.0×
+            </button>
+            <input
+              type="range"
+              id="zoom-slider"
+              class="zoom-pill__slider"
+              min="1"
+              max="4"
+              step="0.05"
+              value="1"
+              aria-label="Camera Zoom Level"
+            >
+          </div>
+
           <!-- Scrollable Filter Chips -->
           <div id="quick-filter-chips" class="filter-strip" role="group" aria-label="Quick Camera Filter Selector"></div>
 
@@ -476,13 +493,23 @@
             </button>
           </div>
 
-          <div class="form-group" style="margin-top: 0.25rem;">
+          <div class="form-group" style="margin-top: 0.25rem; margin-bottom: 0.9rem;">
             <label for="pref-resolution-select">Target Camera Resolution</label>
             <select id="pref-resolution-select" class="form-control">
               <option value="480p">480p Retro VHS (640×480)</option>
               <option value="720p" selected>720p Balanced HD (1280×720)</option>
               <option value="1080p">1080p Full HD (1920×1080)</option>
             </select>
+          </div>
+
+          <div class="dev-toggle-row" style="margin-bottom: 0;">
+            <div class="dev-toggle-row__info">
+              <span class="dev-toggle-row__title">Save as Web App</span>
+              <span class="dev-toggle-row__desc" id="install-pwa-desc">Add Limina to your home screen for fullscreen shooting</span>
+            </div>
+            <button type="button" class="btn btn--primary" id="install-pwa-btn" style="min-height: 38px; padding: 0.35rem 0.85rem; font-size: 0.8rem;">
+              Install
+            </button>
           </div>
         </article>
 
@@ -662,7 +689,7 @@ node scripts/sync-passcode.mjs</code></pre>
         <article class="card card--hero viewfinder-frame about-hero">
           <div class="hero-hud">
             <span class="tag-badge">LIMINA // DOCS</span>
-            <span class="rec-pill" aria-hidden="true"><span class="rec-dot"></span>v1.0.0-dev</span>
+            <span class="rec-pill" aria-hidden="true"><span class="rec-dot"></span>v1.0.1-dev</span>
           </div>
 
           <div class="about-hero__brand">
@@ -764,12 +791,12 @@ node scripts/sync-passcode.mjs</code></pre>
             <div class="dev-profile__meta">
               <h2 class="dev-profile__name">MelodyHSong</h2>
               <span class="dev-profile__handle">@MelodyHSong</span>
-              <span class="dev-profile__role">Creator &bull; Paper Saucer Softworks / Cassiopeia Studios</span>
+              <span class="dev-profile__role">Developer | Musician | Writer | World Builder</span>
             </div>
           </div>
 
-          <p class="text-muted" style="margin-top: 0.75rem;">
-            Designing creative mobile-first web apps, real-time WebGL shaders, and indie software under Paper Saucer Softworks, a division of Cassiopeia Studios.
+          <p class="dev-profile__bio">
+            A passionate creative bringing ideas to life through the magic of writing and code.
           </p>
 
           <div class="btn-group">
@@ -940,6 +967,49 @@ SOFTWARE.</pre>
   </dialog>
 
   <!-- =====================================================================
+       ☆ 4.25 Install as Web App (Add to Home Screen) Modal
+       ===================================================================== -->
+  <dialog id="install-pwa-modal" class="modal" aria-labelledby="install-pwa-title">
+    <div class="modal__header">
+      <h2 id="install-pwa-title" style="margin: 0; font-family: var(--font-mono); font-size: 0.96rem; letter-spacing: 0.06em;">
+        ADD TO HOME SCREEN
+      </h2>
+      <button type="button" class="icon-btn" data-modal-close aria-label="Close install instructions">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="modal__body">
+      <p style="margin-bottom: 0.85rem;">
+        Save <strong>Limina</strong> to your home screen for instant launch and fullscreen mobile framing without browser bars.
+      </p>
+
+      <div class="install-steps-box" id="install-steps-ios">
+        <span class="tag-badge" style="margin-bottom: 0.45rem;">iOS SAFARI</span>
+        <ol class="install-steps-list">
+          <li>Tap the <strong>Share</strong> button in Safari's toolbar.</li>
+          <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+          <li>Tap <strong>Add</strong> in the top-right corner.</li>
+        </ol>
+      </div>
+
+      <div class="install-steps-box" id="install-steps-android" style="margin-top: 0.75rem;">
+        <span class="tag-badge" style="margin-bottom: 0.45rem;">ANDROID CHROME / EDGE</span>
+        <ol class="install-steps-list">
+          <li>Open the browser menu (<strong>⋮</strong>) in the top corner.</li>
+          <li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
+          <li>Confirm by tapping <strong>Install</strong>.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="modal__footer">
+      <button type="button" class="btn btn--primary" data-modal-close>Got It</button>
+    </div>
+  </dialog>
+
+  <!-- =====================================================================
        ☆ 4.5 Developer Passcode Unlock Modal
        ===================================================================== -->
   <dialog id="dev-passcode-modal" class="modal" aria-labelledby="dev-passcode-title" aria-describedby="dev-passcode-desc">
@@ -1004,9 +1074,9 @@ SOFTWARE.</pre>
        ===================================================================== -->
   <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="js/dev-lock.js?v=3" defer></script>
-  <script src="js/filters.js?v=3" defer></script>
-  <script src="js/camera.js?v=3" defer></script>
-  <script src="js/main.js?v=3" defer></script>
+  <script src="js/dev-lock.js?v=5" defer></script>
+  <script src="js/filters.js?v=5" defer></script>
+  <script src="js/camera.js?v=5" defer></script>
+  <script src="js/main.js?v=5" defer></script>
 </body>
 </html>

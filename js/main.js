@@ -852,6 +852,101 @@
   }
 
   // =========================================================================
+  // ☆ 6.5 Save as Web App (PWA Install / Add to Home Screen)
+  // =========================================================================
+  let deferredInstallPrompt = null;
+
+  function isStandaloneApp() {
+    return (
+      window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone === true
+    );
+  }
+
+  function updateInstallButtonUI() {
+    const installBtn = document.getElementById("install-pwa-btn");
+    const installDesc = document.getElementById("install-pwa-desc");
+    if (!installBtn) return;
+
+    if (isStandaloneApp()) {
+      installBtn.textContent = "Installed";
+      installBtn.disabled = true;
+      installBtn.classList.remove("btn--primary");
+      if (installDesc) {
+        installDesc.textContent = "Limina is running as an installed home-screen web app.";
+      }
+      return;
+    }
+
+    installBtn.disabled = false;
+    installBtn.classList.add("btn--primary");
+    installBtn.textContent = deferredInstallPrompt ? "Install App" : "Add to Home";
+  }
+
+  function initPwaInstall() {
+    const installBtn = document.getElementById("install-pwa-btn");
+
+    // Register lightweight service worker over HTTPS / localhost so Chromium fires beforeinstallprompt
+    if (
+      "serviceWorker" in navigator &&
+      window.isSecureContext &&
+      window.location.protocol !== "file:"
+    ) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {
+        // Non-fatal if service worker registration is blocked
+      });
+    }
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      updateInstallButtonUI();
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      updateInstallButtonUI();
+      toast("Limina saved to your home screen!", { type: "success" });
+    });
+
+    if (installBtn) {
+      installBtn.addEventListener("click", async () => {
+        if (isStandaloneApp()) {
+          toast("Limina is already installed on your home screen.", { type: "info" });
+          return;
+        }
+
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          try {
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice && choice.outcome === "accepted") {
+              toast("Installing Limina to your home screen...", { type: "success" });
+            }
+          } catch {
+            // Fall through
+          }
+          deferredInstallPrompt = null;
+          updateInstallButtonUI();
+          return;
+        }
+
+        // Highlight the matching mobile platform instructions inside the install modal
+        const ua = navigator.userAgent || "";
+        const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1);
+        const iosBox = document.getElementById("install-steps-ios");
+        const androidBox = document.getElementById("install-steps-android");
+        if (iosBox) iosBox.classList.toggle("is-recommended", isIOS);
+        if (androidBox) androidBox.classList.toggle("is-recommended", !isIOS);
+
+        modal.open("install-pwa-modal");
+      });
+    }
+
+    updateInstallButtonUI();
+  }
+
+  // =========================================================================
   // ☆ 7. Public Helper Namespace & Bootstrap
   // =========================================================================
   const api = {
@@ -877,6 +972,7 @@
     initThemeToggle();
     initNavigation();
     initUIHelpers();
+    initPwaInstall();
     initDevLock();
     initDesktopGateControls();
   });
