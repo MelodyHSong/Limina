@@ -1,0 +1,883 @@
+// ☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆
+// ☆ Author: ☆ MelodyHSong ☆
+// ☆ Language: JavaScript (ES6+)
+// ☆ File Name: js/main.js
+// ☆ Date: 2026-11-30
+// ☆
+// ☆ Description: Zero-dependency mobile web app runtime providing desktop
+// ☆              browser detection & warning gate, passcode-locked dev
+// ☆              options & testing modals, Limina Tape Dark / Fluorescent
+// ☆              theme toggle, tabbed mobile navigation, modals & toasts.
+// ☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆
+
+(() => {
+  "use strict";
+
+  // =========================================================================
+  // ☆ 1. App Configuration
+  // =========================================================================
+  const APP_CONFIG = {
+    enforceMobileOnly: true,      // Display warning gate on desktop browsers
+    desktopMinWidth: 900,         // Width threshold (px) for desktop screens
+    allowDesktopOverride: true,   // Set to false in production to hide preview button
+    requireDevPasscode: true,     // Require obfuscated .env passcode for dev options & test modals
+    devMaxAttempts: 5,            // Failed attempts before temporary cooldown
+    devCooldownMs: 15000,         // Cooldown duration (ms) after max attempts
+    defaultTheme: "dark",         // "dark" (#121519 Tape Dark) or "light" (#f3efe2 Fluorescent)
+    defaultTab: "camera",
+    themeStorageKey: "limina-mobile-theme",
+    devSessionStorageKey: "limina-dev-unlocked"
+  };
+
+  // Runtime state
+  const state = {
+    activeTab: APP_CONFIG.defaultTab,
+    desktopPreviewActive: false,
+    drawerOpen: false,
+    theme: APP_CONFIG.defaultTheme,
+    devUnlocked: false,
+    devFailedAttempts: 0,
+    devLockedUntil: 0,
+    pendingDevAction: null,
+    cooldownTimerId: null
+  };
+
+  // Theme icons (Sun shown in dark mode to switch to light; Moon shown in light mode)
+  const THEME_ICONS = {
+    sun: '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>',
+    moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>'
+  };
+
+  const EYE_ICONS = {
+    show: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>',
+    hide: '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>'
+  };
+
+  // =========================================================================
+  // ☆ 2. Safe Storage Helpers
+  // =========================================================================
+  function safeGetStorage(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  function safeSetStorage(key, value) {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch {
+      // Ignore storage errors in restricted/private contexts
+    }
+  }
+
+  function safeGetSession(key) {
+    try {
+      return window.sessionStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  function safeSetSession(key, value) {
+    try {
+      window.sessionStorage.setItem(key, value);
+    } catch {
+      // Ignore session storage errors in restricted contexts
+    }
+  }
+
+  function safeRemoveSession(key) {
+    try {
+      window.sessionStorage.removeItem(key);
+    } catch {
+      // Ignore session storage errors
+    }
+  }
+
+  function isDevUnlocked() {
+    return !APP_CONFIG.requireDevPasscode || state.devUnlocked;
+  }
+
+  // =========================================================================
+  // ☆ 3. Desktop Browser Detection & Warning Gate
+  // =========================================================================
+  function detectDeviceEnvironment() {
+    const ua = navigator.userAgent || "";
+    const uaDataMobile = Boolean(navigator.userAgentData && navigator.userAgentData.mobile);
+    const mobileUARegex = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+    const isTouchIPad = navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1;
+    const isMobileUA = uaDataMobile || mobileUARegex || isTouchIPad;
+
+    const hasCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
+    const hasFinePointer = window.matchMedia("(pointer: fine)").matches;
+    const touchPoints = navigator.maxTouchPoints || 0;
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+
+    const isMobile = isMobileUA || (hasCoarsePointer && width < APP_CONFIG.desktopMinWidth);
+    const isDesktop = !isMobile;
+
+    return {
+      isMobile,
+      isDesktop,
+      width,
+      height,
+      touchPoints,
+      pointerLabel: hasCoarsePointer ? "Touch / Coarse" : hasFinePointer ? "Mouse / Fine" : "Unknown"
+    };
+  }
+
+  function updateEnvironmentDiagnostics(env) {
+    const viewportText = `${env.width}×${env.height}`;
+    const touchText = env.touchPoints > 0 ? `${env.touchPoints} pts` : "None";
+
+    const diagViewport = document.getElementById("diag-viewport");
+    const diagPointer = document.getElementById("diag-pointer");
+    const diagTouch = document.getElementById("diag-touch");
+
+    if (diagViewport) diagViewport.textContent = `Viewport: ${viewportText}`;
+    if (diagPointer) diagPointer.textContent = `Pointer: ${env.pointerLabel}`;
+    if (diagTouch) diagTouch.textContent = `Touch: ${touchText}`;
+
+    const statViewport = document.getElementById("stat-viewport");
+    const statDevice = document.getElementById("stat-device");
+    const statTouch = document.getElementById("stat-touch");
+
+    if (statViewport) statViewport.textContent = viewportText;
+    if (statDevice) {
+      statDevice.textContent = env.isMobile ? "Mobile" : state.desktopPreviewActive ? "Dev Frame" : "Desktop";
+    }
+    if (statTouch) statTouch.textContent = env.touchPoints > 0 ? "Enabled" : "Pointer";
+  }
+
+  function evaluateDesktopGate() {
+    const gate = document.getElementById("desktop-gate");
+    const previewBtn = document.getElementById("desktop-preview-btn");
+    const devBar = document.getElementById("dev-preview-bar");
+    const appShell = document.getElementById("app-shell");
+
+    const env = detectDeviceEnvironment();
+    updateEnvironmentDiagnostics(env);
+
+    if (!gate || !appShell) return env;
+
+    if (env.isMobile) {
+      state.desktopPreviewActive = false;
+    }
+
+    if (previewBtn) {
+      previewBtn.hidden = !APP_CONFIG.allowDesktopOverride;
+    }
+
+    const canPreview = state.desktopPreviewActive && isDevUnlocked();
+    const shouldBlock = APP_CONFIG.enforceMobileOnly && env.isDesktop && !canPreview;
+
+    gate.hidden = !shouldBlock;
+    appShell.hidden = shouldBlock;
+    document.body.classList.toggle("is-locked", shouldBlock || state.drawerOpen);
+    document.body.classList.toggle("is-desktop-preview", env.isDesktop && canPreview);
+
+    if (devBar) {
+      devBar.hidden = !(env.isDesktop && canPreview);
+    }
+
+    // Start the camera only once the mobile shell is actually visible
+    if (!shouldBlock && window.LiminaCamera && typeof window.LiminaCamera.ensureStarted === "function") {
+      window.LiminaCamera.ensureStarted();
+    }
+
+    return env;
+  }
+
+  function initDesktopGateControls() {
+    const previewBtn = document.getElementById("desktop-preview-btn");
+    const exitPreviewBtn = document.getElementById("dev-exit-preview-btn");
+    const copyUrlBtn = document.getElementById("desktop-copy-url-btn");
+
+    if (previewBtn) {
+      previewBtn.addEventListener("click", () => {
+        if (!APP_CONFIG.allowDesktopOverride) return;
+        requestDevAccess("preview");
+      });
+    }
+
+    if (exitPreviewBtn) {
+      exitPreviewBtn.addEventListener("click", () => {
+        lockDevMode({ silent: true });
+        toast("Developer preview locked.", { type: "info" });
+      });
+    }
+
+    if (copyUrlBtn) {
+      copyUrlBtn.addEventListener("click", async () => {
+        const copied = await copyText(window.location.href);
+        if (copied) {
+          const original = copyUrlBtn.textContent;
+          copyUrlBtn.textContent = "Link Copied!";
+          window.setTimeout(() => {
+            copyUrlBtn.textContent = original;
+          }, 2000);
+        }
+      });
+    }
+
+    window.addEventListener("resize", evaluateDesktopGate, { passive: true });
+    evaluateDesktopGate();
+  }
+
+  // =========================================================================
+  // ☆ 3.5 Developer Passcode Lock & Protected Controls / Testing Modals
+  // =========================================================================
+  function applyDevModeUI() {
+    const unlocked = isDevUnlocked();
+
+    document.querySelectorAll("[data-dev-only]").forEach((el) => {
+      el.hidden = !unlocked;
+    });
+
+    document.querySelectorAll("[data-dev-locked]").forEach((el) => {
+      el.hidden = unlocked;
+    });
+
+    const drawerChip = document.getElementById("drawer-dev-chip");
+    if (drawerChip) {
+      drawerChip.textContent = unlocked ? "Unlocked" : "Locked";
+      drawerChip.classList.toggle("is-unlocked", unlocked);
+    }
+
+    const previewLabel = document.getElementById("desktop-preview-btn-label");
+    if (previewLabel) {
+      previewLabel.textContent = unlocked
+        ? "Enter Developer Preview (Mobile Frame)"
+        : "Developer Preview (Passcode)";
+    }
+
+    const gateToggleBtn = document.getElementById("dev-toggle-gate-btn");
+    if (gateToggleBtn) {
+      gateToggleBtn.textContent = APP_CONFIG.enforceMobileOnly ? "Enabled" : "Disabled";
+    }
+  }
+
+  function showPasscodeError(message) {
+    const errorEl = document.getElementById("dev-passcode-error");
+    if (!errorEl) return;
+    if (!message) {
+      errorEl.hidden = true;
+      errorEl.textContent = "";
+    } else {
+      errorEl.textContent = message;
+      errorEl.hidden = false;
+    }
+  }
+
+  function shakePasscodeModal() {
+    const dialog = document.getElementById("dev-passcode-modal");
+    if (!dialog) return;
+    dialog.classList.remove("is-shaking");
+    void dialog.offsetWidth;
+    dialog.classList.add("is-shaking");
+  }
+
+  function updateCooldownUI() {
+    const submitBtn = document.getElementById("dev-passcode-submit");
+    const input = document.getElementById("dev-passcode-input");
+    const remainingMs = state.devLockedUntil - Date.now();
+
+    if (remainingMs > 0) {
+      const secs = Math.ceil(remainingMs / 1000);
+      showPasscodeError(`Too many attempts. Try again in ${secs}s.`);
+      if (submitBtn) submitBtn.disabled = true;
+      if (input) input.disabled = true;
+      return true;
+    }
+
+    if (state.cooldownTimerId) {
+      window.clearInterval(state.cooldownTimerId);
+      state.cooldownTimerId = null;
+    }
+    if (submitBtn) submitBtn.disabled = false;
+    if (input) input.disabled = false;
+    return false;
+  }
+
+  function runDevAction(action) {
+    if (action === "preview") {
+      state.desktopPreviewActive = true;
+      evaluateDesktopGate();
+      toast("Developer mobile frame unlocked.", { type: "success" });
+    } else if (action && action.startsWith("modal:")) {
+      const targetModalId = action.slice("modal:".length);
+      modal.open(targetModalId);
+    } else if (action === "panel") {
+      if (state.drawerOpen) setDrawerOpen(false);
+      setActiveTab("settings");
+      window.setTimeout(() => {
+        const panel = document.getElementById("utilities");
+        if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 40);
+    }
+  }
+
+  function requestDevAccess(action = "panel") {
+    if (isDevUnlocked()) {
+      runDevAction(action);
+      return;
+    }
+
+    state.pendingDevAction = action;
+    const input = document.getElementById("dev-passcode-input");
+    const toggleBtn = document.getElementById("dev-passcode-toggle");
+
+    if (input) {
+      input.value = "";
+      input.type = "password";
+    }
+    if (toggleBtn) {
+      toggleBtn.setAttribute("aria-pressed", "false");
+      toggleBtn.setAttribute("aria-label", "Show passcode");
+      const svg = toggleBtn.querySelector("svg");
+      if (svg) svg.innerHTML = EYE_ICONS.show;
+    }
+
+    if (!updateCooldownUI()) {
+      showPasscodeError("");
+    }
+
+    modal.open("dev-passcode-modal");
+
+    if (input && !input.disabled) {
+      window.setTimeout(() => input.focus(), 40);
+    }
+  }
+
+  function lockDevMode(options = {}) {
+    state.devUnlocked = false;
+    state.desktopPreviewActive = false;
+    state.pendingDevAction = null;
+    APP_CONFIG.enforceMobileOnly = true;
+    safeRemoveSession(APP_CONFIG.devSessionStorageKey);
+
+    // Close any open dev-protected testing modals immediately
+    document.querySelectorAll("dialog[data-dev-modal-dialog]").forEach((dialog) => {
+      if (dialog.open) modal.close(dialog.id);
+    });
+
+    applyDevModeUI();
+    evaluateDesktopGate();
+
+    if (!options.silent) {
+      toast("Developer options & test modals locked.", { type: "info" });
+    }
+  }
+
+  function initDevLock() {
+    if (safeGetSession(APP_CONFIG.devSessionStorageKey) === "1") {
+      state.devUnlocked = true;
+    }
+
+    const form = document.getElementById("dev-passcode-form");
+    const input = document.getElementById("dev-passcode-input");
+    const toggleBtn = document.getElementById("dev-passcode-toggle");
+    const lockBtn = document.getElementById("dev-lock-btn");
+    const gateToggleBtn = document.getElementById("dev-toggle-gate-btn");
+    const clearStorageBtn = document.getElementById("dev-clear-storage-btn");
+    const passcodeModal = document.getElementById("dev-passcode-modal");
+
+    document.querySelectorAll("[data-dev-unlock]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const action = btn.getAttribute("data-dev-unlock") || "panel";
+        requestDevAccess(action);
+      });
+    });
+
+    // Guarded dev testing modal triggers
+    document.querySelectorAll("[data-dev-modal]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const modalId = btn.getAttribute("data-dev-modal");
+        if (!modalId) return;
+        if (!isDevUnlocked()) {
+          requestDevAccess(`modal:${modalId}`);
+          return;
+        }
+        modal.open(modalId);
+      });
+    });
+
+    if (toggleBtn && input) {
+      toggleBtn.addEventListener("click", () => {
+        const revealing = input.type === "password";
+        input.type = revealing ? "text" : "password";
+        toggleBtn.setAttribute("aria-pressed", String(revealing));
+        toggleBtn.setAttribute("aria-label", revealing ? "Hide passcode" : "Show passcode");
+        const svg = toggleBtn.querySelector("svg");
+        if (svg) svg.innerHTML = revealing ? EYE_ICONS.hide : EYE_ICONS.show;
+        input.focus();
+      });
+    }
+
+    if (passcodeModal) {
+      passcodeModal.addEventListener("close", () => {
+        if (input) input.value = "";
+        state.pendingDevAction = null;
+      });
+    }
+
+    if (form && input) {
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+
+        if (updateCooldownUI()) {
+          shakePasscodeModal();
+          return;
+        }
+
+        const candidate = input.value;
+        const verifier =
+          window.LiminaDevLock && typeof window.LiminaDevLock.verify === "function"
+            ? window.LiminaDevLock.verify
+            : null;
+
+        if (!verifier) {
+          showPasscodeError("Verifier unavailable. Run scripts/sync-passcode.mjs.");
+          shakePasscodeModal();
+          return;
+        }
+
+        if (verifier(candidate)) {
+          const action = state.pendingDevAction || "panel";
+          state.devFailedAttempts = 0;
+          state.devLockedUntil = 0;
+          state.devUnlocked = true;
+          safeSetSession(APP_CONFIG.devSessionStorageKey, "1");
+
+          input.value = "";
+          showPasscodeError("");
+          modal.close("dev-passcode-modal");
+          applyDevModeUI();
+          evaluateDesktopGate();
+
+          if (action !== "preview") {
+            toast("Developer options unlocked.", { type: "success" });
+          }
+          runDevAction(action);
+        } else {
+          state.devFailedAttempts += 1;
+          const remaining = APP_CONFIG.devMaxAttempts - state.devFailedAttempts;
+
+          if (remaining <= 0) {
+            state.devFailedAttempts = 0;
+            state.devLockedUntil = Date.now() + APP_CONFIG.devCooldownMs;
+            input.value = "";
+            updateCooldownUI();
+            if (state.cooldownTimerId) window.clearInterval(state.cooldownTimerId);
+            state.cooldownTimerId = window.setInterval(() => {
+              if (!updateCooldownUI()) {
+                showPasscodeError("");
+                if (input) input.focus();
+              }
+            }, 500);
+          } else {
+            showPasscodeError(`Invalid passcode (${remaining} attempt${remaining === 1 ? "" : "s"} left).`);
+            input.select();
+          }
+
+          shakePasscodeModal();
+        }
+      });
+    }
+
+    if (lockBtn) {
+      lockBtn.addEventListener("click", () => lockDevMode());
+    }
+
+    if (gateToggleBtn) {
+      gateToggleBtn.addEventListener("click", () => {
+        if (!isDevUnlocked()) return;
+        APP_CONFIG.enforceMobileOnly = !APP_CONFIG.enforceMobileOnly;
+        applyDevModeUI();
+        evaluateDesktopGate();
+        toast(
+          APP_CONFIG.enforceMobileOnly
+            ? "Desktop warning gate enabled."
+            : "Desktop warning gate bypassed for session.",
+          { type: "warning" }
+        );
+      });
+    }
+
+    if (clearStorageBtn) {
+      clearStorageBtn.addEventListener("click", () => {
+        if (!isDevUnlocked()) return;
+        try {
+          window.localStorage.clear();
+        } catch {
+          // Ignore storage errors
+        }
+        setTheme(APP_CONFIG.defaultTheme);
+        toast("Local app storage cleared.", { type: "info" });
+      });
+    }
+
+    applyDevModeUI();
+  }
+
+  // =========================================================================
+  // ☆ 4. Limina Tape Dark / Fluorescent Light Theme Switcher
+  // =========================================================================
+  function setTheme(themeName) {
+    const normalized = themeName === "light" ? "light" : "dark";
+    state.theme = normalized;
+
+    document.documentElement.setAttribute("data-theme", normalized);
+    safeSetStorage(APP_CONFIG.themeStorageKey, normalized);
+
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute("content", normalized === "light" ? "#f3efe2" : "#121519");
+    }
+
+    const toggleBtn = document.getElementById("theme-toggle-btn");
+    const themeIcon = document.getElementById("theme-icon");
+    const statTheme = document.getElementById("stat-theme");
+
+    if (toggleBtn) {
+      const isLight = normalized === "light";
+      toggleBtn.setAttribute("aria-pressed", String(isLight));
+      toggleBtn.setAttribute(
+        "aria-label",
+        isLight ? "Switch to Tape Dark theme" : "Switch to Fluorescent light theme"
+      );
+    }
+
+    if (themeIcon) {
+      themeIcon.innerHTML = normalized === "light" ? THEME_ICONS.moon : THEME_ICONS.sun;
+    }
+
+    if (statTheme) {
+      statTheme.textContent = normalized === "light" ? "Fluorescent" : "Tape Dark";
+    }
+  }
+
+  function toggleTheme() {
+    const next = state.theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    toast(
+      next === "dark" ? "Switched to Tape Dark theme" : "Switched to Fluorescent theme",
+      { type: "info", duration: 2200 }
+    );
+  }
+
+  function initThemeToggle() {
+    const saved = safeGetStorage(APP_CONFIG.themeStorageKey);
+    setTheme(saved || APP_CONFIG.defaultTheme);
+
+    const toggleBtn = document.getElementById("theme-toggle-btn");
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", toggleTheme);
+    }
+  }
+
+  // =========================================================================
+  // ☆ 5. Mobile Tab View Switcher & Slide-Over Navigation Drawer
+  // =========================================================================
+  function setActiveTab(tabId) {
+    const validPanels = Array.from(document.querySelectorAll("[data-tab-panel]"));
+    const matchExists = validPanels.some((p) => p.getAttribute("data-tab-panel") === tabId);
+    const resolved = matchExists ? tabId : APP_CONFIG.defaultTab;
+    state.activeTab = resolved;
+
+    validPanels.forEach((panel) => {
+      panel.hidden = panel.getAttribute("data-tab-panel") !== resolved;
+    });
+
+    document.body.classList.toggle("tab-camera", resolved === "camera");
+
+    document.querySelectorAll("[data-tab-link]").forEach((link) => {
+      const isMatch = link.getAttribute("data-tab-link") === resolved;
+      link.classList.toggle("is-active", isMatch);
+      if (isMatch) {
+        link.setAttribute("aria-current", "page");
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    });
+
+    if (window.LiminaCamera && typeof window.LiminaCamera.setStageMode === "function") {
+      window.LiminaCamera.setStageMode(resolved);
+    }
+
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+
+  function setDrawerOpen(open) {
+    const drawer = document.getElementById("nav-drawer");
+    const backdrop = document.getElementById("drawer-backdrop");
+    const openBtn = document.getElementById("drawer-open-btn");
+    const closeBtn = document.getElementById("drawer-close-btn");
+
+    state.drawerOpen = Boolean(open);
+
+    if (drawer) {
+      drawer.classList.toggle("is-open", state.drawerOpen);
+      drawer.setAttribute("aria-hidden", String(!state.drawerOpen));
+    }
+    if (backdrop) {
+      backdrop.classList.toggle("is-open", state.drawerOpen);
+      backdrop.setAttribute("aria-hidden", String(!state.drawerOpen));
+    }
+    if (openBtn) {
+      openBtn.setAttribute("aria-expanded", String(state.drawerOpen));
+    }
+
+    const gate = document.getElementById("desktop-gate");
+    const gateVisible = gate && !gate.hidden;
+    document.body.classList.toggle("is-locked", state.drawerOpen || gateVisible);
+
+    if (state.drawerOpen && closeBtn) {
+      closeBtn.focus();
+    } else if (!state.drawerOpen && openBtn) {
+      openBtn.focus();
+    }
+  }
+
+  function initNavigation() {
+    const openBtn = document.getElementById("drawer-open-btn");
+    const closeBtn = document.getElementById("drawer-close-btn");
+    const backdrop = document.getElementById("drawer-backdrop");
+
+    if (openBtn) openBtn.addEventListener("click", () => setDrawerOpen(true));
+    if (closeBtn) closeBtn.addEventListener("click", () => setDrawerOpen(false));
+    if (backdrop) backdrop.addEventListener("click", () => setDrawerOpen(false));
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && state.drawerOpen) {
+        setDrawerOpen(false);
+      }
+    });
+
+    document.querySelectorAll("[data-tab-link]").forEach((el) => {
+      el.addEventListener("click", (event) => {
+        const targetTab = el.getAttribute("data-tab-link");
+        if (!targetTab) return;
+        event.preventDefault();
+        if (state.drawerOpen) setDrawerOpen(false);
+        setActiveTab(targetTab);
+      });
+    });
+
+    setActiveTab(APP_CONFIG.defaultTab);
+  }
+
+  // =========================================================================
+  // ☆ 6. Reusable UI Helpers: Toast, Modal & Copy-to-Clipboard
+  // =========================================================================
+  function toast(message, options = {}) {
+    const { type = "info", duration = 3200, action = null } = options;
+    const region = document.getElementById("toast-region");
+    if (!region) return;
+
+    const item = document.createElement("div");
+    item.className = `toast toast--${type}`;
+
+    const textSpan = document.createElement("span");
+    textSpan.className = "toast__text";
+    textSpan.textContent = message;
+    item.appendChild(textSpan);
+
+    if (action && action.label && typeof action.onClick === "function") {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "toast__action";
+      btn.textContent = action.label;
+      btn.addEventListener("click", () => {
+        action.onClick();
+        item.remove();
+      });
+      item.appendChild(btn);
+    }
+
+    region.appendChild(item);
+
+    window.setTimeout(() => {
+      if (!item.isConnected) return;
+      item.classList.add("is-leaving");
+      window.setTimeout(() => item.remove(), 220);
+    }, duration);
+  }
+
+  const modal = {
+    open(id) {
+      const dialog = document.getElementById(id);
+      if (!dialog) return;
+
+      // Enforce dev passcode lock on all testing / dev-only modals
+      if (dialog.hasAttribute("data-dev-modal-dialog") && !isDevUnlocked()) {
+        requestDevAccess(`modal:${id}`);
+        return;
+      }
+
+      if (state.drawerOpen) setDrawerOpen(false);
+      if (typeof dialog.showModal === "function") {
+        if (!dialog.open) dialog.showModal();
+      } else {
+        dialog.setAttribute("open", "");
+      }
+    },
+    close(id) {
+      const dialog = id
+        ? document.getElementById(id)
+        : document.querySelector("dialog[open]");
+      if (!dialog) return;
+      if (typeof dialog.close === "function") {
+        dialog.close();
+      } else {
+        dialog.removeAttribute("open");
+      }
+    }
+  };
+
+  async function copyText(text) {
+    if (!text) return false;
+
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch {
+      // Fall through to legacy textarea fallback
+    }
+
+    try {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.setAttribute("readonly", "");
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.appendChild(textarea);
+      textarea.select();
+      const succeeded = document.execCommand("copy");
+      textarea.remove();
+      return succeeded;
+    } catch {
+      return false;
+    }
+  }
+
+  function initUIHelpers() {
+    document.querySelectorAll("[data-modal-open]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        modal.open(btn.getAttribute("data-modal-open"));
+      });
+    });
+
+    document.querySelectorAll("[data-modal-close]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const parentDialog = btn.closest("dialog");
+        modal.close(parentDialog ? parentDialog.id : undefined);
+      });
+    });
+
+    document.querySelectorAll("dialog.modal").forEach((dialog) => {
+      dialog.addEventListener("click", (event) => {
+        if (event.target === dialog) {
+          modal.close(dialog.id);
+        }
+      });
+    });
+
+    const modalConfirmBtn = document.getElementById("modal-confirm-btn");
+    if (modalConfirmBtn) {
+      modalConfirmBtn.addEventListener("click", () => {
+        modal.close("demo-modal");
+        toast("Dev test modal confirmed.", { type: "success" });
+      });
+    }
+
+    const toastDemoMessages = {
+      info: "Limina viewfinder HUD ready.",
+      success: "Preset saved to tape memory!",
+      warning: "Low-light noise boost active — check exposure.",
+      danger: "REC alert — check camera permissions."
+    };
+
+    document.querySelectorAll("[data-toast-demo]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!isDevUnlocked()) {
+          requestDevAccess("panel");
+          return;
+        }
+        const type = btn.getAttribute("data-toast-demo") || "info";
+        toast(toastDemoMessages[type] || toastDemoMessages.info, { type });
+      });
+    });
+
+    document.querySelectorAll("[data-copy-target]").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const targetId = btn.getAttribute("data-copy-target");
+        const targetEl = targetId ? document.getElementById(targetId) : null;
+        if (!targetEl) return;
+
+        const copied = await copyText(targetEl.textContent || "");
+        if (copied) {
+          const original = btn.textContent;
+          btn.textContent = "Copied!";
+          btn.classList.add("is-copied");
+          toast("Snippet copied to clipboard!", { type: "success", duration: 2000 });
+          window.setTimeout(() => {
+            btn.textContent = original;
+            btn.classList.remove("is-copied");
+          }, 1800);
+        } else {
+          toast("Unable to access clipboard in this browser.", { type: "danger" });
+        }
+      });
+    });
+
+    const demoForm = document.getElementById("demo-form");
+    if (demoForm) {
+      demoForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!isDevUnlocked()) {
+          requestDevAccess("panel");
+          return;
+        }
+        const formData = new FormData(demoForm);
+        const name = String(formData.get("project_name") || "Untitled Tape").trim();
+        toast(`Dev test form submitted: "${name}"`, { type: "success" });
+      });
+    }
+  }
+
+  // =========================================================================
+  // ☆ 7. Public Helper Namespace & Bootstrap
+  // =========================================================================
+  const api = {
+    config: APP_CONFIG,
+    toast,
+    modal,
+    copyText,
+    setTheme,
+    toggleTheme,
+    setTab: setActiveTab,
+    checkDevice: evaluateDesktopGate,
+    dev: {
+      isUnlocked: isDevUnlocked,
+      promptUnlock: requestDevAccess,
+      lock: lockDevMode
+    }
+  };
+
+  window.MHS = api;
+  window.Limina = api;
+
+  document.addEventListener("DOMContentLoaded", () => {
+    initThemeToggle();
+    initNavigation();
+    initUIHelpers();
+    initDevLock();
+    initDesktopGateControls();
+  });
+})();

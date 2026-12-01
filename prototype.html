@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Found Footage Camera Studio</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #000;
+            color: #fff;
+            font-family: system-ui, -apple-system, sans-serif;
+            height: 100dvh;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* Top HUD Bar */
+        .top-hud {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            right: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            z-index: 20;
+        }
+
+        select,
+        button {
+            background: rgba(18, 18, 15, 0.78);
+            color: #f4f1c8;
+            border: 1px solid rgba(244, 241, 200, 0.38);
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: 600;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            cursor: pointer;
+        }
+
+        select {
+            padding: 10px 16px;
+            appearance: none;
+            -webkit-appearance: none;
+            padding-right: 32px;
+            background-image: url("data:image/svg+xml;utf8,<svg fill='%23f4f1c8' height='16' viewBox='0 0 24 24' width='16' xmlns='http://www.w3.org/2000/svg'><path d='M7 10l5 5 5-5z'/></svg>");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+        }
+
+        button {
+            padding: 10px 18px;
+        }
+
+        button.recording {
+            background: rgba(185, 28, 28, 0.88);
+            border-color: #fca5a5;
+            color: #fff;
+        }
+
+        /* Collapsible Settings Dropdown */
+        .fx-dropdown {
+            position: fixed;
+            top: 66px;
+            right: 16px;
+            width: 255px;
+            max-height: 58dvh;
+            overflow-y: auto;
+            background: rgba(14, 14, 11, 0.86);
+            border: 1px solid rgba(244, 241, 200, 0.35);
+            border-radius: 16px;
+            padding: 14px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+            z-index: 20;
+            font-size: 12px;
+            color: #f4f1c8;
+        }
+
+        .fx-dropdown.open {
+            display: flex;
+        }
+
+        .control-row {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .control-header {
+            display: flex;
+            justify-content: space-between;
+            opacity: 0.92;
+        }
+
+        .control-row input[type="range"] {
+            width: 100%;
+            accent-color: #fde047;
+        }
+
+        .dropdown-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 6px;
+            border-top: 1px solid rgba(244, 241, 200, 0.18);
+        }
+
+        .reset-btn {
+            padding: 6px 12px;
+            font-size: 11px;
+            border-radius: 8px;
+        }
+
+        .saved-badge {
+            font-size: 11px;
+            color: #a3e635;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
+
+        .saved-badge.show {
+            opacity: 1;
+        }
+
+        /* Bottom Controls */
+        .bottom-hud {
+            position: fixed;
+            bottom: 28px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            z-index: 15;
+        }
+
+        #status {
+            position: fixed;
+            top: 68px;
+            left: 16px;
+            background: rgba(0, 0, 0, 0.78);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #fde047;
+            display: none;
+            z-index: 25;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="status"></div>
+
+    <div class="top-hud">
+        <select id="filterSelect" aria-label="Choose Camera Effect"></select>
+        <button id="settingsBtn">Settings ▾</button>
+    </div>
+
+    <div class="fx-dropdown" id="fxDropdown">
+        <div id="dynamicControls" style="display: flex; flex-direction: column; gap: 12px;"></div>
+        <div class="dropdown-footer">
+            <span class="saved-badge" id="savedBadge">Saved</span>
+            <button class="reset-btn" id="resetBtn">Reset Filter</button>
+        </div>
+    </div>
+
+    <video id="video" playsinline muted autoplay style="display: none;"></video>
+    <canvas id="glcanvas"></canvas>
+
+    <div class="bottom-hud">
+        <button id="flipBtn">Flip</button>
+        <button id="recBtn">Record</button>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. FILTER REGISTRY (Add new effects & sliders here)
+        // =========================================================================
+        const SHARED_GLSL_UTILS = `
+      precision mediump float;
+      varying vec2 vTexCoord;
+      uniform sampler2D uTexture;
+      uniform float uTime;
+      uniform vec2 uResolution;
+
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+
+      float noise1D(float y) {
+        float i = floor(y);
+        float f = fract(y);
+        float u = f * f * (3.0 - 2.0 * f);
+        return mix(hash(vec2(i, 1.0)), hash(vec2(i + 1.0, 1.0)), u);
+      }
+
+      vec3 rgb2yiq(vec3 c) {
+        return vec3(
+          dot(c, vec3(0.299, 0.587, 0.114)),
+          dot(c, vec3(0.596, -0.274, -0.322)),
+          dot(c, vec3(0.211, -0.523, 0.312))
+        );
+      }
+
+      vec3 yiq2rgb(vec3 yiq) {
+        return vec3(
+          yiq.x + 0.956 * yiq.y + 0.621 * yiq.z,
+          yiq.x - 0.272 * yiq.y - 0.647 * yiq.z,
+          yiq.x - 1.106 * yiq.y + 1.703 * yiq.z
+        );
+      }
+    `;
+
+        const FILTERS = {
+            backrooms: {
+                name: 'Backrooms VHS',
+                controls: [
+                    { uniform: 'uStretch', label: 'Vertical Stretch', min: 0, max: 2.0, step: 0.05, default: 1.0 },
+                    { uniform: 'uBarrel', label: 'Lens Barrel Warp', min: 0, max: 2.0, step: 0.05, default: 1.0 },
+                    { uniform: 'uWarp', label: 'Jelly & Tape Wave', min: 0, max: 2.5, step: 0.05, default: 1.0 },
+                    { uniform: 'uBleed', label: 'Chroma Bleed & Halo', min: 0, max: 2.5, step: 0.05, default: 1.0 },
+                    { uniform: 'uGrain', label: 'VHS Grain & Scanlines', min: 0, max: 2.0, step: 0.05, default: 1.0 }
+                ],
+                fragmentShader: SHARED_GLSL_UTILS + `
+          uniform float uStretch;
+          uniform float uBarrel;
+          uniform float uWarp;
+          uniform float uBleed;
+          uniform float uGrain;
+
+          void main() {
+            vec2 uv = vTexCoord;
+            vec2 texel = 1.0 / max(uResolution, vec2(1.0));
+
+            float xScale = mix(1.0, 0.76, clamp(uStretch, 0.0, 2.0));
+            uv.x = (uv.x - 0.5) * xScale + 0.5;
+
+            vec2 centered = uv - 0.5;
+            float r2 = dot(centered, centered);
+            float overscan = 1.0 - (0.06 * clamp(uBarrel, 0.0, 2.0) + 0.025 * clamp(uWarp, 0.0, 2.5));
+            uv = 0.5 + centered * overscan * (1.0 + 0.32 * uBarrel * r2);
+
+            float jellyX = sin(uv.y * 5.5 + uTime * 2.4) * cos(uv.x * 3.2 - uTime * 1.5) * 0.014 * uWarp;
+            float jellyY = cos(uv.x * 4.5 + uTime * 1.9) * sin(uv.y * 3.8 + uTime * 1.3) * 0.010 * uWarp;
+            uv += vec2(jellyX, jellyY);
+
+            float slowWave = sin(uv.y * 32.0 + uTime * 6.0) * 0.0022 * uWarp;
+            float lineJitter = (noise1D(uv.y * 260.0 + uTime * 35.0) - 0.5) * 0.0024 * uWarp;
+            uv.x += slowWave + lineJitter;
+
+            float edgeMask = 1.0 - smoothstep(0.0, 0.022, vTexCoord.x);
+            if (edgeMask > 0.0) {
+              float edgeTear = sin(vTexCoord.y * 95.0 + uTime * 16.0) * 0.015 + 0.012;
+              uv.x += edgeMask * edgeTear * max(uWarp, 0.4);
+            }
+
+            vec2 clampedUV = clamp(uv, vec2(0.001), vec2(0.999));
+
+            float caShift = (0.0025 + edgeMask * 0.006) * max(uBleed, 0.25);
+            float r = texture2D(uTexture, clamp(clampedUV + vec2(caShift, 0.0), 0.001, 0.999)).r;
+            float g = texture2D(uTexture, clampedUV).g;
+            float b = texture2D(uTexture, clamp(clampedUV - vec2(caShift, 0.0), 0.001, 0.999)).b;
+            vec3 baseColor = vec3(r, g, b);
+
+            vec3 leftSample  = texture2D(uTexture, clamp(clampedUV - vec2(texel.x * 3.0 * uBleed, 0.0), 0.001, 0.999)).rgb;
+            vec3 rightSample = texture2D(uTexture, clamp(clampedUV + vec2(texel.x * 3.0 * uBleed, 0.0), 0.001, 0.999)).rgb;
+            vec3 farLeft     = texture2D(uTexture, clamp(clampedUV - vec2(texel.x * 6.0 * uBleed, 0.0), 0.001, 0.999)).rgb;
+            vec3 farRight    = texture2D(uTexture, clamp(clampedUV + vec2(texel.x * 6.0 * uBleed, 0.0), 0.001, 0.999)).rgb;
+
+            vec3 yiqCenter = rgb2yiq(baseColor);
+            vec3 yiqBlur = rgb2yiq((leftSample + rightSample + farLeft + farRight) * 0.25);
+            float lumaDetail = yiqCenter.x - rgb2yiq((leftSample + rightSample) * 0.5).x;
+            float enhancedLuma = yiqCenter.x + lumaDetail * 0.45 * uBleed;
+            vec2 smearedChroma = mix(yiqCenter.yz, yiqBlur.yz, clamp(0.65 * uBleed, 0.0, 0.95));
+            vec3 color = yiq2rgb(vec3(enhancedLuma, smearedChroma));
+
+            float luma = dot(color, vec3(0.299, 0.587, 0.114));
+            color = mix(vec3(luma), color, 0.88);
+            color = color * vec3(1.04, 1.01, 0.91) + vec3(0.032, 0.030, 0.024);
+            color = mix(color, color * vec3(0.85, 0.98, 1.15) + vec3(0.04), edgeMask * 0.55);
+
+            color -= sin(vTexCoord.y * 540.0) * 0.028 * uGrain;
+            color += (hash(vTexCoord * vec2(640.0, 480.0) + fract(uTime * 60.0) * 100.0) - 0.5) * 0.085 * uGrain;
+
+            vec2 vigCenter = vTexCoord - 0.5;
+            color *= clamp(1.0 - dot(vigCenter, vigCenter) * 0.20, 0.0, 1.0);
+            gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
+          }
+        `
+            },
+
+            cctv: {
+                name: 'Sublevel CCTV',
+                controls: [
+                    { uniform: 'uFisheye', label: 'Security Fisheye', min: 0, max: 2.0, step: 0.05, default: 1.1 },
+                    { uniform: 'uTint', label: 'Phosphor Green Tint', min: 0, max: 1.0, step: 0.05, default: 0.7 },
+                    { uniform: 'uNoise', label: 'Low-Light Static', min: 0, max: 2.0, step: 0.05, default: 1.1 },
+                    { uniform: 'uContrast', label: 'Sensor Contrast', min: 0.6, max: 1.8, step: 0.05, default: 1.25 }
+                ],
+                fragmentShader: SHARED_GLSL_UTILS + `
+          uniform float uFisheye;
+          uniform float uTint;
+          uniform float uNoise;
+          uniform float uContrast;
+
+          void main() {
+            vec2 centered = vTexCoord - 0.5;
+            float r2 = dot(centered, centered);
+            float overscan = 1.0 - 0.08 * clamp(uFisheye, 0.0, 2.0);
+            vec2 uv = 0.5 + centered * overscan * (1.0 + 0.45 * uFisheye * r2);
+            uv = clamp(uv, vec2(0.001), vec2(0.999));
+
+            vec3 tex = texture2D(uTexture, uv).rgb;
+            float luma = dot(tex, vec3(0.299, 0.587, 0.114));
+            luma = (luma - 0.5) * uContrast + 0.52;
+
+            // Rolling hum bar
+            float humBar = smoothstep(0.18, 0.0, abs(fract(vTexCoord.y - uTime * 0.18) - 0.5));
+            luma += humBar * 0.08;
+
+            // Heavy interlaced scanlines + ISO noise
+            luma -= sin(vTexCoord.y * 360.0) * 0.055;
+            luma += (hash(vTexCoord * vec2(480.0, 360.0) + fract(uTime * 45.0) * 90.0) - 0.5) * 0.16 * uNoise;
+
+            vec3 mono = vec3(luma);
+            vec3 phosphor = vec3(luma * 0.72, luma * 1.12, luma * 0.78);
+            vec3 color = mix(mono, phosphor, uTint);
+
+            color *= clamp(1.0 - r2 * 0.65, 0.0, 1.0);
+            gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
+          }
+        `
+            },
+
+            dreamcore: {
+                name: 'Dreamcore Halation',
+                controls: [
+                    { uniform: 'uBloom', label: 'Highlight Glow', min: 0, max: 2.0, step: 0.05, default: 1.1 },
+                    { uniform: 'uPrism', label: 'Edge Chromatic Split', min: 0, max: 2.0, step: 0.05, default: 0.9 },
+                    { uniform: 'uPastel', label: 'Nostalgic Warmth', min: 0, max: 1.5, step: 0.05, default: 1.0 }
+                ],
+                fragmentShader: SHARED_GLSL_UTILS + `
+          uniform float uBloom;
+          uniform float uPrism;
+          uniform float uPastel;
+
+          void main() {
+            vec2 uv = vTexCoord;
+            vec2 centered = uv - 0.5;
+            float dist = length(centered);
+
+            // Radial chromatic dispersion
+            vec2 caOffset = centered * dist * 0.018 * uPrism;
+            float r = texture2D(uTexture, clamp(uv + caOffset, 0.001, 0.999)).r;
+            float g = texture2D(uTexture, uv).g;
+            float b = texture2D(uTexture, clamp(uv - caOffset, 0.001, 0.999)).b;
+            vec3 base = vec3(r, g, b);
+
+            // 8-tap soft highlight bloom
+            vec2 texel = (1.0 / max(uResolution, vec2(1.0))) * 7.0;
+            vec3 blur = (
+              texture2D(uTexture, clamp(uv + vec2(texel.x, 0.0), 0.001, 0.999)).rgb +
+              texture2D(uTexture, clamp(uv - vec2(texel.x, 0.0), 0.001, 0.999)).rgb +
+              texture2D(uTexture, clamp(uv + vec2(0.0, texel.y), 0.001, 0.999)).rgb +
+              texture2D(uTexture, clamp(uv - vec2(0.0, texel.y), 0.001, 0.999)).rgb +
+              texture2D(uTexture, clamp(uv + texel * 0.7, 0.001, 0.999)).rgb +
+              texture2D(uTexture, clamp(uv - texel * 0.7, 0.001, 0.999)).rgb
+            ) / 6.0;
+
+            vec3 highlights = max(blur - 0.52, 0.0) * 1.65 * uBloom;
+            vec3 color = base + highlights * vec3(1.08, 0.96, 1.05);
+
+            // Creamy lifted shadows & subtle film grain
+            color = mix(color, color * vec3(1.05, 0.99, 1.02) + vec3(0.04, 0.03, 0.045), clamp(uPastel, 0.0, 1.0));
+            color += (hash(uv * 500.0 + fract(uTime * 30.0) * 50.0) - 0.5) * 0.035;
+
+            gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
+          }
+        `
+            },
+
+            raw: {
+                name: 'Clean Camera',
+                controls: [
+                    { uniform: 'uExposure', label: 'Brightness', min: 0.7, max: 1.4, step: 0.02, default: 1.0 }
+                ],
+                fragmentShader: SHARED_GLSL_UTILS + `
+          uniform float uExposure;
+          void main() {
+            vec3 color = texture2D(uTexture, vTexCoord).rgb * uExposure;
+            gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
+          }
+        `
+            }
+        };
+
+        // =========================================================================
+        // 2. PERSISTENT USER CACHE (localStorage)
+        // =========================================================================
+        const STORAGE_KEY = 'found_footage_cam_state_v1';
+
+        function loadState() {
+            const fallback = {
+                activeFilter: 'backrooms',
+                facingMode: 'environment',
+                values: {}
+            };
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return fallback;
+                const parsed = JSON.parse(raw);
+                if (!FILTERS[parsed.activeFilter]) parsed.activeFilter = 'backrooms';
+                parsed.values = parsed.values || {};
+                return { ...fallback, ...parsed };
+            } catch {
+                return fallback;
+            }
+        }
+
+        let saveTimer = null;
+        const savedBadge = document.getElementById('savedBadge');
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                savedBadge.classList.add('show');
+                clearTimeout(saveTimer);
+                saveTimer = setTimeout(() => savedBadge.classList.remove('show'), 900);
+            } catch {
+                // Ignore storage quota errors in strict private browsing
+            }
+        }
+
+        const appState = loadState();
+
+        // Ensure every filter has initialized parameter values
+        for (const [id, filter] of Object.entries(FILTERS)) {
+            if (!appState.values[id]) appState.values[id] = {};
+            for (const ctrl of filter.controls) {
+                if (typeof appState.values[id][ctrl.uniform] !== 'number') {
+                    appState.values[id][ctrl.uniform] = ctrl.default;
+                }
+            }
+        }
+
+        // =========================================================================
+        // 3. WEBGL PIPELINE & PROGRAM CACHE
+        // =========================================================================
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('glcanvas');
+        const statusEl = document.getElementById('status');
+        const gl = canvas.getContext('webgl', { preserveDrawingBuffer: false });
+
+        if (!gl) showStatus('WebGL is not supported on this browser.');
+
+        const vsSource = `
+      attribute vec2 aPosition;
+      varying vec2 vTexCoord;
+      uniform float uMirror;
+      void main() {
+        vec2 uv = aPosition * 0.5 + 0.5;
+        if (uMirror > 0.5) uv.x = 1.0 - uv.x;
+        vTexCoord = vec2(uv.x, 1.0 - uv.y);
+        gl_Position = vec4(aPosition, 0.0, 1.0);
+      }
+    `;
+
+        function compileShader(type, source) {
+            const shader = gl.createShader(type);
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+                console.error(gl.getShaderInfoLog(shader));
+                gl.deleteShader(shader);
+                return null;
+            }
+            return shader;
+        }
+
+        const vertexShader = compileShader(gl.VERTEX_SHADER, vsSource);
+        const quadBuffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+        gl.bufferData(
+            gl.ARRAY_BUFFER,
+            new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
+            gl.STATIC_DRAW
+        );
+
+        const compiledPrograms = {};
+
+        function getCompiledFilter(filterId) {
+            if (compiledPrograms[filterId]) return compiledPrograms[filterId];
+            const def = FILTERS[filterId];
+            const frag = compileShader(gl.FRAGMENT_SHADER, def.fragmentShader);
+            const program = gl.createProgram();
+            gl.attachShader(program, vertexShader);
+            gl.attachShader(program, frag);
+            gl.linkProgram(program);
+
+            const uniformLocations = {
+                uTime: gl.getUniformLocation(program, 'uTime'),
+                uMirror: gl.getUniformLocation(program, 'uMirror'),
+                uResolution: gl.getUniformLocation(program, 'uResolution')
+            };
+            for (const ctrl of def.controls) {
+                uniformLocations[ctrl.uniform] = gl.getUniformLocation(program, ctrl.uniform);
+            }
+
+            compiledPrograms[filterId] = {
+                program,
+                posLoc: gl.getAttribLocation(program, 'aPosition'),
+                uniforms: uniformLocations
+            };
+            return compiledPrograms[filterId];
+        }
+
+        const videoTexture = gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D, videoTexture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+        // =========================================================================
+        // 4. DYNAMIC MENU & DROPDOWN UI
+        // =========================================================================
+        const filterSelect = document.getElementById('filterSelect');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const fxDropdown = document.getElementById('fxDropdown');
+        const dynamicControls = document.getElementById('dynamicControls');
+        const resetBtn = document.getElementById('resetBtn');
+
+        // Populate filter selector
+        for (const [id, filter] of Object.entries(FILTERS)) {
+            const opt = document.createElement('option');
+            opt.value = id;
+            opt.textContent = filter.name;
+            if (id === appState.activeFilter) opt.selected = true;
+            filterSelect.appendChild(opt);
+        }
+
+        function renderDropdownControls() {
+            const filterId = appState.activeFilter;
+            const filter = FILTERS[filterId];
+            const currentVals = appState.values[filterId];
+            dynamicControls.innerHTML = '';
+
+            for (const ctrl of filter.controls) {
+                const row = document.createElement('label');
+                row.className = 'control-row';
+
+                const header = document.createElement('div');
+                header.className = 'control-header';
+                const nameSpan = document.createElement('span');
+                nameSpan.textContent = ctrl.label;
+                const valSpan = document.createElement('span');
+                valSpan.textContent = currentVals[ctrl.uniform].toFixed(2);
+                header.append(nameSpan, valSpan);
+
+                const slider = document.createElement('input');
+                slider.type = 'range';
+                slider.min = ctrl.min;
+                slider.max = ctrl.max;
+                slider.step = ctrl.step;
+                slider.value = currentVals[ctrl.uniform];
+
+                slider.addEventListener('input', () => {
+                    const num = parseFloat(slider.value);
+                    currentVals[ctrl.uniform] = num;
+                    valSpan.textContent = num.toFixed(2);
+                    saveState();
+                });
+
+                row.append(header, slider);
+                dynamicControls.appendChild(row);
+            }
+        }
+
+        filterSelect.addEventListener('change', () => {
+            appState.activeFilter = filterSelect.value;
+            renderDropdownControls();
+            saveState();
+        });
+
+        settingsBtn.addEventListener('click', () => {
+            const isOpen = fxDropdown.classList.toggle('open');
+            settingsBtn.textContent = isOpen ? 'Settings ▴' : 'Settings ▾';
+        });
+
+        resetBtn.addEventListener('click', () => {
+            const filterId = appState.activeFilter;
+            for (const ctrl of FILTERS[filterId].controls) {
+                appState.values[filterId][ctrl.uniform] = ctrl.default;
+            }
+            renderDropdownControls();
+            saveState();
+        });
+
+        renderDropdownControls();
+
+        // =========================================================================
+        // 5. CAMERA STREAM & RENDER LOOP
+        // =========================================================================
+        let currentStream = null;
+
+        async function startCamera() {
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+            }
+            try {
+                currentStream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: { ideal: appState.facingMode },
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    },
+                    audio: true
+                });
+                video.srcObject = currentStream;
+                await video.play();
+                statusEl.style.display = 'none';
+            } catch (err) {
+                showStatus('Camera error: ' + err.message + ' (Requires HTTPS)');
+            }
+        }
+
+        function render(now) {
+            if (video.readyState >= video.HAVE_CURRENT_DATA) {
+                if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    gl.viewport(0, 0, canvas.width, canvas.height);
+                }
+
+                const filterId = appState.activeFilter;
+                const compiled = getCompiledFilter(filterId);
+                const vals = appState.values[filterId];
+
+                gl.useProgram(compiled.program);
+                gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+                gl.enableVertexAttribArray(compiled.posLoc);
+                gl.vertexAttribPointer(compiled.posLoc, 2, gl.FLOAT, false, 0, 0);
+
+                gl.bindTexture(gl.TEXTURE_2D, videoTexture);
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+
+                gl.uniform1f(compiled.uniforms.uTime, now * 0.001 + 10.0);
+                gl.uniform1f(compiled.uniforms.uMirror, appState.facingMode === 'user' ? 1.0 : 0.0);
+                gl.uniform2f(compiled.uniforms.uResolution, canvas.width, canvas.height);
+
+                for (const ctrl of FILTERS[filterId].controls) {
+                    gl.uniform1f(compiled.uniforms[ctrl.uniform], vals[ctrl.uniform]);
+                }
+
+                gl.drawArrays(gl.TRIANGLES, 0, 6);
+            }
+            requestAnimationFrame(render);
+        }
+
+        document.getElementById('flipBtn').addEventListener('click', () => {
+            appState.facingMode = appState.facingMode === 'environment' ? 'user' : 'environment';
+            saveState();
+            startCamera();
+        });
+
+        // =========================================================================
+        // 6. RECORDING WITH NATIVE SHARE SHEET + DOWNLOAD FALLBACK
+        // =========================================================================
+        const recBtn = document.getElementById('recBtn');
+        let mediaRecorder = null;
+        let recordedChunks = [];
+
+        recBtn.addEventListener('click', () => {
+            if (mediaRecorder && mediaRecorder.state === 'recording') {
+                mediaRecorder.stop();
+                recBtn.textContent = 'Record';
+                recBtn.classList.remove('recording');
+                return;
+            }
+
+            const canvasStream = canvas.captureStream(30);
+            if (currentStream) {
+                currentStream.getAudioTracks().forEach(track => canvasStream.addTrack(track));
+            }
+
+            const mimeType = MediaRecorder.isTypeSupported('video/mp4') ? 'video/mp4' : 'video/webm';
+            const ext = mimeType === 'video/mp4' ? 'mp4' : 'webm';
+            recordedChunks = [];
+            mediaRecorder = new MediaRecorder(canvasStream, { mimeType });
+
+            mediaRecorder.ondataavailable = (e) => {
+                if (e.data.size > 0) recordedChunks.push(e.data);
+            };
+
+            mediaRecorder.onstop = async () => {
+                const blob = new Blob(recordedChunks, { type: mimeType });
+                const filename = `${appState.activeFilter}-${Date.now()}.${ext}`;
+                const file = new File([blob], filename, { type: mimeType });
+
+                // Use native iOS/Android Share Sheet when supported so users can tap "Save Video"
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    try {
+                        await navigator.share({ files: [file], title: filename });
+                        return;
+                    } catch (err) {
+                        if (err.name === 'AbortError') return;
+                    }
+                }
+
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                a.click();
+                URL.revokeObjectURL(url);
+            };
+
+            mediaRecorder.start();
+            recBtn.textContent = 'Stop';
+            recBtn.classList.add('recording');
+        });
+
+        function showStatus(msg) {
+            statusEl.textContent = msg;
+            statusEl.style.display = 'block';
+        }
+
+        startCamera();
+        requestAnimationFrame(render);
+    </script>
+</body>
+
+</html>

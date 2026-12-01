@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Limina App Icon">
+  <defs>
+    <linearGradient id="limina-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22272e"/>
+      <stop offset="100%" stop-color="#14181d"/>
+    </linearGradient>
+    <linearGradient id="door-glow" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#c94f08"/>
+      <stop offset="65%" stop-color="#f0790e"/>
+      <stop offset="100%" stop-color="#ffca57"/>
+    </linearGradient>
+    <linearGradient id="floor-spill" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffae33" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#ffae33" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded dark slate icon body -->
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#limina-bg)" stroke="#363c46" stroke-width="2"/>
+
+  <!-- Viewfinder corner brackets -->
+  <g fill="none" stroke="#cdd2d8" stroke-width="2.2" stroke-linecap="square">
+    <path d="M11 18 V11 H18"/>
+    <path d="M46 11 H53 V18"/>
+    <path d="M11 46 V53 H18"/>
+    <path d="M46 53 H53 V46"/>
+  </g>
+
+  <!-- REC indicator dot -->
+  <circle cx="45.5" cy="17.5" r="2.6" fill="#e6392e"/>
+
+  <!-- Isometric Liminal Room -->
+  <!-- Tiled floor -->
+  <polygon points="32,33 48,42 32,51 16,42" fill="#7c828b"/>
+  <!-- Left yellow wall -->
+  <polygon points="18,24 32,16 32,34 18,42" fill="#ddbd28"/>
+  <!-- Right yellow wall -->
+  <polygon points="32,16 46,24 46,42 32,34" fill="#eed038"/>
+  <!-- Top dark grey wall trim -->
+  <polygon points="18,24 32,16 32,13 16,22" fill="#5e646c"/>
+  <polygon points="32,16 46,24 48,22 32,13" fill="#474d55"/>
+  <!-- Glowing orange doorway -->
+  <polygon points="37,24.5 43,28 43,40 37,36.5" fill="url(#door-glow)" stroke="#2b3038" stroke-width="1.4" stroke-linejoin="round"/>
+  <!-- Warm doorway light spill onto floor -->
+  <polygon points="37,36.5 43,40 33,46.5 27,43" fill="url(#floor-spill)"/>
+  <!-- Low foreground partition wall -->
+  <polygon points="18,33 27,38 27,45 18,40" fill="#d4b422"/>
+  <polygon points="18,33 27,38 29,36.8 20,31.8" fill="#5e646c"/>
+</svg>

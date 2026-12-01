@@ -1,0 +1,9 @@
+# Environment secrets (never commit plaintext passcodes)
+.env
+.env.local
+.env.*.local
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
