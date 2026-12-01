@@ -110,6 +110,14 @@
 
     function draw(nowMs) {
       if (!ctx) return offscreen;
+      const isLandscape = window.innerWidth >= window.innerHeight;
+      const targetW = isLandscape ? 640 : 480;
+      const targetH = isLandscape ? 480 : 640;
+      if (offscreen.width !== targetW || offscreen.height !== targetH) {
+        offscreen.width = targetW;
+        offscreen.height = targetH;
+      }
+
       const t = nowMs * 0.001;
       const w = offscreen.width;
       const h = offscreen.height;

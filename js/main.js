@@ -115,8 +115,11 @@
     const touchPoints = navigator.maxTouchPoints || 0;
     const width = window.innerWidth;
     const height = window.innerHeight;
+    const shortestSide = Math.min(width, height);
 
-    const isMobile = isMobileUA || (hasCoarsePointer && width < APP_CONFIG.desktopMinWidth);
+    // Use shortest viewport dimension so rotating a mobile device to landscape
+    // (where width can exceed 900px) never falsely trips the desktop gate.
+    const isMobile = isMobileUA || (hasCoarsePointer && shortestSide < APP_CONFIG.desktopMinWidth);
     const isDesktop = !isMobile;
 
     return {
@@ -224,6 +227,14 @@
     }
 
     window.addEventListener("resize", evaluateDesktopGate, { passive: true });
+    window.addEventListener("orientationchange", () => {
+      window.setTimeout(evaluateDesktopGate, 120);
+    }, { passive: true });
+    if (window.screen && window.screen.orientation && typeof window.screen.orientation.addEventListener === "function") {
+      window.screen.orientation.addEventListener("change", () => {
+        window.setTimeout(evaluateDesktopGate, 120);
+      });
+    }
     evaluateDesktopGate();
   }
 
@@ -593,6 +604,7 @@
     });
 
     document.body.classList.toggle("tab-camera", resolved === "camera");
+    document.body.classList.toggle("tab-fx", resolved === "fx");
 
     document.querySelectorAll("[data-tab-link]").forEach((link) => {
       const isMatch = link.getAttribute("data-tab-link") === resolved;
