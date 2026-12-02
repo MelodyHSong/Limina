@@ -2363,18 +2363,27 @@ body.is-desktop-preview .camera-stage {
 }
 
 .about-studio-pill {
-  display: inline-flex;
-  flex-wrap: wrap;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.45rem;
-  margin-top: 0.85rem;
-  padding: 0.34rem 0.75rem;
-  border-radius: var(--radius-pill);
+  justify-content: center;
+  text-align: center;
+  width: 100%;
+  gap: 0.14rem;
+  margin-top: 0.9rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: var(--radius-md);
   background: var(--bg-subtle);
   border: 1px solid var(--border-color);
   font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--text-main);
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.about-studio-pill strong {
+  color: var(--text-heading);
+  font-weight: 700;
 }
 
 /* Developer Profile Card */
