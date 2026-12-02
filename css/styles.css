@@ -2557,76 +2557,75 @@ body.is-desktop-preview .camera-stage {
 
 /* ==========================================================================
    ☆ 9.95 Seamless Mobile Landscape Orientation Support
-   Adapts Camera to a widescreen right-hand shutter dock + left tool rail,
-   and splits FX Lab into a side-by-side live preview + shader slider deck.
+   Active when "Lock UI Orientation" is set to Free (body:not(.ui-lock-active)).
    ========================================================================== */
 @media (orientation: landscape) and (max-height: 580px) {
-  :root {
+  body:not(.ui-lock-active) {
     --topbar-height: 44px;
     --bottomnav-height: 46px;
   }
 
-  .app-topbar {
+  body:not(.ui-lock-active) .app-topbar {
     padding: env(safe-area-inset-top) max(0.85rem, env(safe-area-inset-right)) 0 max(0.85rem, env(safe-area-inset-left));
   }
 
-  .app-topbar .icon-btn {
+  body:not(.ui-lock-active) .app-topbar .icon-btn {
     width: 38px;
     height: 38px;
   }
 
-  .app-topbar__logo {
+  body:not(.ui-lock-active) .app-topbar__logo {
     width: 24px;
     height: 24px;
   }
 
-  .app-topbar__title {
+  body:not(.ui-lock-active) .app-topbar__title {
     font-size: 0.92rem;
   }
 
   /* Slim horizontal bottom nav bar in landscape */
-  .bottom-nav {
+  body:not(.ui-lock-active) .bottom-nav {
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
   }
 
-  .bottom-nav__list {
+  body:not(.ui-lock-active) .bottom-nav__list {
     max-width: 100%;
   }
 
-  .bottom-nav__link {
+  body:not(.ui-lock-active) .bottom-nav__link {
     flex-direction: row;
     gap: 0.42rem;
     font-size: 0.74rem;
   }
 
-  .bottom-nav__link svg {
+  body:not(.ui-lock-active) .bottom-nav__link svg {
     width: 18px;
     height: 18px;
   }
 
   /* Expand shell cleanly across widescreen mobile viewports */
-  body.tab-camera:not(.is-desktop-preview) .app-shell {
+  body.tab-camera:not(.is-desktop-preview):not(.ui-lock-active) .app-shell {
     max-width: 100%;
   }
 
-  body:not(.tab-camera):not(.is-desktop-preview) .app-shell {
+  body:not(.tab-camera):not(.is-desktop-preview):not(.ui-lock-active) .app-shell {
     max-width: 860px;
   }
 
-  body:not(.tab-camera) .app-main--studio {
+  body:not(.tab-camera):not(.ui-lock-active) .app-main--studio {
     padding-left: max(1rem, env(safe-area-inset-left));
     padding-right: max(1rem, env(safe-area-inset-right));
   }
 
   /* Full-bleed landscape Camera stage (never overflows short landscape heights) */
-  body.tab-camera .camera-stage {
+  body.tab-camera:not(.ui-lock-active) .camera-stage {
     min-height: 0;
     height: calc(100dvh - var(--topbar-height) - env(safe-area-inset-top) - var(--bottomnav-height) - env(safe-area-inset-bottom));
   }
 
   /* Safe-area HUD padding clear of notch & right shutter dock */
-  body.tab-camera .viewfinder-hud {
+  body.tab-camera:not(.ui-lock-active) .viewfinder-hud {
     padding:
       0.55rem
       calc(max(0.85rem, env(safe-area-inset-right)) + 114px)
@@ -2634,12 +2633,12 @@ body.is-desktop-preview .camera-stage {
       max(0.85rem, env(safe-area-inset-left));
   }
 
-  body.tab-camera .viewfinder-hud::after {
+  body.tab-camera:not(.ui-lock-active) .viewfinder-hud::after {
     inset: 8px calc(max(0.5rem, env(safe-area-inset-right)) + 108px) 8px max(0.5rem, env(safe-area-inset-left));
   }
 
   /* Left-edge vertical quick tool rail (Flip / HUD / Mic) */
-  .camera-rail {
+  body:not(.ui-lock-active) .camera-rail {
     top: 52%;
     right: auto;
     left: max(0.7rem, env(safe-area-inset-left));
@@ -2647,29 +2646,29 @@ body.is-desktop-preview .camera-stage {
     gap: 0.45rem;
   }
 
-  .rail-btn__circle {
+  body:not(.ui-lock-active) .rail-btn__circle {
     width: 38px;
     height: 38px;
   }
 
-  .rail-btn__circle svg {
+  body:not(.ui-lock-active) .rail-btn__circle svg {
     width: 18px;
     height: 18px;
   }
 
-  .rail-btn__label {
+  body:not(.ui-lock-active) .rail-btn__label {
     font-size: 0.58rem;
   }
 
   /* Decouple bottom overlay into bottom-center strip + right-edge shutter dock */
-  .camera-bottom-overlay {
+  body:not(.ui-lock-active) .camera-bottom-overlay {
     inset: 0;
     padding: 0;
     background: none;
     pointer-events: none;
   }
 
-  .camera-bar-bottom {
+  body:not(.ui-lock-active) .camera-bar-bottom {
     position: absolute;
     left: calc(max(0.7rem, env(safe-area-inset-left)) + 52px);
     right: calc(max(0.75rem, env(safe-area-inset-right)) + 114px);
@@ -2685,28 +2684,28 @@ body.is-desktop-preview .camera-stage {
     pointer-events: auto;
   }
 
-  .zoom-pill {
+  body:not(.ui-lock-active) .zoom-pill {
     width: min(210px, 90%);
     padding: 0.18rem 0.55rem 0.18rem 0.38rem;
   }
 
-  .zoom-pill__slider {
+  body:not(.ui-lock-active) .zoom-pill__slider {
     height: 24px;
   }
 
-  .filter-strip {
+  body:not(.ui-lock-active) .filter-strip {
     justify-content: center;
     padding: 0 0.1rem;
   }
 
-  .filter-chip {
+  body:not(.ui-lock-active) .filter-chip {
     min-height: 30px;
     padding: 0.24rem 0.7rem;
     font-size: 0.68rem;
   }
 
   /* Pro right-edge vertical shutter dock */
-  .camera-shutter-dock {
+  body:not(.ui-lock-active) .camera-shutter-dock {
     position: absolute;
     top: 0;
     bottom: 0;
@@ -2724,22 +2723,22 @@ body.is-desktop-preview .camera-stage {
     pointer-events: auto;
   }
 
-  .capture-mode-bar {
+  body:not(.ui-lock-active) .capture-mode-bar {
     gap: 0.12rem;
     padding: 0.14rem;
   }
 
-  .mode-tab {
+  body:not(.ui-lock-active) .mode-tab {
     min-height: 24px;
     padding: 0.14rem 0.52rem;
     font-size: 0.62rem;
   }
 
-  .shutter-hint {
+  body:not(.ui-lock-active) .shutter-hint {
     display: none;
   }
 
-  .shutter-row {
+  body:not(.ui-lock-active) .shutter-row {
     width: auto;
     max-width: none;
     grid-template-columns: 1fr;
@@ -2748,61 +2747,218 @@ body.is-desktop-preview .camera-stage {
     padding-top: 0;
   }
 
-  .shutter-btn {
+  body:not(.ui-lock-active) .shutter-btn {
     width: 66px;
     height: 66px;
   }
 
-  .shutter-btn__core {
+  body:not(.ui-lock-active) .shutter-btn__core {
     width: 46px;
     height: 46px;
   }
 
-  .shutter-btn.is-recording .shutter-btn__core {
+  body:not(.ui-lock-active) .shutter-btn.is-recording .shutter-btn__core {
     width: 22px;
     height: 22px;
   }
 
-  .shutter-side-btn {
+  body:not(.ui-lock-active) .shutter-side-btn {
     padding: 0.05rem;
     gap: 0.12rem;
   }
 
-  .shutter-side-btn__box {
+  body:not(.ui-lock-active) .shutter-side-btn__box {
     width: 40px;
     height: 40px;
     border-radius: 11px;
   }
 
-  .shutter-side-btn__box svg {
+  body:not(.ui-lock-active) .shutter-side-btn__box svg {
     width: 18px;
     height: 18px;
   }
 
-  .shutter-side-btn__label {
+  body:not(.ui-lock-active) .shutter-side-btn__label {
     font-size: 0.58rem;
   }
 
   /* Side-by-side FX Lab in landscape (live camera left, sliders right) */
-  body.tab-fx .app-main--studio {
+  body.tab-fx:not(.ui-lock-active) .app-main--studio {
     display: grid;
     grid-template-columns: minmax(220px, 44%) 1fr;
     align-items: start;
     gap: 0.9rem;
   }
 
-  body.tab-fx .camera-stage.is-compact {
+  body.tab-fx:not(.ui-lock-active) .camera-stage.is-compact {
     top: calc(var(--topbar-height) + env(safe-area-inset-top) + 0.55rem);
     height: calc(100dvh - var(--topbar-height) - env(safe-area-inset-top) - var(--bottomnav-height) - env(safe-area-inset-bottom) - 1.35rem);
     min-height: 190px;
   }
 
   /* Widescreen 2-column Tapes gallery */
-  .tapes-list {
+  body:not(.ui-lock-active) .tapes-list {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 0.85rem;
   }
+}
+
+/* ==========================================================================
+   ☆ 9.98 Portrait UI Orientation Lock (Counter-Rotation for iOS & Mobile)
+   Keeps the entire Limina UI physically stationary when the user tilts
+   their phone sideways, while counter-rotating #glcanvas back to 0deg so
+   live video preview & recorded clips stay upright widescreen landscape.
+   ========================================================================== */
+body.ui-lock-active {
+  overflow: hidden;
+  width: 100dvw;
+  height: 100dvh;
+  min-height: 0;
+}
+
+body.ui-lock-active .app-shell {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 100dvh;
+  height: 100dvw;
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  overflow: hidden;
+  background-color: var(--bg-color);
+  transform-origin: center center;
+}
+
+body.ui-lock-ccw .app-shell {
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+body.ui-lock-cw .app-shell {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+/* Map physical notch / home-indicator safe-area insets to rotated edges */
+body.ui-lock-ccw .app-topbar {
+  position: relative;
+  flex-shrink: 0;
+  min-height: calc(var(--topbar-height) + env(safe-area-inset-left));
+  padding: env(safe-area-inset-left) 0.85rem 0;
+}
+
+body.ui-lock-cw .app-topbar {
+  position: relative;
+  flex-shrink: 0;
+  min-height: calc(var(--topbar-height) + env(safe-area-inset-right));
+  padding: env(safe-area-inset-right) 0.85rem 0;
+}
+
+body.ui-lock-active .bottom-nav {
+  position: relative;
+  flex-shrink: 0;
+  left: auto;
+  right: auto;
+  bottom: auto;
+}
+
+body.ui-lock-ccw .bottom-nav {
+  padding-bottom: env(safe-area-inset-right);
+}
+
+body.ui-lock-cw .bottom-nav {
+  padding-bottom: env(safe-area-inset-left);
+}
+
+body.ui-lock-active .app-main--studio {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 1.5rem;
+}
+
+body.ui-lock-active.tab-camera .app-main--studio {
+  overflow: hidden;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+body.ui-lock-active.tab-camera .camera-stage {
+  flex: 1;
+  height: 100%;
+  min-height: 0;
+}
+
+/* Counter-rotate #glcanvas back to 0deg so live camera & recordings stay upright */
+body.ui-lock-ccw #glcanvas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100dvw !important;
+  height: 100dvh !important;
+  max-width: none;
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+body.ui-lock-cw #glcanvas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100dvw !important;
+  height: 100dvh !important;
+  max-width: none;
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+/* Gently rotate only button icons in place so symbols remain upright to the eye */
+.rail-btn__circle svg,
+.shutter-side-btn__box svg {
+  transition: transform 0.24s var(--ease-out);
+}
+
+body.ui-lock-ccw .rail-btn__circle svg,
+body.ui-lock-ccw .shutter-side-btn__box svg {
+  transform: rotate(90deg);
+}
+
+body.ui-lock-cw .rail-btn__circle svg,
+body.ui-lock-cw .shutter-side-btn__box svg {
+  transform: rotate(-90deg);
+}
+
+/* Keep slide-over drawer aligned inside the locked #app-shell */
+body.ui-lock-active .drawer-backdrop,
+body.ui-lock-active .nav-drawer {
+  position: absolute;
+}
+
+body.ui-lock-ccw .nav-drawer {
+  padding: calc(env(safe-area-inset-left) + 1rem) 1rem calc(env(safe-area-inset-right) + 1rem);
+}
+
+body.ui-lock-cw .nav-drawer {
+  padding: calc(env(safe-area-inset-right) + 1rem) 1rem calc(env(safe-area-inset-left) + 1rem);
+}
+
+/* Keep floating toasts aligned with the locked portrait UI */
+body.ui-lock-ccw .toast-region {
+  top: 50%;
+  left: auto;
+  right: calc(var(--bottomnav-height) + env(safe-area-inset-right) + 1rem);
+  bottom: auto;
+  width: min(86dvh, 340px);
+  transform: translate(50%, -50%) rotate(-90deg);
+}
+
+body.ui-lock-cw .toast-region {
+  top: 50%;
+  left: calc(var(--bottomnav-height) + env(safe-area-inset-left) + 1rem);
+  right: auto;
+  bottom: auto;
+  width: min(86dvh, 340px);
+  transform: translate(-50%, -50%) rotate(90deg);
 }
 
 /* ==========================================================================

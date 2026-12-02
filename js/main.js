@@ -25,7 +25,9 @@
     devCooldownMs: 15000,         // Cooldown duration (ms) after max attempts
     defaultTheme: "dark",         // "dark" (#121519 Tape Dark) or "light" (#f3efe2 Fluorescent)
     defaultTab: "camera",
+    lockUIOrientationByDefault: true,
     themeStorageKey: "limina-mobile-theme",
+    orientationLockStorageKey: "limina-lock-ui-orientation",
     devSessionStorageKey: "limina-dev-unlocked"
   };
 
@@ -35,6 +37,7 @@
     desktopPreviewActive: false,
     drawerOpen: false,
     theme: APP_CONFIG.defaultTheme,
+    lockUIOrientation: APP_CONFIG.lockUIOrientationByDefault,
     devUnlocked: false,
     devFailedAttempts: 0,
     devLockedUntil: 0,
@@ -185,6 +188,9 @@
     if (devBar) {
       devBar.hidden = !(env.isDesktop && canPreview);
     }
+
+    // Keep portrait UI orientation lock synchronized on resize / rotation
+    applyOrientationLock(env);
 
     // Start the camera only once the mobile shell is actually visible
     if (!shouldBlock && window.LiminaCamera && typeof window.LiminaCamera.ensureStarted === "function") {
@@ -959,6 +965,105 @@
   }
 
   // =========================================================================
+  // ☆ 6.75 Portrait UI Orientation Lock (Native Lock + Counter-Rotation)
+  // Prevents the mobile UI from rotating when the user tilts their phone
+  // sideways, while keeping the live WebGL camera upright & recording in
+  // true widescreen landscape.
+  // =========================================================================
+  function getScreenOrientationAngle() {
+    if (
+      window.screen &&
+      window.screen.orientation &&
+      typeof window.screen.orientation.angle === "number"
+    ) {
+      return window.screen.orientation.angle;
+    }
+    if (typeof window.orientation === "number") {
+      return window.orientation;
+    }
+    return window.innerWidth > window.innerHeight ? 90 : 0;
+  }
+
+  function tryNativeOrientationLock() {
+    if (!window.screen || !window.screen.orientation) return;
+    try {
+      if (state.lockUIOrientation && typeof window.screen.orientation.lock === "function") {
+        const res = window.screen.orientation.lock("portrait-primary");
+        if (res && typeof res.catch === "function") res.catch(() => {});
+      } else if (!state.lockUIOrientation && typeof window.screen.orientation.unlock === "function") {
+        window.screen.orientation.unlock();
+      }
+    } catch {
+      // iOS Safari and non-fullscreen browser tabs ignore native lock;
+      // counter-rotation fallback handles those automatically.
+    }
+  }
+
+  function applyOrientationLock(envOverride) {
+    const env = envOverride || detectDeviceEnvironment();
+    const isLandscapeViewport = window.innerWidth > window.innerHeight;
+    const shouldCounterRotate =
+      state.lockUIOrientation &&
+      env.isMobile &&
+      !state.desktopPreviewActive &&
+      isLandscapeViewport;
+
+    document.body.classList.remove("ui-lock-active", "ui-lock-ccw", "ui-lock-cw");
+
+    if (shouldCounterRotate) {
+      const angle = getScreenOrientationAngle();
+      // angle === 90: tilted counterclockwise (top/notch on left) -> rotate UI -90deg
+      // angle === 270 / -90: tilted clockwise (top/notch on right) -> rotate UI +90deg
+      const isClockwise = angle === 270 || angle === -90;
+      document.body.classList.add("ui-lock-active", isClockwise ? "ui-lock-cw" : "ui-lock-ccw");
+    }
+
+    const lockBtn = document.getElementById("pref-orientation-lock-btn");
+    if (lockBtn) {
+      lockBtn.textContent = state.lockUIOrientation ? "Locked" : "Free";
+      lockBtn.setAttribute("aria-pressed", String(state.lockUIOrientation));
+    }
+  }
+
+  function setOrientationLock(enabled, announce = false) {
+    state.lockUIOrientation = Boolean(enabled);
+    safeSetStorage(APP_CONFIG.orientationLockStorageKey, state.lockUIOrientation ? "1" : "0");
+    tryNativeOrientationLock();
+    applyOrientationLock();
+    if (announce) {
+      toast(
+        state.lockUIOrientation
+          ? "UI orientation locked — controls stay fixed when tilted."
+          : "UI orientation unlocked — adaptive landscape layout active.",
+        { type: "info", duration: 2400 }
+      );
+    }
+  }
+
+  function initOrientationLock() {
+    const saved = safeGetStorage(APP_CONFIG.orientationLockStorageKey);
+    if (saved === "0") {
+      state.lockUIOrientation = false;
+    } else if (saved === "1") {
+      state.lockUIOrientation = true;
+    } else {
+      state.lockUIOrientation = APP_CONFIG.lockUIOrientationByDefault;
+    }
+
+    const lockBtn = document.getElementById("pref-orientation-lock-btn");
+    if (lockBtn) {
+      lockBtn.addEventListener("click", () => {
+        setOrientationLock(!state.lockUIOrientation, true);
+      });
+    }
+
+    tryNativeOrientationLock();
+    // Retry native lock once on first touch for browsers requiring user activation
+    document.addEventListener("pointerdown", tryNativeOrientationLock, { once: true, passive: true });
+    applyOrientationLock();
+  }
+
+  // =========================================================================
   // ☆ 7. Public Helper Namespace & Bootstrap
   // =========================================================================
   const api = {
@@ -969,6 +1074,7 @@
     setTheme,
     toggleTheme,
     setTab: setActiveTab,
+    setOrientationLock,
     checkDevice: evaluateDesktopGate,
     dev: {
       isUnlocked: isDevUnlocked,
@@ -985,6 +1091,7 @@
     initNavigation();
     initUIHelpers();
     initPwaInstall();
+    initOrientationLock();
     initDevLock();
     initDesktopGateControls();
   });
