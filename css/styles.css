@@ -162,7 +162,7 @@
 /* iOS Safari / WebKit: clear the progressive status-bar blur veil below the Dynamic Island */
 @supports (-webkit-touch-callout: none) {
   :root {
-    --safe-top: calc(env(safe-area-inset-top) + 18px);
+    --safe-top: calc(env(safe-area-inset-top) + 22px);
   }
 }
 
