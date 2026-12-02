@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Limina Mark">
+  <defs>
+    <linearGradient id="m-door" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#c94f08"/>
+      <stop offset="60%" stop-color="#f0790e"/>
+      <stop offset="100%" stop-color="#ffd059"/>
+    </linearGradient>
+    <linearGradient id="m-spill" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffae33" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#ffae33" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Tiled floor -->
+  <polygon points="16,17.5 29,24.8 16,31.2 3,24.8" fill="#828992"/>
+  <!-- Left yellow wall -->
+  <polygon points="4.5,10 16,3.5 16,18 4.5,24.5" fill="#ddbd28"/>
+  <!-- Right yellow wall -->
+  <polygon points="16,3.5 27.5,10 27.5,24.5 16,18" fill="#f3d643"/>
+  <!-- Top slate wall trim -->
+  <polygon points="4.5,10 16,3.5 16,1 2.5,8.6" fill="#636a73"/>
+  <polygon points="16,3.5 27.5,10 29.5,8.6 16,1" fill="#494f58"/>
+  <!-- Glowing orange doorway -->
+  <polygon points="19.8,10.5 24.8,13.4 24.8,23 19.8,20.1" fill="url(#m-door)" stroke="#23272e" stroke-width="1.2" stroke-linejoin="round"/>
+  <!-- Warm doorway floor spill -->
+  <polygon points="19.8,20.1 24.8,23 17,27.8 12,24.9" fill="url(#m-spill)"/>
+  <!-- Low foreground partition wall -->
+  <polygon points="4.5,17.2 12,21.5 12,27 4.5,22.8" fill="#d4b422"/>
+  <polygon points="4.5,17.2 12,21.5 13.8,20.4 6.3,16.1" fill="#636a73"/>
+  <!-- Crisp REC dot accent -->
+  <circle cx="27.5" cy="4.2" r="2.2" fill="#e6392e"/>
+</svg>

@@ -1011,11 +1011,20 @@
     document.body.classList.remove("ui-lock-active", "ui-lock-ccw", "ui-lock-cw");
 
     if (shouldCounterRotate) {
+      // Snap rotated shell dimensions to even integers to avoid subpixel blur on iOS WebKit
+      const evenH = Math.floor(window.innerWidth / 2) * 2;
+      const evenW = Math.floor(window.innerHeight / 2) * 2;
+      document.documentElement.style.setProperty("--ui-lock-w", `${evenW}px`);
+      document.documentElement.style.setProperty("--ui-lock-h", `${evenH}px`);
+
       const angle = getScreenOrientationAngle();
       // angle === 90: tilted counterclockwise (top/notch on left) -> rotate UI -90deg
       // angle === 270 / -90: tilted clockwise (top/notch on right) -> rotate UI +90deg
       const isClockwise = angle === 270 || angle === -90;
       document.body.classList.add("ui-lock-active", isClockwise ? "ui-lock-cw" : "ui-lock-ccw");
+    } else {
+      document.documentElement.style.removeProperty("--ui-lock-w");
+      document.documentElement.style.removeProperty("--ui-lock-h");
     }
 
     const lockBtn = document.getElementById("pref-orientation-lock-btn");
