@@ -82,8 +82,9 @@
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
 
   /* Layout & Spacing */
-  --topbar-height: 58px;
-  --bottomnav-height: 64px;
+  --topbar-height: 40px;
+  --bottomnav-height: 46px;
+  --safe-bottom: max(0px, calc(env(safe-area-inset-bottom) * 0.55));
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
@@ -551,9 +552,9 @@ body.is-desktop-preview .bottom-nav {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.5rem;
   min-height: calc(var(--topbar-height) + env(safe-area-inset-top));
-  padding: env(safe-area-inset-top) 0.85rem 0;
+  padding: env(safe-area-inset-top) 0.65rem 0;
   background: var(--header-bg);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -563,24 +564,24 @@ body.is-desktop-preview .bottom-nav {
 .app-topbar__brand {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.45rem;
   min-width: 0;
   text-decoration: none;
   color: var(--text-heading);
 }
 
 .app-topbar__logo {
-  width: 30px;
-  height: 30px;
+  width: 22px;
+  height: 22px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: 6px;
   object-fit: cover;
   border: 1px solid var(--border-color);
 }
 
 .app-topbar__title {
   font-family: var(--font-mono);
-  font-size: 1.02rem;
+  font-size: 0.88rem;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -593,7 +594,17 @@ body.is-desktop-preview .bottom-nav {
 .app-topbar__actions {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.25rem;
+}
+
+.app-topbar .icon-btn {
+  width: 36px;
+  height: 36px;
+}
+
+.app-topbar .icon-btn svg {
+  width: 19px;
+  height: 19px;
 }
 
 .icon-btn {
@@ -625,7 +636,7 @@ body.is-desktop-preview .bottom-nav {
 /* Main Content Area */
 .app-main {
   flex: 1;
-  padding: 1rem 1rem calc(var(--bottomnav-height) + env(safe-area-inset-bottom) + 1.5rem);
+  padding: 1rem 1rem calc(var(--bottomnav-height) + var(--safe-bottom) + 1.5rem);
   display: flex;
   flex-direction: column;
   gap: 1.15rem;
@@ -649,7 +660,7 @@ body.is-desktop-preview .bottom-nav {
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-top: 1px solid var(--border-color);
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: var(--safe-bottom);
 }
 
 .bottom-nav__list {
@@ -667,18 +678,19 @@ body.is-desktop-preview .bottom-nav {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.22rem;
+  gap: 0.12rem;
   height: 100%;
   text-decoration: none;
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font-size: 0.64rem;
   font-weight: 500;
+  line-height: 1.1;
   transition: color var(--transition-fast);
 }
 
 .bottom-nav__link svg {
-  width: 21px;
-  height: 21px;
+  width: 18px;
+  height: 18px;
   transition: transform var(--transition-fast);
 }
 
@@ -691,8 +703,8 @@ body.is-desktop-preview .bottom-nav {
   content: "";
   position: absolute;
   top: 0;
-  width: 34px;
-  height: 2.5px;
+  width: 28px;
+  height: 2px;
   border-radius: 0 0 4px 4px;
   background: linear-gradient(90deg, var(--accent), var(--gold));
 }
@@ -1280,7 +1292,7 @@ textarea.form-control {
 .toast-region {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--bottomnav-height) + env(safe-area-inset-bottom) + 0.85rem);
+  bottom: calc(var(--bottomnav-height) + var(--safe-bottom) + 0.75rem);
   transform: translateX(-50%);
   z-index: 1200;
   width: min(92vw, 390px);
@@ -1533,7 +1545,7 @@ textarea.form-control {
 
 /* Full-bleed edge-to-edge camera layout when on the Camera tab */
 body.tab-camera .app-main--studio {
-  padding: 0 0 calc(var(--bottomnav-height) + env(safe-area-inset-bottom));
+  padding: 0 0 calc(var(--bottomnav-height) + var(--safe-bottom));
   gap: 0;
 }
 
@@ -1551,7 +1563,7 @@ body.tab-camera .app-view--camera {
 .camera-stage {
   position: relative;
   width: 100%;
-  height: calc(100dvh - var(--topbar-height) - env(safe-area-inset-top) - var(--bottomnav-height) - env(safe-area-inset-bottom));
+  height: calc(100dvh - var(--topbar-height) - env(safe-area-inset-top) - var(--bottomnav-height) - var(--safe-bottom));
   min-height: 440px;
   overflow: hidden;
   background: #07090c;
