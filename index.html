@@ -13,13 +13,10 @@
 
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
-
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport"
-    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="description"
-    content="Limina — Mobile-first real-time WebGL Found Footage Camera Studio (Backrooms VHS, Sublevel CCTV, Dreamcore Halation).">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="Limina — Mobile-first real-time WebGL Found Footage Camera Studio (Backrooms VHS, Sublevel CCTV, Dreamcore Halation).">
   <meta name="author" content="MelodyHSong">
   <meta name="theme-color" content="#121519">
   <meta name="mobile-web-app-capable" content="yes">
@@ -27,16 +24,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>LIMINA — Found Footage Camera Studio</title>
 
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=6">
-  <link rel="apple-touch-icon" href="assets/logo.png?v=6">
-  <link rel="manifest" href="manifest.webmanifest?v=6">
-  <link rel="stylesheet" href="css/styles.css?v=6">
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=7">
-  <link rel="apple-touch-icon" href="assets/logo.png?v=7">
-  <link rel="manifest" href="manifest.webmanifest?v=7">
-  <link rel="stylesheet" href="css/styles.css?v=7">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=8">
+  <link rel="apple-touch-icon" href="assets/logo.png?v=8">
+  <link rel="manifest" href="manifest.webmanifest?v=8">
+  <link rel="stylesheet" href="css/styles.css?v=8">
 </head>
-
 <body class="tab-camera">
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
@@ -44,8 +36,15 @@
        ☆ 1. Stylized Desktop Browser Warning Gate
        Displayed automatically when opened on a desktop browser.
        ===================================================================== -->
-  <section id="desktop-gate" class="desktop-gate" role="alertdialog" aria-modal="true"
-    aria-labelledby="desktop-gate-title" aria-describedby="desktop-gate-desc" hidden>
+  <section
+    id="desktop-gate"
+    class="desktop-gate"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="desktop-gate-title"
+    aria-describedby="desktop-gate-desc"
+    hidden
+  >
     <div class="desktop-gate__card viewfinder-frame">
       <div class="desktop-gate__hud" aria-hidden="true">
         <span>CH-00 // LIMINA</span>
@@ -59,8 +58,7 @@
       <span class="desktop-gate__badge">Handheld Camera Only</span>
       <h1 id="desktop-gate-title" class="desktop-gate__title">Built Exclusively for Mobile</h1>
       <p id="desktop-gate-desc" class="desktop-gate__desc">
-        It looks like you're visiting from a desktop browser. Limina is tailored for handheld mobile cameras and
-        touchscreens.
+        It looks like you're visiting from a desktop browser. Limina is tailored for handheld mobile cameras and touchscreens.
       </p>
 
       <div class="desktop-gate__diagnostics" aria-label="Detected environment">
@@ -70,8 +68,7 @@
       </div>
 
       <div class="desktop-gate__hint">
-        <strong>How to view:</strong> Open this link on your phone or tablet. If you're testing locally, open DevTools
-        (<code>F12</code>) and enable <strong>Toggle Device Toolbar</strong>.
+        <strong>How to view:</strong> Open this link on your phone or tablet. If you're testing locally, open DevTools (<code>F12</code>) and enable <strong>Toggle Device Toolbar</strong>.
       </div>
 
       <div class="desktop-gate__actions">
@@ -79,8 +76,7 @@
           Copy Page Link for Mobile
         </button>
         <button type="button" class="btn btn--ghost btn--block" id="desktop-preview-btn" hidden>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <rect x="3" y="11" width="18" height="11" rx="2"></rect>
             <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
           </svg>
@@ -102,11 +98,9 @@
   </div>
 
   <!-- =====================================================================
-       ☆ 2. Slide-Over Mobile Navigation Drawer
        ☆ 2. Mobile App Shell (includes Slide-Over Drawer so orientation lock
           keeps the entire UI physically pinned together)
        ===================================================================== -->
-  <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
   <div id="app-shell" class="app-shell">
     <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
 
@@ -117,863 +111,754 @@
           <div>
             <span class="nav-drawer__title">LIMINA</span>
             <span class="nav-drawer__sub">Camera Studio</span>
-            <aside id="nav-drawer" class="nav-drawer" aria-label="Slide-out Navigation" aria-hidden="true">
-              <div class="nav-drawer__header">
-                <div class="nav-drawer__brand">
-                  <img src="assets/logo.png" alt="" width="30" height="30" class="app-topbar__logo">
-                  <div>
-                    <span class="nav-drawer__title">LIMINA</span>
-                    <span class="nav-drawer__sub">Camera Studio</span>
-                  </div>
-                </div>
-                <button type="button" class="icon-btn" id="drawer-close-btn" aria-label="Close navigation menu">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                    <line x1="18" y1="6" x2="6" y2="18"></line>
-                    <line x1="6" y1="6" x2="18" y2="18"></line>
-                  </svg>
-                </button>
-              </div>
-              <button type="button" class="icon-btn" id="drawer-close-btn" aria-label="Close navigation menu">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                  <line x1="18" y1="6" x2="6" y2="18"></line>
-                  <line x1="6" y1="6" x2="18" y2="18"></line>
-                </svg>
-              </button>
           </div>
-
-          <ul class="nav-drawer__links">
-            <li>
-              <a href="#camera" data-tab-link="camera" class="is-active">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round" aria-hidden="true">
-                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                  <circle cx="12" cy="13" r="4"></circle>
-                </svg>
-                <span>Live Camera</span>
-              </a>
-            </li>
-            <li>
-              <a href="#fx" data-tab-link="fx">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round" aria-hidden="true">
-                  <line x1="4" y1="21" x2="4" y2="14"></line>
-                  <line x1="4" y1="10" x2="4" y2="3"></line>
-                  <line x1="12" y1="21" x2="12" y2="12"></line>
-                  <line x1="12" y1="8" x2="12" y2="3"></line>
-                  <line x1="20" y1="21" x2="20" y2="16"></line>
-                  <line x1="20" y1="12" x2="20" y2="3"></line>
-                  <line x1="1" y1="14" x2="7" y2="14"></line>
-                  <line x1="9" y1="8" x2="15" y2="8"></line>
-                  <line x1="17" y1="16" x2="23" y2="16"></line>
-                </svg>
-                <span>FX &amp; Shader Lab</span>
-              </a>
-            </li>
-            <li>
-              <a href="#tapes" data-tab-link="tapes">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round" aria-hidden="true">
-                  <rect x="2" y="4" width="20" height="16" rx="2"></rect>
-                  <circle cx="8" cy="12" r="2.2"></circle>
-                  <circle cx="16" cy="12" r="2.2"></circle>
-                  <line x1="8" y1="14.2" x2="16" y2="14.2"></line>
-                </svg>
-                <span>Session Tapes</span>
-              </a>
-            </li>
-            <li>
-              <a href="#settings" data-tab-link="settings">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="3"></circle>
-                  <path
-                    d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z">
-                  </path>
-                </svg>
-                <span>Settings</span>
-              </a>
-            </li>
-            <li>
-              <a href="#about" data-tab-link="about">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <line x1="12" y1="16" x2="12" y2="12"></line>
-                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
-                </svg>
-                <span>About &amp; Guide</span>
-              </a>
-            </li>
-          </ul>
-          <ul class="nav-drawer__links">
-            <li>
-              <a href="#camera" data-tab-link="camera" class="is-active">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round" aria-hidden="true">
-                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                  <circle cx="12" cy="13" r="4"></circle>
-                </svg>
-                <span>Live Camera</span>
-              </a>
-            </li>
-            <li>
-              <a href="#fx" data-tab-link="fx">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round" aria-hidden="true">
-                  <line x1="4" y1="21" x2="4" y2="14"></line>
-                  <line x1="4" y1="10" x2="4" y2="3"></line>
-                  <line x1="12" y1="21" x2="12" y2="12"></line>
-                  <line x1="12" y1="8" x2="12" y2="3"></line>
-                  <line x1="20" y1="21" x2="20" y2="16"></line>
-                  <line x1="20" y1="12" x2="20" y2="3"></line>
-                  <line x1="1" y1="14" x2="7" y2="14"></line>
-                  <line x1="9" y1="8" x2="15" y2="8"></line>
-                  <line x1="17" y1="16" x2="23" y2="16"></line>
-                </svg>
-                <span>FX &amp; Shader Lab</span>
-              </a>
-            </li>
-            <li>
-              <a href="#tapes" data-tab-link="tapes">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round" aria-hidden="true">
-                  <rect x="2" y="4" width="20" height="16" rx="2"></rect>
-                  <circle cx="8" cy="12" r="2.2"></circle>
-                  <circle cx="16" cy="12" r="2.2"></circle>
-                  <line x1="8" y1="14.2" x2="16" y2="14.2"></line>
-                </svg>
-                <span>Session Tapes</span>
-              </a>
-            </li>
-            <li>
-              <a href="#settings" data-tab-link="settings">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="3"></circle>
-                  <path
-                    d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z">
-                  </path>
-                </svg>
-                <span>Settings</span>
-              </a>
-            </li>
-            <li>
-              <a href="#about" data-tab-link="about">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="12" cy="12" r="10"></circle>
-                  <line x1="12" y1="16" x2="12" y2="12"></line>
-                  <line x1="12" y1="8" x2="12.01" y2="8"></line>
-                </svg>
-                <span>About &amp; Guide</span>
-              </a>
-            </li>
-          </ul>
-
-          <div class="nav-drawer__footer">
-            <button type="button" class="btn dev-drawer-btn" id="drawer-dev-btn" data-dev-unlock="panel">
-              <span class="dev-drawer-btn__left">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round" aria-hidden="true">
-                  <rect x="3" y="11" width="18" height="11" rx="2"></rect>
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                </svg>
-                <span>Developer Options</span>
-              </span>
-              <span class="dev-state-chip" id="drawer-dev-chip">Locked</span>
-            </button>
-            <p>&copy; 2026 Paper Saucer Softworks<br><small>A division of Cassiopeia Studios</small></p>
-          </div>
-    </aside>
-    <div class="nav-drawer__footer">
-      <button type="button" class="btn dev-drawer-btn" id="drawer-dev-btn" data-dev-unlock="panel">
-        <span class="dev-drawer-btn__left">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="11" width="18" height="11" rx="2"></rect>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
-          <span>Developer Options</span>
-        </span>
-        <span class="dev-state-chip" id="drawer-dev-chip">Locked</span>
-      </button>
-      <p>&copy; 2026 Paper Saucer Softworks<br><small>A division of Cassiopeia Studios</small></p>
-    </div>
-    </aside>
-
-    <!-- =====================================================================
-       ☆ 3. Mobile App Shell
-       ===================================================================== -->
-    <div id="app-shell" class="app-shell">
-      <!-- Top App Bar -->
-      <header class="app-topbar">
-        <button type="button" class="icon-btn" id="drawer-open-btn" aria-label="Open navigation menu"
-          aria-controls="nav-drawer" aria-expanded="false">
+        </div>
+        <button type="button" class="icon-btn" id="drawer-close-btn" aria-label="Close navigation menu">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <line x1="4" y1="7" x2="20" y2="7"></line>
-            <line x1="4" y1="12" x2="20" y2="12"></line>
-            <line x1="4" y1="17" x2="20" y2="17"></line>
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
         </button>
+      </div>
 
-        <a href="#camera" class="app-topbar__brand" data-tab-link="camera">
-          <img src="assets/logo.png" alt="" class="app-topbar__logo" width="28" height="28">
-          <span class="app-topbar__title">LIMINA</span>
-        </a>
-
-        <div class="app-topbar__actions">
-          <button type="button" class="icon-btn" id="theme-toggle-btn" aria-label="Switch to Fluorescent light theme"
-            aria-pressed="false" title="Toggle Tape Dark / Fluorescent theme">
-            <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="4"></circle>
-              <path
-                d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41">
-              </path>
+      <ul class="nav-drawer__links">
+        <li>
+          <a href="#camera" data-tab-link="camera" class="is-active">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
             </svg>
-          </button>
-        </div>
-      </header>
+            <span>Live Camera</span>
+          </a>
+        </li>
+        <li>
+          <a href="#fx" data-tab-link="fx">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="21" x2="4" y2="14"></line>
+              <line x1="4" y1="10" x2="4" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12" y2="3"></line>
+              <line x1="20" y1="21" x2="20" y2="16"></line>
+              <line x1="20" y1="12" x2="20" y2="3"></line>
+              <line x1="1" y1="14" x2="7" y2="14"></line>
+              <line x1="9" y1="8" x2="15" y2="8"></line>
+              <line x1="17" y1="16" x2="23" y2="16"></line>
+            </svg>
+            <span>FX &amp; Shader Lab</span>
+          </a>
+        </li>
+        <li>
+          <a href="#tapes" data-tab-link="tapes">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+              <circle cx="8" cy="12" r="2.2"></circle>
+              <circle cx="16" cy="12" r="2.2"></circle>
+              <line x1="8" y1="14.2" x2="16" y2="14.2"></line>
+            </svg>
+            <span>Session Tapes</span>
+          </a>
+        </li>
+        <li>
+          <a href="#settings" data-tab-link="settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span>Settings</span>
+          </a>
+        </li>
+        <li>
+          <a href="#about" data-tab-link="about">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <span>About &amp; Guide</span>
+          </a>
+        </li>
+      </ul>
 
-      <!-- Main Mobile Content Area -->
-      <main id="main-content" class="app-main app-main--studio">
-        <!-- Shared Live WebGL Viewfinder
+      <div class="nav-drawer__footer">
+        <button type="button" class="btn dev-drawer-btn" id="drawer-dev-btn" data-dev-unlock="panel">
+          <span class="dev-drawer-btn__left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span>Developer Options</span>
+          </span>
+          <span class="dev-state-chip" id="drawer-dev-chip">Locked</span>
+        </button>
+        <p>&copy; 2026 Paper Saucer Softworks<br><small>A division of Cassiopeia Studios</small></p>
+      </div>
+    </aside>
+
+    <!-- Top App Bar -->
+    <header class="app-topbar">
+      <button
+        type="button"
+        class="icon-btn"
+        id="drawer-open-btn"
+        aria-label="Open navigation menu"
+        aria-controls="nav-drawer"
+        aria-expanded="false"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="4" y1="7" x2="20" y2="7"></line>
+          <line x1="4" y1="12" x2="20" y2="12"></line>
+          <line x1="4" y1="17" x2="20" y2="17"></line>
+        </svg>
+      </button>
+
+      <a href="#camera" class="app-topbar__brand" data-tab-link="camera">
+        <img src="assets/logo.png" alt="" class="app-topbar__logo" width="28" height="28">
+        <span class="app-topbar__title">LIMINA</span>
+      </a>
+
+      <div class="app-topbar__actions">
+        <button
+          type="button"
+          class="icon-btn"
+          id="theme-toggle-btn"
+          aria-label="Switch to Fluorescent light theme"
+          aria-pressed="false"
+          title="Toggle Tape Dark / Fluorescent theme"
+        >
+          <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Mobile Content Area -->
+    <main id="main-content" class="app-main app-main--studio">
+      <!-- Shared Live WebGL Viewfinder
            - Full-bleed mobile viewfinder + floating controls on Camera tab
            - Compact sticky live preview on FX Lab tab
            - Hidden on Tapes & Settings tabs -->
-        <section id="camera-stage" class="camera-stage" aria-label="Live Found Footage Viewfinder">
-          <video id="camera-video" playsinline muted autoplay hidden></video>
-          <canvas id="glcanvas" aria-label="Filtered live camera feed"></canvas>
-          <div id="camera-flash" class="camera-flash" aria-hidden="true"></div>
+      <section id="camera-stage" class="camera-stage" aria-label="Live Found Footage Viewfinder">
+        <video id="camera-video" playsinline muted autoplay hidden></video>
+        <canvas id="glcanvas" aria-label="Filtered live camera feed"></canvas>
+        <div id="camera-flash" class="camera-flash" aria-hidden="true"></div>
 
-          <!-- Camcorder HUD Overlay (Top status + subtle corner brackets) -->
-          <div id="viewfinder-hud" class="viewfinder-hud viewfinder-frame" aria-hidden="true">
-            <div class="viewfinder-hud__top">
-              <span class="hud-chip" id="hud-filter-label">CH-00 · BACKROOMS VHS</span>
-              <span class="rec-pill hud-rec-pill" id="hud-rec-pill">
-                <span class="rec-dot"></span>
-                <span id="hud-rec-time">STBY</span>
-              </span>
+        <!-- Camcorder HUD Overlay (Top status + subtle corner brackets) -->
+        <div id="viewfinder-hud" class="viewfinder-hud viewfinder-frame" aria-hidden="true">
+          <div class="viewfinder-hud__top">
+            <span class="hud-chip" id="hud-filter-label">CH-00 · BACKROOMS VHS</span>
+            <span class="rec-pill hud-rec-pill" id="hud-rec-pill">
+              <span class="rec-dot"></span>
+              <span id="hud-rec-time">STBY</span>
+            </span>
+          </div>
+          <div class="viewfinder-hud__meta">
+            <span class="hud-stamp" id="hud-date-stamp">NOV 30 2026</span>
+            <span class="hud-stamp">SP · HI-FI</span>
+          </div>
+        </div>
+
+        <!-- Right Floating Camera Rail (Camera Tab Only) -->
+        <div class="camera-rail" id="camera-rail" role="group" aria-label="Quick Camera Tools">
+          <button type="button" class="rail-btn" id="flipBtn" aria-label="Flip front and rear camera">
+            <span class="rail-btn__circle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"></path>
+                <path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="m18 22-3-3 3-3"></path>
+                <path d="m6 2 3 3-3 3"></path>
+              </svg>
+            </span>
+            <span class="rail-btn__label">Flip</span>
+          </button>
+
+          <button type="button" class="rail-btn" id="rail-hud-btn" aria-label="Toggle viewfinder HUD overlay" aria-pressed="true">
+            <span class="rail-btn__circle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
+                <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
+                <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
+                <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                <circle cx="12" cy="12" r="2.2"></circle>
+              </svg>
+            </span>
+            <span class="rail-btn__label" id="rail-hud-label">HUD</span>
+          </button>
+
+          <button type="button" class="rail-btn" id="rail-mic-btn" aria-label="Toggle microphone recording" aria-pressed="true">
+            <span class="rail-btn__circle">
+              <svg id="rail-mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+                <line x1="8" y1="23" x2="16" y2="23"></line>
+              </svg>
+            </span>
+            <span class="rail-btn__label" id="rail-mic-label">Mic On</span>
+          </button>
+        </div>
+
+        <!-- Bottom Floating Camera Controls (Portrait: stacked bottom | Landscape: bottom strip + right shutter dock) -->
+        <div class="camera-bottom-overlay" id="camera-bottom-overlay">
+          <div class="camera-bar-bottom">
+            <!-- Translucent Zoom Control (fades back when idle so framing stays clear) -->
+            <div class="zoom-pill" id="zoom-pill" aria-label="Camera Zoom Control">
+              <button type="button" class="zoom-pill__readout" id="zoom-reset-btn" title="Tap to reset zoom to 1.0x" aria-label="Reset zoom to 1.0x">
+                1.0×
+              </button>
+              <input
+                type="range"
+                id="zoom-slider"
+                class="zoom-pill__slider"
+                min="1"
+                max="4"
+                step="0.05"
+                value="1"
+                aria-label="Camera Zoom Level"
+              >
             </div>
-            <div class="viewfinder-hud__meta">
-              <span class="hud-stamp" id="hud-date-stamp">NOV 30 2026</span>
-              <span class="hud-stamp">SP · HI-FI</span>
-            </div>
+
+            <!-- Scrollable Filter Chips -->
+            <div id="quick-filter-chips" class="filter-strip" role="group" aria-label="Quick Camera Filter Selector"></div>
           </div>
 
-          <!-- Right Floating Camera Rail (Camera Tab Only) -->
-          <div class="camera-rail" id="camera-rail" role="group" aria-label="Quick Camera Tools">
-            <button type="button" class="rail-btn" id="flipBtn" aria-label="Flip front and rear camera">
-              <span class="rail-btn__circle">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round" aria-hidden="true">
-                  <path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"></path>
-                  <path d="M13 5h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5"></path>
-                  <circle cx="12" cy="12" r="3"></circle>
-                  <path d="m18 22-3-3 3-3"></path>
-                  <path d="m6 2 3 3-3 3"></path>
-                </svg>
-              </span>
-              <span class="rail-btn__label">Flip</span>
-            </button>
-
-            <button type="button" class="rail-btn" id="rail-hud-btn" aria-label="Toggle viewfinder HUD overlay"
-              aria-pressed="true">
-              <span class="rail-btn__circle">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round" aria-hidden="true">
-                  <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
-                  <path d="M17 3h2a2 2 0 0 1 2 2v2"></path>
-                  <path d="M21 17v2a2 2 0 0 1-2 2h-2"></path>
-                  <path d="M7 21H5a2 2 0 0 1-2-2v-2"></path>
-                  <circle cx="12" cy="12" r="2.2"></circle>
-                </svg>
-              </span>
-              <span class="rail-btn__label" id="rail-hud-label">HUD</span>
-            </button>
-
-            <button type="button" class="rail-btn" id="rail-mic-btn" aria-label="Toggle microphone recording"
-              aria-pressed="true">
-              <span class="rail-btn__circle">
-                <svg id="rail-mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
-                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
-                  <line x1="12" y1="19" x2="12" y2="23"></line>
-                  <line x1="8" y1="23" x2="16" y2="23"></line>
-                </svg>
-              </span>
-              <span class="rail-btn__label" id="rail-mic-label">Mic On</span>
-            </button>
-          </div>
-
-          <!-- Bottom Floating Camera Controls (Portrait: stacked bottom | Landscape: bottom strip + right shutter dock) -->
-          <div class="camera-bottom-overlay" id="camera-bottom-overlay">
-            <div class="camera-bar-bottom">
-              <!-- Translucent Zoom Control (fades back when idle so framing stays clear) -->
-              <div class="zoom-pill" id="zoom-pill" aria-label="Camera Zoom Control">
-                <button type="button" class="zoom-pill__readout" id="zoom-reset-btn" title="Tap to reset zoom to 1.0x"
-                  aria-label="Reset zoom to 1.0x">
-                  1.0×
-                </button>
-                <input type="range" id="zoom-slider" class="zoom-pill__slider" min="1" max="4" step="0.05" value="1"
-                  aria-label="Camera Zoom Level">
-              </div>
-
-              <!-- Scrollable Filter Chips -->
-              <div id="quick-filter-chips" class="filter-strip" role="group" aria-label="Quick Camera Filter Selector">
-              </div>
+          <div class="camera-shutter-dock">
+            <!-- Capture Mode Switcher + Hint -->
+            <div class="capture-mode-bar" role="tablist" aria-label="Capture Mode">
+              <button type="button" class="mode-tab is-active" id="mode-photo-btn" data-capture-mode="photo" role="tab" aria-selected="true">
+                Photo
+              </button>
+              <button type="button" class="mode-tab" id="mode-video-btn" data-capture-mode="video" role="tab" aria-selected="false">
+                Video
+              </button>
             </div>
+            <div class="shutter-hint" id="shutter-hint">Tap for photo &bull; Hold to record</div>
 
-            <div class="camera-shutter-dock">
-              <!-- Capture Mode Switcher + Hint -->
-              <div class="capture-mode-bar" role="tablist" aria-label="Capture Mode">
-                <button type="button" class="mode-tab is-active" id="mode-photo-btn" data-capture-mode="photo"
-                  role="tab" aria-selected="true">
-                  Photo
-                </button>
-                <button type="button" class="mode-tab" id="mode-video-btn" data-capture-mode="video" role="tab"
-                  aria-selected="false">
-                  Video
-                </button>
-              </div>
-              <div class="shutter-hint" id="shutter-hint">Tap for photo &bull; Hold to record</div>
-
-              <!-- 3-Slot Centered Shutter Row (FX | Shutter | Latest Tape) -->
-              <div class="shutter-row" role="group" aria-label="Shutter Controls">
-                <button type="button" class="shutter-side-btn" data-tab-link="fx" aria-label="Open FX & Shader Lab">
-                  <span class="shutter-side-btn__box">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                      stroke-linejoin="round" aria-hidden="true">
-                      <line x1="4" y1="21" x2="4" y2="14"></line>
-                      <line x1="4" y1="10" x2="4" y2="3"></line>
-                      <line x1="12" y1="21" x2="12" y2="12"></line>
-                      <line x1="12" y1="8" x2="12" y2="3"></line>
-                      <line x1="20" y1="21" x2="20" y2="16"></line>
-                      <line x1="20" y1="12" x2="20" y2="3"></line>
-                      <line x1="1" y1="14" x2="7" y2="14"></line>
-                      <line x1="9" y1="8" x2="15" y2="8"></line>
-                      <line x1="17" y1="16" x2="23" y2="16"></line>
-                    </svg>
-                  </span>
-                  <span class="shutter-side-btn__label">Effects</span>
-                </button>
-
-                <button type="button" class="shutter-btn is-photo-mode" id="shutterBtn"
-                  aria-label="Take photo, or hold to record video" aria-pressed="false">
-                  <svg class="shutter-btn__ring" viewBox="0 0 84 84" aria-hidden="true">
-                    <circle class="shutter-btn__track" cx="42" cy="42" r="38"></circle>
-                    <circle class="shutter-btn__progress" cx="42" cy="42" r="38"></circle>
+            <!-- 3-Slot Centered Shutter Row (FX | Shutter | Latest Tape) -->
+            <div class="shutter-row" role="group" aria-label="Shutter Controls">
+              <button type="button" class="shutter-side-btn" data-tab-link="fx" aria-label="Open FX & Shader Lab">
+                <span class="shutter-side-btn__box">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="4" y1="21" x2="4" y2="14"></line>
+                    <line x1="4" y1="10" x2="4" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="12"></line>
+                    <line x1="12" y1="8" x2="12" y2="3"></line>
+                    <line x1="20" y1="21" x2="20" y2="16"></line>
+                    <line x1="20" y1="12" x2="20" y2="3"></line>
+                    <line x1="1" y1="14" x2="7" y2="14"></line>
+                    <line x1="9" y1="8" x2="15" y2="8"></line>
+                    <line x1="17" y1="16" x2="23" y2="16"></line>
                   </svg>
-                  <span class="shutter-btn__core"></span>
-                </button>
+                </span>
+                <span class="shutter-side-btn__label">Effects</span>
+              </button>
 
-                <button type="button" class="shutter-side-btn" id="latest-tape-btn" data-tab-link="tapes"
-                  aria-label="Open Session Tapes">
-                  <span class="shutter-side-btn__box shutter-side-btn__thumb" id="latest-tape-thumb">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                      stroke-linejoin="round" aria-hidden="true">
-                      <rect x="2" y="4" width="20" height="16" rx="2"></rect>
-                      <circle cx="8" cy="12" r="2.2"></circle>
-                      <circle cx="16" cy="12" r="2.2"></circle>
-                      <line x1="8" y1="14.2" x2="16" y2="14.2"></line>
-                    </svg>
-                  </span>
-                  <span class="shutter-side-btn__label">Tapes</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                class="shutter-btn is-photo-mode"
+                id="shutterBtn"
+                aria-label="Take photo, or hold to record video"
+                aria-pressed="false"
+              >
+                <svg class="shutter-btn__ring" viewBox="0 0 84 84" aria-hidden="true">
+                  <circle class="shutter-btn__track" cx="42" cy="42" r="38"></circle>
+                  <circle class="shutter-btn__progress" cx="42" cy="42" r="38"></circle>
+                </svg>
+                <span class="shutter-btn__core"></span>
+              </button>
+
+              <button type="button" class="shutter-side-btn" id="latest-tape-btn" data-tab-link="tapes" aria-label="Open Session Tapes">
+                <span class="shutter-side-btn__box shutter-side-btn__thumb" id="latest-tape-thumb">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                    <circle cx="8" cy="12" r="2.2"></circle>
+                    <circle cx="16" cy="12" r="2.2"></circle>
+                    <line x1="8" y1="14.2" x2="16" y2="14.2"></line>
+                  </svg>
+                </span>
+                <span class="shutter-side-btn__label">Tapes</span>
+              </button>
             </div>
           </div>
+        </div>
 
-          <!-- Camera Standby / Permission Fallback Overlay -->
-          <div id="camera-overlay" class="camera-overlay">
-            <div class="camera-overlay__box">
-              <span class="tag-badge">SIGNAL STANDBY</span>
-              <h2 id="camera-overlay-title">Starting Camera...</h2>
-              <p id="camera-overlay-msg" class="text-muted">
-                Grant camera &amp; microphone permission to record found footage, or load the synthetic Liminal test
-                signal to preview shaders.
-              </p>
-              <div class="btn-group" style="justify-content: center;">
-                <button type="button" class="btn btn--primary" id="camera-retry-btn">Start Camera</button>
-                <button type="button" class="btn" id="camera-signal-btn">Test Signal</button>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- VIEW 1: CAMERA TAB PLACEHOLDER (Controls live inside full-bleed #camera-stage) -->
-        <section id="view-camera" class="app-view app-view--camera" data-tab-panel="camera"
-          aria-label="Live Camera View"></section>
-
-        <!-- =================================================================
-           VIEW 2: FX & SHADER LAB
-           ================================================================= -->
-        <section id="view-fx" class="app-view" data-tab-panel="fx" hidden aria-labelledby="fx-heading">
-          <article class="card">
-            <div class="fx-header-row">
-              <div>
-                <span class="tag-badge" style="margin-bottom: 0.3rem;">SHADER DECK</span>
-                <h2 id="fx-heading" style="margin: 0;">Select Camera Aesthetic</h2>
-              </div>
-              <span class="saved-badge" id="savedBadge">Saved</span>
-            </div>
-
-            <div id="fx-filter-cards" class="fx-preset-grid" role="group" aria-label="Camera Filter Presets"></div>
-          </article>
-
-          <article class="card">
-            <div class="fx-header-row" style="margin-bottom: 0.45rem;">
-              <div>
-                <h3 id="fx-active-name" style="margin: 0;">Backrooms VHS</h3>
-                <p id="fx-active-desc" class="text-muted" style="font-size: 0.82rem; margin-top: 0.2rem;"></p>
-              </div>
-            </div>
-
-            <div id="dynamicControls" class="fx-controls-stack"></div>
-
-            <div class="btn-group" style="margin-top: 1rem;">
-              <button type="button" class="btn" id="resetBtn" style="flex: 1;">Reset Filter</button>
-              <button type="button" class="btn btn--ghost" id="resetAllFiltersBtn">Reset All</button>
-            </div>
-          </article>
-        </section>
-
-        <!-- =================================================================
-           VIEW 3: SESSION TAPES GALLERY
-           ================================================================= -->
-        <section id="view-tapes" class="app-view" data-tab-panel="tapes" hidden aria-labelledby="tapes-heading">
-          <div class="view-header-bar">
-            <div>
-              <span class="tag-badge" style="margin-bottom: 0.25rem;">SESSION ARCHIVE</span>
-              <h1 id="tapes-heading" style="margin: 0; font-size: 1.32rem;">Recorded Tapes</h1>
-            </div>
-            <button type="button" class="btn btn--ghost" id="clear-tapes-btn" hidden
-              style="min-height: 38px; padding: 0.35rem 0.75rem; font-size: 0.8rem;">
-              Clear All
-            </button>
-          </div>
-
-          <article class="card tapes-empty viewfinder-frame" id="tapes-empty">
-            <span class="rec-pill" style="margin-bottom: 0.85rem;"><span class="rec-dot"></span>NO SIGNAL
-              RECORDED</span>
-            <h2>No Tapes in This Session</h2>
-            <p class="text-muted">
-              Photos and videos you capture appear here for instant playback, native mobile sharing, and saving.
+        <!-- Camera Standby / Permission Fallback Overlay -->
+        <div id="camera-overlay" class="camera-overlay">
+          <div class="camera-overlay__box">
+            <span class="tag-badge">SIGNAL STANDBY</span>
+            <h2 id="camera-overlay-title">Starting Camera...</h2>
+            <p id="camera-overlay-msg" class="text-muted">
+              Grant camera &amp; microphone permission to record found footage, or load the synthetic Liminal test signal to preview shaders.
             </p>
             <div class="btn-group" style="justify-content: center;">
-              <button type="button" class="btn btn--primary" data-tab-link="camera">Open Camera</button>
+              <button type="button" class="btn btn--primary" id="camera-retry-btn">Start Camera</button>
+              <button type="button" class="btn" id="camera-signal-btn">Test Signal</button>
             </div>
-          </article>
+          </div>
+        </div>
+      </section>
 
-          <div id="tapes-list" class="tapes-list"></div>
-        </section>
+      <!-- VIEW 1: CAMERA TAB PLACEHOLDER (Controls live inside full-bleed #camera-stage) -->
+      <section id="view-camera" class="app-view app-view--camera" data-tab-panel="camera" aria-label="Live Camera View"></section>
 
-        <!-- =================================================================
+      <!-- =================================================================
+           VIEW 2: FX & SHADER LAB
+           ================================================================= -->
+      <section id="view-fx" class="app-view" data-tab-panel="fx" hidden aria-labelledby="fx-heading">
+        <article class="card">
+          <div class="fx-header-row">
+            <div>
+              <span class="tag-badge" style="margin-bottom: 0.3rem;">SHADER DECK</span>
+              <h2 id="fx-heading" style="margin: 0;">Select Camera Aesthetic</h2>
+            </div>
+            <span class="saved-badge" id="savedBadge">Saved</span>
+          </div>
+
+          <div id="fx-filter-cards" class="fx-preset-grid" role="group" aria-label="Camera Filter Presets"></div>
+        </article>
+
+        <article class="card">
+          <div class="fx-header-row" style="margin-bottom: 0.45rem;">
+            <div>
+              <h3 id="fx-active-name" style="margin: 0;">Backrooms VHS</h3>
+              <p id="fx-active-desc" class="text-muted" style="font-size: 0.82rem; margin-top: 0.2rem;"></p>
+            </div>
+          </div>
+
+          <div id="dynamicControls" class="fx-controls-stack"></div>
+
+          <div class="btn-group" style="margin-top: 1rem;">
+            <button type="button" class="btn" id="resetBtn" style="flex: 1;">Reset Filter</button>
+            <button type="button" class="btn btn--ghost" id="resetAllFiltersBtn">Reset All</button>
+          </div>
+        </article>
+      </section>
+
+      <!-- =================================================================
+           VIEW 3: SESSION TAPES GALLERY
+           ================================================================= -->
+      <section id="view-tapes" class="app-view" data-tab-panel="tapes" hidden aria-labelledby="tapes-heading">
+        <div class="view-header-bar">
+          <div>
+            <span class="tag-badge" style="margin-bottom: 0.25rem;">SESSION ARCHIVE</span>
+            <h1 id="tapes-heading" style="margin: 0; font-size: 1.32rem;">Recorded Tapes</h1>
+          </div>
+          <button type="button" class="btn btn--ghost" id="clear-tapes-btn" hidden style="min-height: 38px; padding: 0.35rem 0.75rem; font-size: 0.8rem;">
+            Clear All
+          </button>
+        </div>
+
+        <article class="card tapes-empty viewfinder-frame" id="tapes-empty">
+          <span class="rec-pill" style="margin-bottom: 0.85rem;"><span class="rec-dot"></span>NO SIGNAL RECORDED</span>
+          <h2>No Tapes in This Session</h2>
+          <p class="text-muted">
+            Photos and videos you capture appear here for instant playback, native mobile sharing, and saving.
+          </p>
+          <div class="btn-group" style="justify-content: center;">
+            <button type="button" class="btn btn--primary" data-tab-link="camera">Open Camera</button>
+          </div>
+        </article>
+
+        <div id="tapes-list" class="tapes-list"></div>
+      </section>
+
+      <!-- =================================================================
            VIEW 4: SETTINGS & PASSCODE-LOCKED DEVELOPER OPTIONS
            ================================================================= -->
-        <section id="view-settings" class="app-view" data-tab-panel="settings" hidden
-          aria-labelledby="settings-heading">
-          <article class="card">
-            <span class="tag-badge">CAMERA PREFERENCES</span>
-            <h1 id="settings-heading" style="font-size: 1.32rem;">Limina Settings</h1>
+      <section id="view-settings" class="app-view" data-tab-panel="settings" hidden aria-labelledby="settings-heading">
+        <article class="card">
+          <span class="tag-badge">CAMERA PREFERENCES</span>
+          <h1 id="settings-heading" style="font-size: 1.32rem;">Limina Settings</h1>
+          <p class="text-muted">
+            Preferences persist locally on your device.
+          </p>
+
+          <div class="dev-toggle-row">
+            <div class="dev-toggle-row__info">
+              <span class="dev-toggle-row__title">Viewfinder HUD Overlay</span>
+              <span class="dev-toggle-row__desc">Show corner brackets, channel code &amp; date stamp</span>
+            </div>
+            <button type="button" class="btn" id="pref-hud-btn" aria-pressed="true" style="min-height: 38px; padding: 0.35rem 0.8rem; font-size: 0.8rem;">
+              Visible
+            </button>
+          </div>
+
+          <div class="dev-toggle-row">
+            <div class="dev-toggle-row__info">
+              <span class="dev-toggle-row__title">Microphone Audio</span>
+              <span class="dev-toggle-row__desc">Capture ambient sound in recorded clips</span>
+            </div>
+            <button type="button" class="btn" id="pref-audio-btn" aria-pressed="true" style="min-height: 38px; padding: 0.35rem 0.8rem; font-size: 0.8rem;">
+              On
+            </button>
+          </div>
+
+          <div class="dev-toggle-row">
+            <div class="dev-toggle-row__info">
+              <span class="dev-toggle-row__title">Lock UI Orientation</span>
+              <span class="dev-toggle-row__desc">Keep camera controls stationary when phone tilts sideways</span>
+            </div>
+            <button type="button" class="btn" id="pref-orientation-lock-btn" aria-pressed="true" style="min-height: 38px; padding: 0.35rem 0.8rem; font-size: 0.8rem;">
+              Locked
+            </button>
+          </div>
+
+          <div class="form-group" style="margin-top: 0.25rem; margin-bottom: 0.9rem;">
+            <label for="pref-resolution-select">Target Camera Resolution</label>
+            <select id="pref-resolution-select" class="form-control">
+              <option value="480p">480p Retro VHS (640×480)</option>
+              <option value="720p" selected>720p Balanced HD (1280×720)</option>
+              <option value="1080p">1080p Full HD (1920×1080)</option>
+            </select>
+          </div>
+
+          <div class="dev-toggle-row" style="margin-bottom: 0;">
+            <div class="dev-toggle-row__info">
+              <span class="dev-toggle-row__title">Save as Web App</span>
+              <span class="dev-toggle-row__desc" id="install-pwa-desc">Add Limina to your home screen for fullscreen shooting</span>
+            </div>
+            <button type="button" class="btn btn--primary" id="install-pwa-btn" style="min-height: 38px; padding: 0.35rem 0.85rem; font-size: 0.8rem;">
+              Install
+            </button>
+          </div>
+        </article>
+
+        <!-- Developer Options (Passcode Protected) -->
+        <div id="utilities">
+          <!-- Locked State -->
+          <article class="card dev-lock-card viewfinder-frame" id="dev-locked-view" data-dev-locked>
+            <div class="dev-lock-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+            </div>
+            <span class="status-badge status-badge--rec" style="margin-bottom: 0.65rem;">DEV ACCESS // LOCKED</span>
+            <h2>Developer Options &amp; Testing Suite</h2>
             <p class="text-muted">
-              Preferences persist locally on your device.
+              Testing modals, toast &amp; form sandboxes, runtime diagnostics, and desktop gate overrides are locked behind the developer passcode.
             </p>
-
-            <div class="dev-toggle-row">
-              <div class="dev-toggle-row__info">
-                <span class="dev-toggle-row__title">Viewfinder HUD Overlay</span>
-                <span class="dev-toggle-row__desc">Show corner brackets, channel code &amp; date stamp</span>
-              </div>
-              <button type="button" class="btn" id="pref-hud-btn" aria-pressed="true"
-                style="min-height: 38px; padding: 0.35rem 0.8rem; font-size: 0.8rem;">
-                Visible
-              </button>
-            </div>
-
-            <div class="dev-toggle-row">
-              <div class="dev-toggle-row__info">
-                <span class="dev-toggle-row__title">Microphone Audio</span>
-                <span class="dev-toggle-row__desc">Capture ambient sound in recorded clips</span>
-              </div>
-              <button type="button" class="btn" id="pref-audio-btn" aria-pressed="true"
-                style="min-height: 38px; padding: 0.35rem 0.8rem; font-size: 0.8rem;">
-                On
-              </button>
-            </div>
-
-            <div class="dev-toggle-row">
-              <div class="dev-toggle-row__info">
-                <span class="dev-toggle-row__title">Lock UI Orientation</span>
-                <span class="dev-toggle-row__desc">Keep camera controls stationary when phone tilts sideways</span>
-              </div>
-              <button type="button" class="btn" id="pref-orientation-lock-btn" aria-pressed="true"
-                style="min-height: 38px; padding: 0.35rem 0.8rem; font-size: 0.8rem;">
-                Locked
-              </button>
-            </div>
-
-            <div class="form-group" style="margin-top: 0.25rem; margin-bottom: 0.9rem;">
-              <label for="pref-resolution-select">Target Camera Resolution</label>
-              <select id="pref-resolution-select" class="form-control">
-                <option value="480p">480p Retro VHS (640×480)</option>
-                <option value="720p" selected>720p Balanced HD (1280×720)</option>
-                <option value="1080p">1080p Full HD (1920×1080)</option>
-              </select>
-            </div>
-
-            <div class="dev-toggle-row" style="margin-bottom: 0;">
-              <div class="dev-toggle-row__info">
-                <span class="dev-toggle-row__title">Save as Web App</span>
-                <span class="dev-toggle-row__desc" id="install-pwa-desc">Add Limina to your home screen for fullscreen
-                  shooting</span>
-              </div>
-              <button type="button" class="btn btn--primary" id="install-pwa-btn"
-                style="min-height: 38px; padding: 0.35rem 0.85rem; font-size: 0.8rem;">
-                Install
+            <div class="btn-group" style="justify-content: center;">
+              <button type="button" class="btn btn--primary" data-dev-unlock="panel">
+                Unlock Dev Options
               </button>
             </div>
           </article>
 
-          <!-- Developer Options (Passcode Protected) -->
-          <div id="utilities">
-            <!-- Locked State -->
-            <article class="card dev-lock-card viewfinder-frame" id="dev-locked-view" data-dev-locked>
-              <div class="dev-lock-card__icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round">
-                  <rect x="3" y="11" width="18" height="11" rx="2"></rect>
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                </svg>
+          <!-- Unlocked Developer Suite -->
+          <div id="dev-unlocked-view" class="dev-suite-stack" data-dev-only hidden>
+            <article class="card">
+              <div class="dev-panel__header">
+                <span class="status-badge status-badge--success">DEV ACCESS // UNLOCKED</span>
+                <button type="button" class="btn btn--rec" id="dev-lock-btn" style="min-height: 36px; padding: 0.35rem 0.8rem; font-size: 0.8rem;">
+                  Lock Dev Mode
+                </button>
               </div>
-              <span class="status-badge status-badge--rec" style="margin-bottom: 0.65rem;">DEV ACCESS // LOCKED</span>
-              <h2>Developer Options &amp; Testing Suite</h2>
+
+              <h2>Developer Controls</h2>
               <p class="text-muted">
-                Testing modals, toast &amp; form sandboxes, runtime diagnostics, and desktop gate overrides are locked
-                behind the developer passcode.
+                Session-scoped access. Closing this tab or tapping <strong>Lock Dev Mode</strong> immediately locks all developer panels &amp; test modals.
               </p>
-              <div class="btn-group" style="justify-content: center;">
-                <button type="button" class="btn btn--primary" data-dev-unlock="panel">
-                  Unlock Dev Options
+
+              <!-- Live Runtime Diagnostics -->
+              <div class="stat-grid" id="dev-diagnostics-grid" style="margin-bottom: 0.9rem;" aria-label="Live runtime diagnostics">
+                <div class="stat-tile">
+                  <div class="stat-tile__label">Viewport</div>
+                  <div class="stat-tile__value" id="stat-viewport">--</div>
+                </div>
+                <div class="stat-tile">
+                  <div class="stat-tile__label">Active Theme</div>
+                  <div class="stat-tile__value" id="stat-theme">Tape Dark</div>
+                </div>
+                <div class="stat-tile">
+                  <div class="stat-tile__label">Device Mode</div>
+                  <div class="stat-tile__value" id="stat-device">Mobile</div>
+                </div>
+                <div class="stat-tile">
+                  <div class="stat-tile__label">Touch Input</div>
+                  <div class="stat-tile__value" id="stat-touch">--</div>
+                </div>
+              </div>
+
+              <div class="dev-toggle-row">
+                <div class="dev-toggle-row__info">
+                  <span class="dev-toggle-row__title">Synthetic Test Signal</span>
+                  <span class="dev-toggle-row__desc">Feed animated Backrooms canvas into WebGL</span>
+                </div>
+                <button type="button" class="btn" id="dev-toggle-signal-btn" style="min-height: 38px; padding: 0.35rem 0.75rem; font-size: 0.8rem;">
+                  Off
+                </button>
+              </div>
+
+              <div class="dev-toggle-row">
+                <div class="dev-toggle-row__info">
+                  <span class="dev-toggle-row__title">Desktop Warning Gate</span>
+                  <span class="dev-toggle-row__desc">Enforce mobile-only gate on desktop viewports</span>
+                </div>
+                <button type="button" class="btn" id="dev-toggle-gate-btn" style="min-height: 38px; padding: 0.35rem 0.75rem; font-size: 0.8rem;">
+                  Enabled
+                </button>
+              </div>
+
+              <div class="dev-toggle-row">
+                <div class="dev-toggle-row__info">
+                  <span class="dev-toggle-row__title">Reset App Storage</span>
+                  <span class="dev-toggle-row__desc">Clear saved theme &amp; filter values</span>
+                </div>
+                <button type="button" class="btn btn--ghost" id="dev-clear-storage-btn" style="min-height: 38px; padding: 0.35rem 0.75rem; font-size: 0.8rem;">
+                  Clear
                 </button>
               </div>
             </article>
 
-            <!-- Unlocked Developer Suite -->
-            <div id="dev-unlocked-view" class="dev-suite-stack" data-dev-only hidden>
-              <article class="card">
-                <div class="dev-panel__header">
-                  <span class="status-badge status-badge--success">DEV ACCESS // UNLOCKED</span>
-                  <button type="button" class="btn btn--rec" id="dev-lock-btn"
-                    style="min-height: 36px; padding: 0.35rem 0.8rem; font-size: 0.8rem;">
-                    Lock Dev Mode
-                  </button>
+            <!-- Dev-Locked Testing Modals & Toast Sandbox -->
+            <article class="card">
+              <span class="tag-badge">DEV TEST SANDBOX</span>
+              <h3>Testing Modals &amp; Toasts</h3>
+              <p class="text-muted">
+                Protected UI helper tests—only accessible while Developer Mode is unlocked.
+              </p>
+
+              <div class="btn-group">
+                <button type="button" class="btn btn--primary" data-dev-modal="demo-modal">Open Test Modal</button>
+                <button type="button" class="btn" data-toast-demo="info">Info Toast</button>
+                <button type="button" class="btn btn--success" data-toast-demo="success">Success</button>
+                <button type="button" class="btn" data-toast-demo="warning">Warning</button>
+                <button type="button" class="btn btn--rec" data-toast-demo="danger">REC Alert</button>
+              </div>
+
+              <div class="code-block" style="margin-top: 0.9rem;">
+                <div class="code-block__header">
+                  <span>scripts/sync-passcode.mjs — Update Passcode</span>
+                  <button type="button" class="copy-btn" data-copy-target="code-config">Copy</button>
                 </div>
-
-                <h2>Developer Controls</h2>
-                <p class="text-muted">
-                  Session-scoped access. Closing this tab or tapping <strong>Lock Dev Mode</strong> immediately locks
-                  all developer panels &amp; test modals.
-                </p>
-
-                <!-- Live Runtime Diagnostics -->
-                <div class="stat-grid" id="dev-diagnostics-grid" style="margin-bottom: 0.9rem;"
-                  aria-label="Live runtime diagnostics">
-                  <div class="stat-tile">
-                    <div class="stat-tile__label">Viewport</div>
-                    <div class="stat-tile__value" id="stat-viewport">--</div>
-                  </div>
-                  <div class="stat-tile">
-                    <div class="stat-tile__label">Active Theme</div>
-                    <div class="stat-tile__value" id="stat-theme">Tape Dark</div>
-                  </div>
-                  <div class="stat-tile">
-                    <div class="stat-tile__label">Device Mode</div>
-                    <div class="stat-tile__value" id="stat-device">Mobile</div>
-                  </div>
-                  <div class="stat-tile">
-                    <div class="stat-tile__label">Touch Input</div>
-                    <div class="stat-tile__value" id="stat-touch">--</div>
-                  </div>
-                </div>
-
-                <div class="dev-toggle-row">
-                  <div class="dev-toggle-row__info">
-                    <span class="dev-toggle-row__title">Synthetic Test Signal</span>
-                    <span class="dev-toggle-row__desc">Feed animated Backrooms canvas into WebGL</span>
-                  </div>
-                  <button type="button" class="btn" id="dev-toggle-signal-btn"
-                    style="min-height: 38px; padding: 0.35rem 0.75rem; font-size: 0.8rem;">
-                    Off
-                  </button>
-                </div>
-
-                <div class="dev-toggle-row">
-                  <div class="dev-toggle-row__info">
-                    <span class="dev-toggle-row__title">Desktop Warning Gate</span>
-                    <span class="dev-toggle-row__desc">Enforce mobile-only gate on desktop viewports</span>
-                  </div>
-                  <button type="button" class="btn" id="dev-toggle-gate-btn"
-                    style="min-height: 38px; padding: 0.35rem 0.75rem; font-size: 0.8rem;">
-                    Enabled
-                  </button>
-                </div>
-
-                <div class="dev-toggle-row">
-                  <div class="dev-toggle-row__info">
-                    <span class="dev-toggle-row__title">Reset App Storage</span>
-                    <span class="dev-toggle-row__desc">Clear saved theme &amp; filter values</span>
-                  </div>
-                  <button type="button" class="btn btn--ghost" id="dev-clear-storage-btn"
-                    style="min-height: 38px; padding: 0.35rem 0.75rem; font-size: 0.8rem;">
-                    Clear
-                  </button>
-                </div>
-              </article>
-
-              <!-- Dev-Locked Testing Modals & Toast Sandbox -->
-              <article class="card">
-                <span class="tag-badge">DEV TEST SANDBOX</span>
-                <h3>Testing Modals &amp; Toasts</h3>
-                <p class="text-muted">
-                  Protected UI helper tests—only accessible while Developer Mode is unlocked.
-                </p>
-
-                <div class="btn-group">
-                  <button type="button" class="btn btn--primary" data-dev-modal="demo-modal">Open Test Modal</button>
-                  <button type="button" class="btn" data-toast-demo="info">Info Toast</button>
-                  <button type="button" class="btn btn--success" data-toast-demo="success">Success</button>
-                  <button type="button" class="btn" data-toast-demo="warning">Warning</button>
-                  <button type="button" class="btn btn--rec" data-toast-demo="danger">REC Alert</button>
-                </div>
-
-                <div class="code-block" style="margin-top: 0.9rem;">
-                  <div class="code-block__header">
-                    <span>scripts/sync-passcode.mjs — Update Passcode</span>
-                    <button type="button" class="copy-btn" data-copy-target="code-config">Copy</button>
-                  </div>
-                  <pre><code id="code-config"># 1. Edit local .env (gitignored):
+                <pre><code id="code-config"># 1. Edit local .env (gitignored):
 #    PASS: your-new-passcode
 # 2. Regenerate obfuscated verifier:
 node scripts/sync-passcode.mjs</code></pre>
-                </div>
-              </article>
+              </div>
+            </article>
 
-              <!-- Dev-Locked Form Input Test -->
-              <article class="card">
-                <span class="tag-badge">DEV FORM TEST</span>
-                <h3>Mobile Input Test Form</h3>
-                <form id="demo-form" class="form-stack" autocomplete="on">
-                  <div class="form-group">
-                    <label for="project-name">Test Tape Label</label>
-                    <input type="text" id="project-name" name="project_name" class="form-control"
-                      placeholder="e.g. Level 0 Corridor" required minlength="2">
-                  </div>
-                  <div class="form-group">
-                    <label for="project-notes">Test Notes</label>
-                    <textarea id="project-notes" name="project_notes" class="form-control"
-                      placeholder="Verify iOS focus zoom &amp; toast feedback..."></textarea>
-                  </div>
-                  <button type="submit" class="btn btn--primary btn--block">
-                    Test Form Submit
-                  </button>
-                </form>
-              </article>
+            <!-- Dev-Locked Form Input Test -->
+            <article class="card">
+              <span class="tag-badge">DEV FORM TEST</span>
+              <h3>Mobile Input Test Form</h3>
+              <form id="demo-form" class="form-stack" autocomplete="on">
+                <div class="form-group">
+                  <label for="project-name">Test Tape Label</label>
+                  <input
+                    type="text"
+                    id="project-name"
+                    name="project_name"
+                    class="form-control"
+                    placeholder="e.g. Level 0 Corridor"
+                    required
+                    minlength="2"
+                  >
+                </div>
+                <div class="form-group">
+                  <label for="project-notes">Test Notes</label>
+                  <textarea
+                    id="project-notes"
+                    name="project_notes"
+                    class="form-control"
+                    placeholder="Verify iOS focus zoom &amp; toast feedback..."
+                  ></textarea>
+                </div>
+                <button type="submit" class="btn btn--primary btn--block">
+                  Test Form Submit
+                </button>
+              </form>
+            </article>
+          </div>
+        </div>
+
+        <article class="card about-link-card">
+          <div class="dev-toggle-row" style="margin-bottom: 0;">
+            <div class="dev-toggle-row__info">
+              <span class="dev-toggle-row__title">About Limina &amp; User Guide</span>
+              <span class="dev-toggle-row__desc">Camera controls, shader docs &amp; MIT License</span>
+            </div>
+            <button type="button" class="btn btn--primary" data-tab-link="about" style="min-height: 38px; padding: 0.35rem 0.85rem; font-size: 0.8rem;">
+              Open
+            </button>
+          </div>
+        </article>
+
+        <footer class="app-footer">
+          <p>&copy; 2026 Paper Saucer Softworks, a division of Cassiopeia Studios. All rights reserved.</p>
+          <p><small>Limina source code is licensed under the MIT License.</small></p>
+        </footer>
+      </section>
+
+      <!-- =================================================================
+           VIEW 5: ABOUT, USER GUIDE & LICENSE DOCUMENTATION
+           ================================================================= -->
+      <section id="view-about" class="app-view" data-tab-panel="about" hidden aria-labelledby="about-heading">
+        <!-- Brand Hero Card -->
+        <article class="card card--hero viewfinder-frame about-hero">
+          <div class="hero-hud">
+            <span class="tag-badge">LIMINA // DOCS</span>
+            <span class="rec-pill" aria-hidden="true"><span class="rec-dot"></span>v1.1.0-dev</span>
+          </div>
+
+          <div class="about-hero__brand">
+            <img src="assets/logo.png" alt="Limina App Emblem" width="68" height="68" class="about-hero__logo">
+            <div>
+              <h1 id="about-heading" style="margin-bottom: 0.2rem;">LIMINA</h1>
+              <p class="about-hero__subtitle">Found Footage Camera Studio</p>
             </div>
           </div>
 
-          <article class="card about-link-card">
-            <div class="dev-toggle-row" style="margin-bottom: 0;">
-              <div class="dev-toggle-row__info">
-                <span class="dev-toggle-row__title">About Limina &amp; User Guide</span>
-                <span class="dev-toggle-row__desc">Camera controls, shader docs &amp; MIT License</span>
-              </div>
-              <button type="button" class="btn btn--primary" data-tab-link="about"
-                style="min-height: 38px; padding: 0.35rem 0.85rem; font-size: 0.8rem;">
-                Open
-              </button>
-            </div>
-          </article>
+          <p class="text-muted">
+            A mobile-first, zero-dependency WebGL camera studio for capturing Backrooms VHS, Sublevel CCTV, and Dreamcore footage directly on your device—with zero server uploads.
+          </p>
 
-          <footer class="app-footer">
-            <p>&copy; 2026 Paper Saucer Softworks, a division of Cassiopeia Studios. All rights reserved.</p>
-            <p><small>Limina source code is licensed under the MIT License.</small></p>
-          </footer>
-        </section>
+          <div class="about-studio-pill">
+            <span>Paper Saucer Softworks</span>
+            <span aria-hidden="true">&bull;</span>
+            <span>A division of Cassiopeia Studios</span>
+          </div>
+        </article>
 
-        <!-- =================================================================
-           VIEW 5: ABOUT, USER GUIDE & LICENSE DOCUMENTATION
-           ================================================================= -->
-        <section id="view-about" class="app-view" data-tab-panel="about" hidden aria-labelledby="about-heading">
-          <!-- Brand Hero Card -->
-          <article class="card card--hero viewfinder-frame about-hero">
-            <div class="hero-hud">
-              <span class="tag-badge">LIMINA // DOCS</span>
-              <span class="rec-pill" aria-hidden="true"><span class="rec-dot"></span>v1.1.0-dev</span>
-            </div>
+        <!-- Interactive User Guide -->
+        <article class="card">
+          <span class="tag-badge">USER GUIDE</span>
+          <h2>How to Shoot with Limina</h2>
+          <p class="text-muted">
+            Tap any topic below for quick controls, shader details, and saving tips.
+          </p>
 
-            <div class="about-hero__brand">
-              <img src="assets/logo.png" alt="Limina App Emblem" width="68" height="68" class="about-hero__logo">
-              <div>
-                <h1 id="about-heading" style="margin-bottom: 0.2rem;">LIMINA</h1>
-                <p class="about-hero__subtitle">Found Footage Camera Studio</p>
-              </div>
-            </div>
-
-            <p class="text-muted">
-              A mobile-first, zero-dependency WebGL camera studio for capturing Backrooms VHS, Sublevel CCTV, and
-              Dreamcore footage directly on your device—with zero server uploads.
-            </p>
-
-            <div class="about-studio-pill">
-              <span>Paper Saucer Softworks</span>
-              <span aria-hidden="true">&bull;</span>
-              <span>A division of Cassiopeia Studios</span>
-            </div>
-          </article>
-
-          <!-- Interactive User Guide -->
-          <article class="card">
-            <span class="tag-badge">USER GUIDE</span>
-            <h2>How to Shoot with Limina</h2>
-            <p class="text-muted">
-              Tap any topic below for quick controls, shader details, and saving tips.
-            </p>
-
-            <div class="doc-accordion-list">
-              <details class="doc-accordion" open>
-                <summary class="doc-accordion__summary">Shutter: Photo Tap &amp; Hold-to-Record</summary>
-                <div class="doc-accordion__body">
-                  <ul class="feature-list" style="margin-top: 0;">
-                    <li><strong>Quick Tap (Photo Mode):</strong> Captures a full-resolution filtered PNG frame, flashes
-                      the viewfinder, and updates the bottom-right Tapes thumbnail.</li>
-                    <li><strong>Press &amp; Hold (~0.36s):</strong> Fills the red radial ring around the shutter and
-                      locks into <strong>hands-free video recording</strong>. Lift your finger to keep filming, then tap
-                      the shutter again to stop.</li>
-                    <li><strong>Video Tab:</strong> Switch the mode pill to <code>Video</code> if you prefer single-tap
-                      start/stop recording.</li>
-                  </ul>
-                </div>
-              </details>
-
-              <details class="doc-accordion">
-                <summary class="doc-accordion__summary">Camera Aesthetics &amp; FX Lab</summary>
-                <div class="doc-accordion__body">
-                  <ul class="feature-list" style="margin-top: 0;">
-                    <li><strong><code>CH-00</code> Backrooms VHS:</strong> Vertical stretch, barrel warp, jelly tape
-                      wave, chroma bleed halo, scanlines &amp; grain.</li>
-                    <li><strong><code>CAM-04</code> Sublevel CCTV:</strong> Wide security fisheye, rolling hum bar,
-                      low-light static &amp; green phosphor tint.</li>
-                    <li><strong><code>REM-09</code> Dreamcore Halation:</strong> Soft highlight bloom, radial prism
-                      dispersion &amp; lifted nostalgic warmth.</li>
-                    <li><strong><code>RAW-01</code> Clean Camera:</strong> Direct live sensor feed with brightness trim.
-                    </li>
-                  </ul>
-                  <p class="text-muted" style="margin-top: 0.65rem; font-size: 0.84rem;">
-                    Open <strong>FX Lab</strong> to adjust every shader slider live against a sticky preview. All slider
-                    values persist automatically in <code>localStorage</code>.
-                  </p>
-                </div>
-              </details>
-
-              <details class="doc-accordion">
-                <summary class="doc-accordion__summary">Tapes, Saving &amp; On-Device Privacy</summary>
-                <div class="doc-accordion__body">
-                  <ul class="feature-list" style="margin-top: 0;">
-                    <li><strong>100% Local Processing:</strong> All WebGL shaders and recordings run directly on your
-                      phone's GPU. No camera feeds or media are ever uploaded.</li>
-                    <li><strong>Share / Save:</strong> Tap <strong>Share / Save</strong> on the capture toast or inside
-                      the <strong>Tapes</strong> tab to open your phone's native Share Sheet (or download directly).
-                    </li>
-                    <li><strong>Session Storage:</strong> Recorded clips in <strong>Tapes</strong> are stored in memory
-                      for the current session—save any keepers before closing the browser tab.</li>
-                  </ul>
-                </div>
-              </details>
-
-              <details class="doc-accordion">
-                <summary class="doc-accordion__summary">Install on Home Screen (PWA)</summary>
-                <div class="doc-accordion__body">
-                  <p class="text-muted" style="font-size: 0.86rem;">
-                    For a distraction-free fullscreen handheld experience:
-                  </p>
-                  <ul class="feature-list" style="margin-top: 0.35rem;">
-                    <li><strong>iOS Safari:</strong> Tap the <strong>Share</strong> icon, then select <strong>Add to
-                        Home Screen</strong>.</li>
-                    <li><strong>Android Chrome:</strong> Open the browser menu and tap <strong>Install App</strong> or
-                      <strong>Add to Home screen</strong>.</li>
-                  </ul>
-                </div>
-              </details>
-            </div>
-          </article>
-
-          <!-- Developer Profile Card -->
-          <article class="card dev-profile-card">
-            <span class="tag-badge">DEVELOPER PROFILE</span>
-            <div class="dev-profile__top">
-              <div class="dev-profile__avatar-wrap">
-                <img src="https://github.com/MelodyHSong.png?size=160" alt="MelodyHSong GitHub Avatar" width="64"
-                  height="64" loading="lazy" class="dev-profile__avatar"
-                  onerror="this.style.display='none'; this.nextElementSibling.hidden=false;">
-                <span class="dev-profile__fallback" hidden aria-hidden="true">MH</span>
-              </div>
-              <div class="dev-profile__meta">
-                <h2 class="dev-profile__name">MelodyHSong</h2>
-                <span class="dev-profile__handle">@MelodyHSong</span>
-                <span class="dev-profile__role">Developer | Musician | Writer | World Builder</span>
-              </div>
-            </div>
-
-            <p class="dev-profile__bio">
-              A passionate creative bringing ideas to life through the magic of writing and code.
-            </p>
-
-            <div class="btn-group">
-              <a href="https://github.com/MelodyHSong" target="_blank" rel="noopener noreferrer"
-                class="btn btn--primary" style="flex: 1;">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-                  <path
-                    d="M12 0.5C5.37 0.5 0 5.87 0 12.5c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.29-.01-1.05-.02-2.06-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22 0 1.61-.01 2.9-.01 3.29 0 .32.22.7.83.58C20.57 22.3 24 17.8 24 12.5 24 5.87 18.63 0.5 12 0.5z">
-                  </path>
-                </svg>
-                <span>View GitHub Profile</span>
-              </a>
-              <button type="button" class="btn" data-copy-target="dev-github-url" aria-label="Copy GitHub profile URL">
-                Copy URL
-              </button>
-              <span id="dev-github-url" class="sr-only">https://github.com/MelodyHSong</span>
-            </div>
-          </article>
-
-          <!-- License & Legal Notice -->
-          <article class="card">
-            <span class="tag-badge">LEGAL &amp; LICENSE</span>
-            <h2>License &amp; Copyright</h2>
-
-            <div class="license-summary">
-              <p>
-                <strong>&copy; 2026 Paper Saucer Softworks, a division of Cassiopeia Studios.</strong> All rights
-                reserved.
-              </p>
-              <ul class="feature-list">
-                <li>
-                  <span><strong>Source Code:</strong> Licensed under the <strong>MIT License</strong>.</span>
-                </li>
-                <li>
-                  <span><strong>Website, Branding &amp; Assets:</strong> &copy; 2026 Paper Saucer Softworks, a division
-                    of Cassiopeia Studios. All rights reserved. The <strong>Limina</strong> name, logos, website copy,
-                    and proprietary visual/audio assets are not covered by the MIT License and may not be redistributed
-                    or used to represent derivative forks without permission.</span>
-                </li>
-              </ul>
-            </div>
-
-            <details class="doc-accordion" style="margin-top: 0.9rem;">
-              <summary class="doc-accordion__summary">View Full MIT License Text</summary>
+          <div class="doc-accordion-list">
+            <details class="doc-accordion" open>
+              <summary class="doc-accordion__summary">Shutter: Photo Tap &amp; Hold-to-Record</summary>
               <div class="doc-accordion__body">
-                <pre class="license-pre">MIT License
+                <ul class="feature-list" style="margin-top: 0;">
+                  <li><strong>Quick Tap (Photo Mode):</strong> Captures a full-resolution filtered PNG frame, flashes the viewfinder, and updates the bottom-right Tapes thumbnail.</li>
+                  <li><strong>Press &amp; Hold (~0.36s):</strong> Fills the red radial ring around the shutter and locks into <strong>hands-free video recording</strong>. Lift your finger to keep filming, then tap the shutter again to stop.</li>
+                  <li><strong>Video Tab:</strong> Switch the mode pill to <code>Video</code> if you prefer single-tap start/stop recording.</li>
+                </ul>
+              </div>
+            </details>
+
+            <details class="doc-accordion">
+              <summary class="doc-accordion__summary">Camera Aesthetics &amp; FX Lab</summary>
+              <div class="doc-accordion__body">
+                <ul class="feature-list" style="margin-top: 0;">
+                  <li><strong><code>CH-00</code> Backrooms VHS:</strong> Vertical stretch, barrel warp, jelly tape wave, chroma bleed halo, scanlines &amp; grain.</li>
+                  <li><strong><code>CAM-04</code> Sublevel CCTV:</strong> Wide security fisheye, rolling hum bar, low-light static &amp; green phosphor tint.</li>
+                  <li><strong><code>REM-09</code> Dreamcore Halation:</strong> Soft highlight bloom, radial prism dispersion &amp; lifted nostalgic warmth.</li>
+                  <li><strong><code>RAW-01</code> Clean Camera:</strong> Direct live sensor feed with brightness trim.</li>
+                </ul>
+                <p class="text-muted" style="margin-top: 0.65rem; font-size: 0.84rem;">
+                  Open <strong>FX Lab</strong> to adjust every shader slider live against a sticky preview. All slider values persist automatically in <code>localStorage</code>.
+                </p>
+              </div>
+            </details>
+
+            <details class="doc-accordion">
+              <summary class="doc-accordion__summary">Tapes, Saving &amp; On-Device Privacy</summary>
+              <div class="doc-accordion__body">
+                <ul class="feature-list" style="margin-top: 0;">
+                  <li><strong>100% Local Processing:</strong> All WebGL shaders and recordings run directly on your phone's GPU. No camera feeds or media are ever uploaded.</li>
+                  <li><strong>Share / Save:</strong> Tap <strong>Share / Save</strong> on the capture toast or inside the <strong>Tapes</strong> tab to open your phone's native Share Sheet (or download directly).</li>
+                  <li><strong>Session Storage:</strong> Recorded clips in <strong>Tapes</strong> are stored in memory for the current session—save any keepers before closing the browser tab.</li>
+                </ul>
+              </div>
+            </details>
+
+            <details class="doc-accordion">
+              <summary class="doc-accordion__summary">Install on Home Screen (PWA)</summary>
+              <div class="doc-accordion__body">
+                <p class="text-muted" style="font-size: 0.86rem;">
+                  For a distraction-free fullscreen handheld experience:
+                </p>
+                <ul class="feature-list" style="margin-top: 0.35rem;">
+                  <li><strong>iOS Safari:</strong> Tap the <strong>Share</strong> icon, then select <strong>Add to Home Screen</strong>.</li>
+                  <li><strong>Android Chrome:</strong> Open the browser menu and tap <strong>Install App</strong> or <strong>Add to Home screen</strong>.</li>
+                </ul>
+              </div>
+            </details>
+          </div>
+        </article>
+
+        <!-- Developer Profile Card -->
+        <article class="card dev-profile-card">
+          <span class="tag-badge">DEVELOPER PROFILE</span>
+          <div class="dev-profile__top">
+            <div class="dev-profile__avatar-wrap">
+              <img
+                src="https://github.com/MelodyHSong.png?size=160"
+                alt="MelodyHSong GitHub Avatar"
+                width="64"
+                height="64"
+                loading="lazy"
+                class="dev-profile__avatar"
+                onerror="this.style.display='none'; this.nextElementSibling.hidden=false;"
+              >
+              <span class="dev-profile__fallback" hidden aria-hidden="true">MH</span>
+            </div>
+            <div class="dev-profile__meta">
+              <h2 class="dev-profile__name">MelodyHSong</h2>
+              <span class="dev-profile__handle">@MelodyHSong</span>
+              <span class="dev-profile__role">Developer | Musician | Writer | World Builder</span>
+            </div>
+          </div>
+
+          <p class="dev-profile__bio">
+            A passionate creative bringing ideas to life through the magic of writing and code.
+          </p>
+
+          <div class="btn-group">
+            <a
+              href="https://github.com/MelodyHSong"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn--primary"
+              style="flex: 1;"
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                <path d="M12 0.5C5.37 0.5 0 5.87 0 12.5c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.29-.01-1.05-.02-2.06-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22 0 1.61-.01 2.9-.01 3.29 0 .32.22.7.83.58C20.57 22.3 24 17.8 24 12.5 24 5.87 18.63 0.5 12 0.5z"></path>
+              </svg>
+              <span>View GitHub Profile</span>
+            </a>
+            <button
+              type="button"
+              class="btn"
+              data-copy-target="dev-github-url"
+              aria-label="Copy GitHub profile URL"
+            >
+              Copy URL
+            </button>
+            <span id="dev-github-url" class="sr-only">https://github.com/MelodyHSong</span>
+          </div>
+        </article>
+
+        <!-- License & Legal Notice -->
+        <article class="card">
+          <span class="tag-badge">LEGAL &amp; LICENSE</span>
+          <h2>License &amp; Copyright</h2>
+
+          <div class="license-summary">
+            <p>
+              <strong>&copy; 2026 Paper Saucer Softworks, a division of Cassiopeia Studios.</strong> All rights reserved.
+            </p>
+            <ul class="feature-list">
+              <li>
+                <span><strong>Source Code:</strong> Licensed under the <strong>MIT License</strong>.</span>
+              </li>
+              <li>
+                <span><strong>Website, Branding &amp; Assets:</strong> &copy; 2026 Paper Saucer Softworks, a division of Cassiopeia Studios. All rights reserved. The <strong>Limina</strong> name, logos, website copy, and proprietary visual/audio assets are not covered by the MIT License and may not be redistributed or used to represent derivative forks without permission.</span>
+              </li>
+            </ul>
+          </div>
+
+          <details class="doc-accordion" style="margin-top: 0.9rem;">
+            <summary class="doc-accordion__summary">View Full MIT License Text</summary>
+            <div class="doc-accordion__body">
+              <pre class="license-pre">MIT License
 
 Copyright (c) 2026 Paper Saucer Softworks, a division of Cassiopeia Studios
 
@@ -994,220 +879,216 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre>
-              </div>
-            </details>
-
-            <div class="btn-group" style="margin-top: 1rem;">
-              <button type="button" class="btn btn--primary btn--block" data-tab-link="camera">
-                Back to Camera
-              </button>
             </div>
-          </article>
+          </details>
 
-          <footer class="app-footer">
-            <p>&copy; 2026 Paper Saucer Softworks, a division of Cassiopeia Studios. All rights reserved.</p>
-            <p><small>Limina source code is licensed under the MIT License.</small></p>
-          </footer>
-        </section>
-      </main>
+          <div class="btn-group" style="margin-top: 1rem;">
+            <button type="button" class="btn btn--primary btn--block" data-tab-link="camera">
+              Back to Camera
+            </button>
+          </div>
+        </article>
 
-      <!-- Bottom Tab Navigation Bar -->
-      <nav class="bottom-nav" aria-label="Primary Mobile Navigation">
-        <ul class="bottom-nav__list">
-          <li>
-            <a href="#camera" class="bottom-nav__link is-active" data-tab-link="camera" aria-current="page">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round" aria-hidden="true">
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                <circle cx="12" cy="13" r="4"></circle>
-              </svg>
-              <span>Camera</span>
-            </a>
-          </li>
-          <li>
-            <a href="#fx" class="bottom-nav__link" data-tab-link="fx">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round" aria-hidden="true">
-                <line x1="4" y1="21" x2="4" y2="14"></line>
-                <line x1="4" y1="10" x2="4" y2="3"></line>
-                <line x1="12" y1="21" x2="12" y2="12"></line>
-                <line x1="12" y1="8" x2="12" y2="3"></line>
-                <line x1="20" y1="21" x2="20" y2="16"></line>
-                <line x1="20" y1="12" x2="20" y2="3"></line>
-                <line x1="1" y1="14" x2="7" y2="14"></line>
-                <line x1="9" y1="8" x2="15" y2="8"></line>
-                <line x1="17" y1="16" x2="23" y2="16"></line>
-              </svg>
-              <span>FX Lab</span>
-            </a>
-          </li>
-          <li>
-            <a href="#tapes" class="bottom-nav__link" data-tab-link="tapes">
-              <span class="nav-icon-wrap">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round" aria-hidden="true">
-                  <rect x="2" y="4" width="20" height="16" rx="2"></rect>
-                  <circle cx="8" cy="12" r="2.2"></circle>
-                  <circle cx="16" cy="12" r="2.2"></circle>
-                  <line x1="8" y1="14.2" x2="16" y2="14.2"></line>
-                </svg>
-                <span class="nav-count-badge" id="tapes-count-badge" hidden>0</span>
-              </span>
-              <span>Tapes</span>
-            </a>
-          </li>
-          <li>
-            <a href="#settings" class="bottom-nav__link" data-tab-link="settings">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="3"></circle>
-                <path
-                  d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z">
-                </path>
-              </svg>
-              <span>Settings</span>
-            </a>
-          </li>
-        </ul>
-      </nav>
-    </div>
+        <footer class="app-footer">
+          <p>&copy; 2026 Paper Saucer Softworks, a division of Cassiopeia Studios. All rights reserved.</p>
+          <p><small>Limina source code is licensed under the MIT License.</small></p>
+        </footer>
+      </section>
+    </main>
 
-    <!-- =====================================================================
+    <!-- Bottom Tab Navigation Bar -->
+    <nav class="bottom-nav" aria-label="Primary Mobile Navigation">
+      <ul class="bottom-nav__list">
+        <li>
+          <a href="#camera" class="bottom-nav__link is-active" data-tab-link="camera" aria-current="page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+            <span>Camera</span>
+          </a>
+        </li>
+        <li>
+          <a href="#fx" class="bottom-nav__link" data-tab-link="fx">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="21" x2="4" y2="14"></line>
+              <line x1="4" y1="10" x2="4" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12" y2="3"></line>
+              <line x1="20" y1="21" x2="20" y2="16"></line>
+              <line x1="20" y1="12" x2="20" y2="3"></line>
+              <line x1="1" y1="14" x2="7" y2="14"></line>
+              <line x1="9" y1="8" x2="15" y2="8"></line>
+              <line x1="17" y1="16" x2="23" y2="16"></line>
+            </svg>
+            <span>FX Lab</span>
+          </a>
+        </li>
+        <li>
+          <a href="#tapes" class="bottom-nav__link" data-tab-link="tapes">
+            <span class="nav-icon-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                <circle cx="8" cy="12" r="2.2"></circle>
+                <circle cx="16" cy="12" r="2.2"></circle>
+                <line x1="8" y1="14.2" x2="16" y2="14.2"></line>
+              </svg>
+              <span class="nav-count-badge" id="tapes-count-badge" hidden>0</span>
+            </span>
+            <span>Tapes</span>
+          </a>
+        </li>
+        <li>
+          <a href="#settings" class="bottom-nav__link" data-tab-link="settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span>Settings</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+  <!-- =====================================================================
        ☆ 4. Developer-Only Testing Modal (Guarded by Dev Passcode Lock)
        ===================================================================== -->
-    <dialog id="demo-modal" class="modal" data-dev-modal-dialog aria-labelledby="demo-modal-title">
-      <div class="modal__header">
-        <h2 id="demo-modal-title" style="margin: 0; font-family: var(--font-mono); font-size: 0.96rem;">DEV // Test
-          Modal</h2>
-        <button type="button" class="icon-btn" data-modal-close aria-label="Close modal">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-      <div class="modal__body">
-        <p>
-          This native HTML5 <code>&lt;dialog&gt;</code> test modal is restricted to Developer Mode and handles Escape
-          closing, backdrop dimming, and focus management.
-        </p>
-        <p class="text-muted">
-          Trigger programmatically via <code>Limina.modal.open("demo-modal")</code> while Dev Mode is unlocked.
-        </p>
-      </div>
-      <div class="modal__footer">
-        <button type="button" class="btn btn--ghost" data-modal-close>Cancel</button>
-        <button type="button" class="btn btn--primary" id="modal-confirm-btn">Confirm</button>
-      </div>
-    </dialog>
+  <dialog id="demo-modal" class="modal" data-dev-modal-dialog aria-labelledby="demo-modal-title">
+    <div class="modal__header">
+      <h2 id="demo-modal-title" style="margin: 0; font-family: var(--font-mono); font-size: 0.96rem;">DEV // Test Modal</h2>
+      <button type="button" class="icon-btn" data-modal-close aria-label="Close modal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="modal__body">
+      <p>
+        This native HTML5 <code>&lt;dialog&gt;</code> test modal is restricted to Developer Mode and handles Escape closing, backdrop dimming, and focus management.
+      </p>
+      <p class="text-muted">
+        Trigger programmatically via <code>Limina.modal.open("demo-modal")</code> while Dev Mode is unlocked.
+      </p>
+    </div>
+    <div class="modal__footer">
+      <button type="button" class="btn btn--ghost" data-modal-close>Cancel</button>
+      <button type="button" class="btn btn--primary" id="modal-confirm-btn">Confirm</button>
+    </div>
+  </dialog>
 
-    <!-- =====================================================================
+  <!-- =====================================================================
        ☆ 4.25 Install as Web App (Add to Home Screen) Modal
        ===================================================================== -->
-    <dialog id="install-pwa-modal" class="modal" aria-labelledby="install-pwa-title">
-      <div class="modal__header">
-        <h2 id="install-pwa-title"
-          style="margin: 0; font-family: var(--font-mono); font-size: 0.96rem; letter-spacing: 0.06em;">
-          ADD TO HOME SCREEN
-        </h2>
-        <button type="button" class="icon-btn" data-modal-close aria-label="Close install instructions">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
-      </div>
-      <div class="modal__body">
-        <p style="margin-bottom: 0.85rem;">
-          Save <strong>Limina</strong> to your home screen for instant launch and fullscreen mobile framing without
-          browser bars.
-        </p>
+  <dialog id="install-pwa-modal" class="modal" aria-labelledby="install-pwa-title">
+    <div class="modal__header">
+      <h2 id="install-pwa-title" style="margin: 0; font-family: var(--font-mono); font-size: 0.96rem; letter-spacing: 0.06em;">
+        ADD TO HOME SCREEN
+      </h2>
+      <button type="button" class="icon-btn" data-modal-close aria-label="Close install instructions">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <div class="modal__body">
+      <p style="margin-bottom: 0.85rem;">
+        Save <strong>Limina</strong> to your home screen for instant launch and fullscreen mobile framing without browser bars.
+      </p>
 
-        <div class="install-steps-box" id="install-steps-ios">
-          <span class="tag-badge" style="margin-bottom: 0.45rem;">iOS SAFARI</span>
-          <ol class="install-steps-list">
-            <li>Tap the <strong>Share</strong> button in Safari's toolbar.</li>
-            <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
-            <li>Tap <strong>Add</strong> in the top-right corner.</li>
-          </ol>
-        </div>
-
-        <div class="install-steps-box" id="install-steps-android" style="margin-top: 0.75rem;">
-          <span class="tag-badge" style="margin-bottom: 0.45rem;">ANDROID CHROME / EDGE</span>
-          <ol class="install-steps-list">
-            <li>Open the browser menu (<strong>⋮</strong>) in the top corner.</li>
-            <li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
-            <li>Confirm by tapping <strong>Install</strong>.</li>
-          </ol>
-        </div>
+      <div class="install-steps-box" id="install-steps-ios">
+        <span class="tag-badge" style="margin-bottom: 0.45rem;">iOS SAFARI</span>
+        <ol class="install-steps-list">
+          <li>Tap the <strong>Share</strong> button in Safari's toolbar.</li>
+          <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+          <li>Tap <strong>Add</strong> in the top-right corner.</li>
+        </ol>
       </div>
-      <div class="modal__footer">
-        <button type="button" class="btn btn--primary" data-modal-close>Got It</button>
-      </div>
-    </dialog>
 
-    <!-- =====================================================================
+      <div class="install-steps-box" id="install-steps-android" style="margin-top: 0.75rem;">
+        <span class="tag-badge" style="margin-bottom: 0.45rem;">ANDROID CHROME / EDGE</span>
+        <ol class="install-steps-list">
+          <li>Open the browser menu (<strong>⋮</strong>) in the top corner.</li>
+          <li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
+          <li>Confirm by tapping <strong>Install</strong>.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="modal__footer">
+      <button type="button" class="btn btn--primary" data-modal-close>Got It</button>
+    </div>
+  </dialog>
+
+  <!-- =====================================================================
        ☆ 4.5 Developer Passcode Unlock Modal
        ===================================================================== -->
-    <dialog id="dev-passcode-modal" class="modal" aria-labelledby="dev-passcode-title"
-      aria-describedby="dev-passcode-desc">
-      <div class="modal__header">
-        <h2 id="dev-passcode-title"
-          style="margin: 0; font-family: var(--font-mono); font-size: 0.96rem; letter-spacing: 0.08em;">
-          DEV ACCESS // PASSCODE
-        </h2>
-        <button type="button" class="icon-btn" data-modal-close aria-label="Close passcode dialog">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
+  <dialog id="dev-passcode-modal" class="modal" aria-labelledby="dev-passcode-title" aria-describedby="dev-passcode-desc">
+    <div class="modal__header">
+      <h2 id="dev-passcode-title" style="margin: 0; font-family: var(--font-mono); font-size: 0.96rem; letter-spacing: 0.08em;">
+        DEV ACCESS // PASSCODE
+      </h2>
+      <button type="button" class="icon-btn" data-modal-close aria-label="Close passcode dialog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <form id="dev-passcode-form" autocomplete="off">
+      <div class="modal__body">
+        <p id="dev-passcode-desc" class="text-muted" style="margin-bottom: 0.9rem;">
+          Enter the Limina developer passcode to unlock testing modals, diagnostics, and desktop preview controls.
+        </p>
+
+        <div class="form-group">
+          <label for="dev-passcode-input">Passcode</label>
+          <div class="passcode-field">
+            <input
+              type="password"
+              id="dev-passcode-input"
+              name="passcode"
+              class="form-control"
+              placeholder="Enter passcode"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              required
+            >
+            <button
+              type="button"
+              class="passcode-toggle"
+              id="dev-passcode-toggle"
+              aria-label="Show passcode"
+              aria-pressed="false"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+          <div id="dev-passcode-error" class="passcode-error" role="alert" hidden></div>
+        </div>
       </div>
 
-      <form id="dev-passcode-form" autocomplete="off">
-        <div class="modal__body">
-          <p id="dev-passcode-desc" class="text-muted" style="margin-bottom: 0.9rem;">
-            Enter the Limina developer passcode to unlock testing modals, diagnostics, and desktop preview controls.
-          </p>
+      <div class="modal__footer">
+        <button type="button" class="btn btn--ghost" data-modal-close>Cancel</button>
+        <button type="submit" class="btn btn--primary" id="dev-passcode-submit">Unlock</button>
+      </div>
+    </form>
+  </dialog>
 
-          <div class="form-group">
-            <label for="dev-passcode-input">Passcode</label>
-            <div class="passcode-field">
-              <input type="password" id="dev-passcode-input" name="passcode" class="form-control"
-                placeholder="Enter passcode" autocomplete="off" autocapitalize="off" spellcheck="false" required>
-              <button type="button" class="passcode-toggle" id="dev-passcode-toggle" aria-label="Show passcode"
-                aria-pressed="false">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round" aria-hidden="true">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                  <circle cx="12" cy="12" r="3"></circle>
-                </svg>
-              </button>
-            </div>
-            <div id="dev-passcode-error" class="passcode-error" role="alert" hidden></div>
-          </div>
-        </div>
-
-        <div class="modal__footer">
-          <button type="button" class="btn btn--ghost" data-modal-close>Cancel</button>
-          <button type="submit" class="btn btn--primary" id="dev-passcode-submit">Unlock</button>
-        </div>
-      </form>
-    </dialog>
-
-    <!-- =====================================================================
+  <!-- =====================================================================
        ☆ 5. Accessible Toast Notification Region
        ===================================================================== -->
-    <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
 
-    <script src="js/dev-lock.js?v=6" defer></script>
-    <script src="js/filters.js?v=6" defer></script>
-    <script src="js/camera.js?v=6" defer></script>
-    <script src="js/main.js?v=6" defer></script>
-    <script src="js/dev-lock.js?v=7" defer></script>
-    <script src="js/filters.js?v=7" defer></script>
-    <script src="js/camera.js?v=7" defer></script>
-    <script src="js/main.js?v=7" defer></script>
+  <script src="js/dev-lock.js?v=8" defer></script>
+  <script src="js/filters.js?v=8" defer></script>
+  <script src="js/camera.js?v=8" defer></script>
+  <script src="js/main.js?v=8" defer></script>
 </body>
-
 </html>
