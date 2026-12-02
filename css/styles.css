@@ -82,8 +82,9 @@
   --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
 
   /* Layout & Spacing */
-  --topbar-height: 40px;
+  --topbar-height: 38px;
   --bottomnav-height: 46px;
+  --safe-top: env(safe-area-inset-top);
   --safe-bottom: max(0px, calc(env(safe-area-inset-bottom) * 0.55));
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -156,6 +157,13 @@
   --shadow-float: 0 12px 28px rgba(28, 32, 38, 0.18);
 
   color-scheme: light;
+}
+
+/* iOS Safari / WebKit: clear the progressive status-bar blur veil below the Dynamic Island */
+@supports (-webkit-touch-callout: none) {
+  :root {
+    --safe-top: calc(env(safe-area-inset-top) + 18px);
+  }
 }
 
 /* ==========================================================================
@@ -553,8 +561,8 @@ body.is-desktop-preview .bottom-nav {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  min-height: calc(var(--topbar-height) + env(safe-area-inset-top));
-  padding: env(safe-area-inset-top) 0.65rem 0;
+  min-height: calc(var(--topbar-height) + var(--safe-top));
+  padding: var(--safe-top) 0.65rem 0;
   background: var(--bg-color);
   border-bottom: 1px solid var(--border-color);
 }
@@ -1558,7 +1566,7 @@ body.tab-camera .app-view--camera {
 .camera-stage {
   position: relative;
   width: 100%;
-  height: calc(100dvh - var(--topbar-height) - env(safe-area-inset-top) - var(--bottomnav-height) - var(--safe-bottom));
+  height: calc(100dvh - var(--topbar-height) - var(--safe-top) - var(--bottomnav-height) - var(--safe-bottom));
   min-height: 440px;
   overflow: hidden;
   background: #07090c;
@@ -1573,7 +1581,7 @@ body.is-desktop-preview .camera-stage {
 /* Compact sticky live preview when tuning shaders in FX Lab */
 .camera-stage.is-compact {
   position: sticky;
-  top: calc(var(--topbar-height) + env(safe-area-inset-top) + 0.5rem);
+  top: calc(var(--topbar-height) + var(--safe-top) + 0.5rem);
   z-index: 40;
   height: clamp(180px, 26dvh, 230px);
   min-height: 175px;
