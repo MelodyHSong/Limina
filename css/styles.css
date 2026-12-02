@@ -1604,6 +1604,10 @@ body.is-desktop-preview .camera-stage {
   background: #07090c;
 }
 
+#glcanvas.is-contained {
+  object-fit: contain;
+}
+
 /* Shutter flash animation */
 .camera-flash {
   position: absolute;

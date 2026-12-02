@@ -24,10 +24,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>LIMINA — Found Footage Camera Studio</title>
 
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=16">
-  <link rel="apple-touch-icon" href="assets/logo.png?v=16">
-  <link rel="manifest" href="manifest.webmanifest?v=16">
-  <link rel="stylesheet" href="css/styles.css?v=16">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=17">
+  <link rel="apple-touch-icon" href="assets/logo.png?v=17">
+  <link rel="manifest" href="manifest.webmanifest?v=17">
+  <link rel="stylesheet" href="css/styles.css?v=17">
 </head>
 <body class="tab-camera">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -255,7 +255,7 @@
           </div>
           <div class="viewfinder-hud__meta">
             <span class="hud-stamp" id="hud-date-stamp">NOV 30 2026</span>
-            <span class="hud-stamp">SP · HI-FI</span>
+            <span class="hud-stamp" id="hud-format-stamp">4:3 · 29.97i</span>
           </div>
         </div>
 
@@ -505,7 +505,27 @@
             </button>
           </div>
 
-          <div class="form-group" style="margin-top: 0.25rem; margin-bottom: 0.9rem;">
+          <div class="form-group" style="margin-top: 0.25rem; margin-bottom: 0.85rem;">
+            <label for="pref-ratio-select">Aspect Ratio</label>
+            <select id="pref-ratio-select" class="form-control">
+              <option value="4:3" selected>4:3 (1.33:1) — Recommended (Authentic Tape)</option>
+              <option value="16:9">16:9 (1.78:1) — Modern Widescreen</option>
+              <option value="9:16">9:16 — Modern Vertical Mobile</option>
+              <option value="full">Full Sensor (Native)</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0.85rem;">
+            <label for="pref-fps-select">Frame Rate &amp; Scan</label>
+            <select id="pref-fps-select" class="form-control">
+              <option value="29.97i" selected>29.97 fps · 59.94 fields/s (NTSC) — Recommended</option>
+              <option value="24p">23.976 fps — Modern Cinema</option>
+              <option value="30p">30 fps — Modern Progressive</option>
+              <option value="60p">60 fps — Modern Smooth</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0.9rem;">
             <label for="pref-resolution-select">Target Camera Resolution</label>
             <select id="pref-resolution-select" class="form-control">
               <option value="480p">480p Retro VHS (640×480)</option>
@@ -527,7 +547,7 @@
           <div class="dev-toggle-row" id="pref-update-row" style="margin-bottom: 0;">
             <div class="dev-toggle-row__info">
               <span class="dev-toggle-row__title">App Updates</span>
-              <span class="dev-toggle-row__desc" id="pref-update-status">v1.1.0 &bull; Up to date</span>
+              <span class="dev-toggle-row__desc" id="pref-update-status">v1.2.0-dev &bull; Up to date</span>
             </div>
             <button type="button" class="btn" id="pref-update-btn" style="min-height: 38px; padding: 0.35rem 0.85rem; font-size: 0.8rem;">
               Check
@@ -712,7 +732,7 @@ node scripts/sync-passcode.mjs</code></pre>
         <article class="card card--hero viewfinder-frame about-hero">
           <div class="hero-hud">
             <span class="tag-badge">LIMINA // DOCS</span>
-            <span class="rec-pill" aria-hidden="true"><span class="rec-dot"></span>v1.1.0</span>
+            <span class="rec-pill" aria-hidden="true"><span class="rec-dot"></span>v1.2.0-dev</span>
           </div>
 
           <div class="about-hero__brand">
@@ -1099,9 +1119,9 @@ SOFTWARE.</pre>
        ===================================================================== -->
   <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="js/dev-lock.js?v=16" defer></script>
-  <script src="js/filters.js?v=16" defer></script>
-  <script src="js/camera.js?v=16" defer></script>
-  <script src="js/main.js?v=16" defer></script>
+  <script src="js/dev-lock.js?v=17" defer></script>
+  <script src="js/filters.js?v=17" defer></script>
+  <script src="js/camera.js?v=17" defer></script>
+  <script src="js/main.js?v=17" defer></script>
 </body>
 </html>
