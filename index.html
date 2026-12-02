@@ -24,10 +24,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>LIMINA — Found Footage Camera Studio</title>
 
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=16">
-  <link rel="apple-touch-icon" href="assets/logo.png?v=16">
-  <link rel="manifest" href="manifest.webmanifest?v=16">
-  <link rel="stylesheet" href="css/styles.css?v=16">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=21">
+  <link rel="apple-touch-icon" href="assets/logo.png?v=21">
+  <link rel="manifest" href="manifest.webmanifest?v=21">
+  <link rel="stylesheet" href="css/styles.css?v=21">
 </head>
 <body class="tab-camera">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -255,13 +255,30 @@
           </div>
           <div class="viewfinder-hud__meta">
             <span class="hud-stamp" id="hud-date-stamp">NOV 30 2026</span>
-            <span class="hud-stamp">SP · HI-FI</span>
+            <span class="hud-stamp" id="hud-format-stamp">4:3 · 29.97i</span>
           </div>
+        </div>
+
+        <!-- Thin Interactive Vertical Zoom Bar (Aligned Left, always accessible even when HUD is hidden) -->
+        <div
+          class="zoom-bar"
+          id="zoom-pill"
+          role="slider"
+          tabindex="0"
+          aria-label="Camera Zoom"
+          aria-orientation="vertical"
+          aria-valuemin="1"
+          aria-valuemax="4"
+          aria-valuenow="1"
+          aria-valuetext="1.0x"
+        >
+          <div class="zoom-bar__fill" id="zoom-bar-fill"></div>
+          <span class="zoom-bar__label" id="zoom-reset-btn">1.0×</span>
         </div>
 
         <!-- Right Floating Camera Rail (Camera Tab Only) -->
         <div class="camera-rail" id="camera-rail" role="group" aria-label="Quick Camera Tools">
-          <button type="button" class="rail-btn" id="flipBtn" aria-label="Flip front and rear camera">
+          <button type="button" class="rail-btn rail-btn--hud-hide" id="flipBtn" aria-label="Flip front and rear camera">
             <span class="rail-btn__circle">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M11 19H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"></path>
@@ -274,7 +291,7 @@
             <span class="rail-btn__label">Flip</span>
           </button>
 
-          <button type="button" class="rail-btn" id="rail-hud-btn" aria-label="Toggle viewfinder HUD overlay" aria-pressed="true">
+          <button type="button" class="rail-btn rail-btn--hud-toggle" id="rail-hud-btn" aria-label="Hide or show camera HUD overlays" aria-pressed="true">
             <span class="rail-btn__circle">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M3 7V5a2 2 0 0 1 2-2h2"></path>
@@ -287,7 +304,7 @@
             <span class="rail-btn__label" id="rail-hud-label">HUD</span>
           </button>
 
-          <button type="button" class="rail-btn" id="rail-mic-btn" aria-label="Toggle microphone recording" aria-pressed="true">
+          <button type="button" class="rail-btn rail-btn--hud-hide" id="rail-mic-btn" aria-label="Toggle microphone recording" aria-pressed="true">
             <span class="rail-btn__circle">
               <svg id="rail-mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
@@ -300,33 +317,48 @@
           </button>
         </div>
 
-        <!-- Bottom Floating Camera Controls (Portrait: stacked bottom | Landscape: bottom strip + right shutter dock) -->
+        <!-- Bottom Floating Camera Controls -->
         <div class="camera-bottom-overlay" id="camera-bottom-overlay">
           <div class="camera-bar-bottom">
-            <!-- Translucent Zoom Control (fades back when idle so framing stays clear) -->
-            <div class="zoom-pill" id="zoom-pill" aria-label="Camera Zoom Control">
-              <button type="button" class="zoom-pill__readout" id="zoom-reset-btn" title="Tap to reset zoom to 1.0x" aria-label="Reset zoom to 1.0x">
-                1.0×
-              </button>
-              <input
-                type="range"
-                id="zoom-slider"
-                class="zoom-pill__slider"
-                min="1"
-                max="4"
-                step="0.05"
-                value="1"
-                aria-label="Camera Zoom Level"
-              >
+            <!-- Collapsible Effects Selector Tray (Toggled by Effects button) -->
+            <div class="camera-tray" id="effects-tray" hidden aria-label="Quick Camera Filter Selector">
+              <div id="quick-filter-chips" class="filter-strip" role="group" aria-label="Camera Filter Presets"></div>
             </div>
 
-            <!-- Scrollable Filter Chips -->
-            <div id="quick-filter-chips" class="filter-strip" role="group" aria-label="Quick Camera Filter Selector"></div>
+            <!-- Collapsible Format Selector Tray (Toggled by Format button) -->
+            <div class="camera-tray format-tray" id="format-tray" hidden aria-label="Camera Format Controls">
+              <div class="format-tray__row">
+                <span class="format-tray__label">Ratio</span>
+                <div class="format-tray__pills" id="quick-ratio-pills" role="group" aria-label="Aspect Ratio">
+                  <button type="button" class="format-pill is-active" data-quick-ratio="4:3">4:3</button>
+                  <button type="button" class="format-pill" data-quick-ratio="16:9">16:9</button>
+                  <button type="button" class="format-pill" data-quick-ratio="9:16">9:16</button>
+                  <button type="button" class="format-pill" data-quick-ratio="full">Full</button>
+                </div>
+              </div>
+              <div class="format-tray__row">
+                <span class="format-tray__label">FPS</span>
+                <div class="format-tray__pills" id="quick-fps-pills" role="group" aria-label="Frame Rate">
+                  <button type="button" class="format-pill is-active" data-quick-fps="29.97i">29.97i</button>
+                  <button type="button" class="format-pill" data-quick-fps="24p">24p</button>
+                  <button type="button" class="format-pill" data-quick-fps="30p">30p</button>
+                  <button type="button" class="format-pill" data-quick-fps="60p">60p</button>
+                </div>
+              </div>
+              <div class="format-tray__row">
+                <span class="format-tray__label">Res</span>
+                <div class="format-tray__pills" id="quick-res-pills" role="group" aria-label="Resolution">
+                  <button type="button" class="format-pill" data-quick-res="480p">480p</button>
+                  <button type="button" class="format-pill is-active" data-quick-res="720p">720p</button>
+                  <button type="button" class="format-pill" data-quick-res="1080p">1080p</button>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div class="camera-shutter-dock">
-            <!-- Capture Mode Switcher + Hint -->
-            <div class="capture-mode-bar" role="tablist" aria-label="Capture Mode">
+            <!-- Capture Mode Switcher + Hint (Hidden when HUD is off) -->
+            <div class="capture-mode-bar hud-hideable" role="tablist" aria-label="Capture Mode">
               <button type="button" class="mode-tab is-active" id="mode-photo-btn" data-capture-mode="photo" role="tab" aria-selected="true">
                 Photo
               </button>
@@ -334,11 +366,11 @@
                 Video
               </button>
             </div>
-            <div class="shutter-hint" id="shutter-hint">Tap for photo &bull; Hold to record</div>
+            <div class="shutter-hint hud-hideable" id="shutter-hint">Tap for photo &bull; Hold to record</div>
 
-            <!-- 3-Slot Centered Shutter Row (FX | Shutter | Latest Tape) -->
+            <!-- 3-Slot Centered Shutter Row (Effects | Shutter | Format) -->
             <div class="shutter-row" role="group" aria-label="Shutter Controls">
-              <button type="button" class="shutter-side-btn" data-tab-link="fx" aria-label="Open FX & Shader Lab">
+              <button type="button" class="shutter-side-btn" id="effectsToggleBtn" aria-expanded="false" aria-controls="effects-tray" aria-label="Show or hide filter selector">
                 <span class="shutter-side-btn__box">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <line x1="4" y1="21" x2="4" y2="14"></line>
@@ -369,16 +401,17 @@
                 <span class="shutter-btn__core"></span>
               </button>
 
-              <button type="button" class="shutter-side-btn" id="latest-tape-btn" data-tab-link="tapes" aria-label="Open Session Tapes">
-                <span class="shutter-side-btn__box shutter-side-btn__thumb" id="latest-tape-thumb">
+              <button type="button" class="shutter-side-btn" id="formatToggleBtn" aria-expanded="false" aria-controls="format-tray" aria-label="Show or hide ratio, framerate, and resolution selector">
+                <span class="shutter-side-btn__box">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <rect x="2" y="4" width="20" height="16" rx="2"></rect>
-                    <circle cx="8" cy="12" r="2.2"></circle>
-                    <circle cx="16" cy="12" r="2.2"></circle>
-                    <line x1="8" y1="14.2" x2="16" y2="14.2"></line>
+                    <path d="M7 4v16"></path>
+                    <path d="M17 4v16"></path>
+                    <path d="M2 12h5"></path>
+                    <path d="M17 12h5"></path>
                   </svg>
                 </span>
-                <span class="shutter-side-btn__label">Tapes</span>
+                <span class="shutter-side-btn__label" id="format-btn-label">Format</span>
               </button>
             </div>
           </div>
@@ -505,7 +538,27 @@
             </button>
           </div>
 
-          <div class="form-group" style="margin-top: 0.25rem; margin-bottom: 0.9rem;">
+          <div class="form-group" style="margin-top: 0.25rem; margin-bottom: 0.85rem;">
+            <label for="pref-ratio-select">Aspect Ratio</label>
+            <select id="pref-ratio-select" class="form-control">
+              <option value="4:3" selected>4:3 (1.33:1) — Recommended (Authentic Tape)</option>
+              <option value="16:9">16:9 (1.78:1) — Modern Widescreen</option>
+              <option value="9:16">9:16 — Modern Vertical Mobile</option>
+              <option value="full">Full Sensor (Native)</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0.85rem;">
+            <label for="pref-fps-select">Frame Rate &amp; Scan</label>
+            <select id="pref-fps-select" class="form-control">
+              <option value="29.97i" selected>29.97 fps · 59.94 fields/s (NTSC) — Recommended</option>
+              <option value="24p">23.976 fps — Modern Cinema</option>
+              <option value="30p">30 fps — Modern Progressive</option>
+              <option value="60p">60 fps — Modern Smooth</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0.9rem;">
             <label for="pref-resolution-select">Target Camera Resolution</label>
             <select id="pref-resolution-select" class="form-control">
               <option value="480p">480p Retro VHS (640×480)</option>
@@ -527,7 +580,7 @@
           <div class="dev-toggle-row" id="pref-update-row" style="margin-bottom: 0;">
             <div class="dev-toggle-row__info">
               <span class="dev-toggle-row__title">App Updates</span>
-              <span class="dev-toggle-row__desc" id="pref-update-status">v1.1.0 &bull; Up to date</span>
+              <span class="dev-toggle-row__desc" id="pref-update-status">v1.3.0 &bull; Up to date</span>
             </div>
             <button type="button" class="btn" id="pref-update-btn" style="min-height: 38px; padding: 0.35rem 0.85rem; font-size: 0.8rem;">
               Check
@@ -712,7 +765,7 @@ node scripts/sync-passcode.mjs</code></pre>
         <article class="card card--hero viewfinder-frame about-hero">
           <div class="hero-hud">
             <span class="tag-badge">LIMINA // DOCS</span>
-            <span class="rec-pill" aria-hidden="true"><span class="rec-dot"></span>v1.1.0</span>
+            <span class="rec-pill" aria-hidden="true"><span class="rec-dot"></span>v1.3.0</span>
           </div>
 
           <div class="about-hero__brand">
@@ -1099,9 +1152,9 @@ SOFTWARE.</pre>
        ===================================================================== -->
   <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="js/dev-lock.js?v=16" defer></script>
-  <script src="js/filters.js?v=16" defer></script>
-  <script src="js/camera.js?v=16" defer></script>
-  <script src="js/main.js?v=16" defer></script>
+  <script src="js/dev-lock.js?v=21" defer></script>
+  <script src="js/filters.js?v=21" defer></script>
+  <script src="js/camera.js?v=21" defer></script>
+  <script src="js/main.js?v=21" defer></script>
 </body>
 </html>

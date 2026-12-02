@@ -1,5 +1,5 @@
 {
-  "version": "1.1.0",
-  "build": "2026-12-01.16",
-  "notes": "Portrait UI orientation lock, slim top/bottom bars, crisp vector topbar mark, iOS status-bar offset & automatic update checker."
+  "version": "1.3.0",
+  "build": "2026-12-01.21",
+  "notes": "Authentic 4:3 (1.33:1) aspect ratio & 29.97fps / 59.94i NTSC interlaced scan defaults, collapsible Effects & Format trays, thin left vertical zoom bar, and minimalist HUD-hide mode."
 }

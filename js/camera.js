@@ -19,9 +19,51 @@
   const HOLD_TO_RECORD_MS = 360;
 
   const RESOLUTIONS = {
-    "480p": { width: 640, height: 480, label: "480p VHS" },
-    "720p": { width: 1280, height: 720, label: "720p HD" },
-    "1080p": { width: 1920, height: 1080, label: "1080p Full HD" }
+    "480p": { base: 480, width: 640, height: 480, label: "480p VHS" },
+    "720p": { base: 720, width: 1280, height: 720, label: "720p HD" },
+    "1080p": { base: 1080, width: 1920, height: 1080, label: "1080p Full HD" }
+  };
+
+  const ASPECT_RATIOS = {
+    "4:3": { ratio: 4 / 3, label: "4:3 Classic (1.33:1)", hud: "4:3", contain: true },
+    "16:9": { ratio: 16 / 9, label: "16:9 Widescreen", hud: "16:9", contain: true },
+    "9:16": { ratio: 9 / 16, label: "9:16 Vertical", hud: "9:16", contain: true },
+    full: { ratio: null, label: "Full Sensor", hud: "FULL", contain: false }
+  };
+
+  const FRAME_RATES = {
+    "29.97i": {
+      renderHz: 59.94,
+      captureFps: 29.97,
+      cameraIdealFps: 60,
+      interlace: true,
+      label: "29.97 fps · 59.94i NTSC",
+      hud: "29.97i"
+    },
+    "24p": {
+      renderHz: 23.976,
+      captureFps: 23.976,
+      cameraIdealFps: 24,
+      interlace: false,
+      label: "23.976 fps Cinema",
+      hud: "24p"
+    },
+    "30p": {
+      renderHz: 30,
+      captureFps: 30,
+      cameraIdealFps: 30,
+      interlace: false,
+      label: "30 fps Progressive",
+      hud: "30p"
+    },
+    "60p": {
+      renderHz: 60,
+      captureFps: 60,
+      cameraIdealFps: 60,
+      interlace: false,
+      label: "60 fps Modern Smooth",
+      hud: "60p"
+    }
   };
 
   const MIC_ICONS = {
@@ -37,10 +79,11 @@
     varying vec2 vTexCoord;
     uniform float uMirror;
     uniform float uZoom;
+    uniform vec2 uCoverScale;
     void main() {
       vec2 uv = aPosition * 0.5 + 0.5;
       if (uMirror > 0.5) uv.x = 1.0 - uv.x;
-      uv = (uv - 0.5) / max(uZoom, 1.0) + 0.5;
+      uv = (uv - 0.5) * uCoverScale / max(uZoom, 1.0) + 0.5;
       vTexCoord = vec2(uv.x, 1.0 - uv.y);
       gl_Position = vec4(aPosition, 0.0, 1.0);
     }
@@ -67,6 +110,8 @@
       audioEnabled: true,
       showHud: true,
       resolution: "720p",
+      aspectRatio: "4:3",
+      frameRate: "29.97i",
       values: {}
     };
   }
@@ -81,6 +126,8 @@
       const parsed = JSON.parse(raw);
       if (!filters[parsed.activeFilter]) parsed.activeFilter = fallback.activeFilter;
       if (!RESOLUTIONS[parsed.resolution]) parsed.resolution = fallback.resolution;
+      if (!ASPECT_RATIOS[parsed.aspectRatio]) parsed.aspectRatio = fallback.aspectRatio;
+      if (!FRAME_RATES[parsed.frameRate]) parsed.frameRate = fallback.frameRate;
       parsed.values = parsed.values || {};
       return { ...fallback, ...parsed };
     } catch {
@@ -246,6 +293,10 @@
     let zoomLevel = 1.0;
     let appliedHardwareZoom = 1.0;
     let zoomFadeTimer = null;
+    let lastFieldTimestamp = 0;
+    let fieldParity = 0;
+    let fieldPrimed = false;
+    let openTray = null; // null | "effects" | "format"
     const sessionTapes = [];
 
     const testSignal = createTestSignalGenerator();
@@ -264,6 +315,7 @@
     const hudRecPillEl = document.getElementById("hud-rec-pill");
     const hudRecTimeEl = document.getElementById("hud-rec-time");
     const hudDateEl = document.getElementById("hud-date-stamp");
+    const hudFormatEl = document.getElementById("hud-format-stamp");
 
     const quickFilterChipsEl = document.getElementById("quick-filter-chips");
     const fxFilterCardsEl = document.getElementById("fx-filter-cards");
@@ -286,14 +338,19 @@
     const shutterHintEl = document.getElementById("shutter-hint");
     const modePhotoBtn = document.getElementById("mode-photo-btn");
     const modeVideoBtn = document.getElementById("mode-video-btn");
-    const latestTapeThumbEl = document.getElementById("latest-tape-thumb");
+    const effectsToggleBtn = document.getElementById("effectsToggleBtn");
+    const formatToggleBtn = document.getElementById("formatToggleBtn");
+    const effectsTrayEl = document.getElementById("effects-tray");
+    const formatTrayEl = document.getElementById("format-tray");
     const zoomPillEl = document.getElementById("zoom-pill");
-    const zoomSliderEl = document.getElementById("zoom-slider");
+    const zoomBarFillEl = document.getElementById("zoom-bar-fill");
     const zoomResetBtn = document.getElementById("zoom-reset-btn");
 
     // Settings preferences
     const prefHudBtn = document.getElementById("pref-hud-btn");
     const prefAudioBtn = document.getElementById("pref-audio-btn");
+    const prefRatioSelect = document.getElementById("pref-ratio-select");
+    const prefFpsSelect = document.getElementById("pref-fps-select");
     const prefResSelect = document.getElementById("pref-resolution-select");
     const devSignalBtn = document.getElementById("dev-toggle-signal-btn");
 
@@ -370,9 +427,14 @@
       gl.linkProgram(program);
 
       const uniformLocations = {
+        uTexture: gl.getUniformLocation(program, "uTexture"),
+        uPrevTexture: gl.getUniformLocation(program, "uPrevTexture"),
         uTime: gl.getUniformLocation(program, "uTime"),
         uMirror: gl.getUniformLocation(program, "uMirror"),
         uZoom: gl.getUniformLocation(program, "uZoom"),
+        uCoverScale: gl.getUniformLocation(program, "uCoverScale"),
+        uInterlace: gl.getUniformLocation(program, "uInterlace"),
+        uFieldParity: gl.getUniformLocation(program, "uFieldParity"),
         uResolution: gl.getUniformLocation(program, "uResolution")
       };
       for (const ctrl of def.controls) {
@@ -387,12 +449,18 @@
       return compiledPrograms[filterId];
     }
 
-    const videoTexture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, videoTexture);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    function createVideoTexture() {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      return tex;
+    }
+
+    // Two alternating field textures for genuine 59.94 fields/s NTSC interlacing
+    const fieldTextures = [createVideoTexture(), createVideoTexture()];
 
     // -----------------------------------------------------------------------
     // Overlay, HUD & Rail Sync Helpers
@@ -410,6 +478,9 @@
 
     function updateHudDisplay() {
       const def = filters[appState.activeFilter];
+      if (stageEl) {
+        stageEl.classList.toggle("is-hud-hidden", !appState.showHud);
+      }
       if (hudOverlayEl) {
         hudOverlayEl.classList.toggle("is-minimal", !appState.showHud);
       }
@@ -423,9 +494,40 @@
         const dd = String(now.getDate()).padStart(2, "0");
         hudDateEl.textContent = `${months[now.getMonth()]} ${dd} ${now.getFullYear()}`;
       }
+      if (hudFormatEl) {
+        const ratioCfg = ASPECT_RATIOS[appState.aspectRatio] || ASPECT_RATIOS["4:3"];
+        const fpsCfg = FRAME_RATES[appState.frameRate] || FRAME_RATES["29.97i"];
+        hudFormatEl.textContent = `${ratioCfg.hud} · ${fpsCfg.hud}`;
+      }
     }
 
     function updatePreferenceControls() {
+      const ratioCfg = ASPECT_RATIOS[appState.aspectRatio] || ASPECT_RATIOS["4:3"];
+      if (canvas) {
+        canvas.classList.toggle("is-contained", Boolean(ratioCfg.contain));
+      }
+      if (prefRatioSelect) {
+        prefRatioSelect.value = appState.aspectRatio;
+      }
+      if (prefFpsSelect) {
+        prefFpsSelect.value = appState.frameRate;
+      }
+
+      document.querySelectorAll("[data-quick-ratio]").forEach((btn) => {
+        const active = btn.getAttribute("data-quick-ratio") === appState.aspectRatio;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+      document.querySelectorAll("[data-quick-fps]").forEach((btn) => {
+        const active = btn.getAttribute("data-quick-fps") === appState.frameRate;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+      document.querySelectorAll("[data-quick-res]").forEach((btn) => {
+        const active = btn.getAttribute("data-quick-res") === appState.resolution;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
       if (prefHudBtn) {
         prefHudBtn.textContent = appState.showHud ? "Visible" : "Hidden";
         prefHudBtn.setAttribute("aria-pressed", String(appState.showHud));
@@ -621,6 +723,7 @@
     function enableTestSignal(announce = true) {
       stopCameraTracks();
       sourceMode = "signal";
+      fieldPrimed = false;
       hideOverlay();
       updatePreferenceControls();
       if (announce) {
@@ -630,6 +733,7 @@
 
     async function startCamera() {
       hasAttemptedStart = true;
+      fieldPrimed = false;
       stopCameraTracks();
 
       if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
@@ -643,10 +747,12 @@
       }
 
       const res = RESOLUTIONS[appState.resolution] || RESOLUTIONS["720p"];
+      const fpsCfg = FRAME_RATES[appState.frameRate] || FRAME_RATES["29.97i"];
       const videoConstraints = {
         facingMode: { ideal: appState.facingMode },
         width: { ideal: res.width },
-        height: { ideal: res.height }
+        height: { ideal: res.height },
+        frameRate: { ideal: fpsCfg.cameraIdealFps }
       };
 
       try {
@@ -698,66 +804,133 @@
     }
 
     // -----------------------------------------------------------------------
-    // Render Loop
+    // Render Loop (Aspect Ratio Center-Crop + Authentic 29.97i / 59.94 Fields)
     // -----------------------------------------------------------------------
+    function computeTargetGeometry(srcW, srcH) {
+      const ratioCfg = ASPECT_RATIOS[appState.aspectRatio] || ASPECT_RATIOS["4:3"];
+      if (!ratioCfg.ratio) {
+        return { outW: srcW, outH: srcH, coverX: 1.0, coverY: 1.0 };
+      }
+
+      const res = RESOLUTIONS[appState.resolution] || RESOLUTIONS["720p"];
+      const targetAspect = ratioCfg.ratio;
+      let outW;
+      let outH;
+
+      if (targetAspect >= 1) {
+        outH = res.base;
+        outW = Math.round((outH * targetAspect) / 2) * 2;
+      } else {
+        outW = res.base;
+        outH = Math.round((outW / targetAspect) / 2) * 2;
+      }
+
+      const srcAspect = srcW / Math.max(srcH, 1);
+      let coverX = 1.0;
+      let coverY = 1.0;
+      if (srcAspect > targetAspect) {
+        coverX = targetAspect / srcAspect;
+      } else if (srcAspect < targetAspect) {
+        coverY = srcAspect / targetAspect;
+      }
+
+      return { outW, outH, coverX, coverY };
+    }
+
     function render(now) {
       const recording = isRecordingNow();
 
       if (renderActive || recording) {
-        let sourceElement = null;
-        let srcW = 0;
-        let srcH = 0;
+        const fpsCfg = FRAME_RATES[appState.frameRate] || FRAME_RATES["29.97i"];
+        const frameIntervalMs = 1000 / fpsCfg.renderHz;
+        const dueForTick = !lastFieldTimestamp || (now - lastFieldTimestamp) >= (frameIntervalMs - 1.2);
 
-        if (sourceMode === "camera" && video.readyState >= video.HAVE_CURRENT_DATA && video.videoWidth > 0) {
-          sourceElement = video;
-          srcW = video.videoWidth;
-          srcH = video.videoHeight;
-        } else if (sourceMode === "signal") {
-          sourceElement = testSignal.draw(now);
-          srcW = sourceElement.width;
-          srcH = sourceElement.height;
-        }
+        if (dueForTick || pendingSnapshot) {
+          let sourceElement = null;
+          let srcW = 0;
+          let srcH = 0;
 
-        if (sourceElement) {
-          if (canvas.width !== srcW || canvas.height !== srcH) {
-            canvas.width = srcW;
-            canvas.height = srcH;
-            gl.viewport(0, 0, canvas.width, canvas.height);
+          if (sourceMode === "camera" && video.readyState >= video.HAVE_CURRENT_DATA && video.videoWidth > 0) {
+            sourceElement = video;
+            srcW = video.videoWidth;
+            srcH = video.videoHeight;
+          } else if (sourceMode === "signal") {
+            sourceElement = testSignal.draw(now);
+            srcW = sourceElement.width;
+            srcH = sourceElement.height;
           }
 
-          const filterId = appState.activeFilter;
-          const compiled = getCompiledFilter(filterId);
-          const vals = appState.values[filterId];
+          if (sourceElement) {
+            if (dueForTick) {
+              lastFieldTimestamp = now;
+              fieldParity = fieldParity === 0 ? 1 : 0;
+            }
 
-          gl.useProgram(compiled.program);
-          gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
-          gl.enableVertexAttribArray(compiled.posLoc);
-          gl.vertexAttribPointer(compiled.posLoc, 2, gl.FLOAT, false, 0, 0);
+            const geom = computeTargetGeometry(srcW, srcH);
+            if (canvas.width !== geom.outW || canvas.height !== geom.outH) {
+              canvas.width = geom.outW;
+              canvas.height = geom.outH;
+              gl.viewport(0, 0, canvas.width, canvas.height);
+            }
 
-          gl.bindTexture(gl.TEXTURE_2D, videoTexture);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sourceElement);
+            const filterId = appState.activeFilter;
+            const compiled = getCompiledFilter(filterId);
+            const vals = appState.values[filterId];
 
-          gl.uniform1f(compiled.uniforms.uTime, now * 0.001 + 10.0);
-          gl.uniform1f(
-            compiled.uniforms.uMirror,
-            sourceMode === "camera" && appState.facingMode === "user" ? 1.0 : 0.0
-          );
-          gl.uniform1f(
-            compiled.uniforms.uZoom,
-            Math.max(1.0, zoomLevel / Math.max(1.0, appliedHardwareZoom))
-          );
-          gl.uniform2f(compiled.uniforms.uResolution, canvas.width, canvas.height);
+            const curTex = fieldTextures[fieldParity];
+            const prevTex = fieldTextures[1 - fieldParity];
 
-          for (const ctrl of filters[filterId].controls) {
-            gl.uniform1f(compiled.uniforms[ctrl.uniform], vals[ctrl.uniform]);
-          }
+            gl.useProgram(compiled.program);
+            gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+            gl.enableVertexAttribArray(compiled.posLoc);
+            gl.vertexAttribPointer(compiled.posLoc, 2, gl.FLOAT, false, 0, 0);
 
-          gl.drawArrays(gl.TRIANGLES, 0, 6);
+            if (dueForTick || !fieldPrimed) {
+              gl.activeTexture(gl.TEXTURE0);
+              gl.bindTexture(gl.TEXTURE_2D, curTex);
+              gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sourceElement);
 
-          if (pendingSnapshot) {
-            const cb = pendingSnapshot;
-            pendingSnapshot = null;
-            canvas.toBlob((blob) => cb(blob), "image/png");
+              if (!fieldPrimed) {
+                gl.activeTexture(gl.TEXTURE1);
+                gl.bindTexture(gl.TEXTURE_2D, prevTex);
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sourceElement);
+                fieldPrimed = true;
+              }
+            }
+
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, curTex);
+            gl.uniform1i(compiled.uniforms.uTexture, 0);
+
+            gl.activeTexture(gl.TEXTURE1);
+            gl.bindTexture(gl.TEXTURE_2D, prevTex);
+            gl.uniform1i(compiled.uniforms.uPrevTexture, 1);
+
+            gl.uniform1f(compiled.uniforms.uTime, now * 0.001 + 10.0);
+            gl.uniform1f(
+              compiled.uniforms.uMirror,
+              sourceMode === "camera" && appState.facingMode === "user" ? 1.0 : 0.0
+            );
+            gl.uniform1f(
+              compiled.uniforms.uZoom,
+              Math.max(1.0, zoomLevel / Math.max(1.0, appliedHardwareZoom))
+            );
+            gl.uniform2f(compiled.uniforms.uCoverScale, geom.coverX, geom.coverY);
+            gl.uniform1f(compiled.uniforms.uInterlace, fpsCfg.interlace ? 1.0 : 0.0);
+            gl.uniform1f(compiled.uniforms.uFieldParity, fieldParity);
+            gl.uniform2f(compiled.uniforms.uResolution, canvas.width, canvas.height);
+
+            for (const ctrl of filters[filterId].controls) {
+              gl.uniform1f(compiled.uniforms[ctrl.uniform], vals[ctrl.uniform]);
+            }
+
+            gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+            if (pendingSnapshot) {
+              const cb = pendingSnapshot;
+              pendingSnapshot = null;
+              canvas.toBlob((blob) => cb(blob), "image/png");
+            }
           }
         }
       }
@@ -798,27 +971,24 @@
       return `${mins}:${secs}`;
     }
 
-    function updateLatestThumb(animate = false) {
-      if (!latestTapeThumbEl) return;
-      const latest = sessionTapes[0];
-      if (!latest) {
-        latestTapeThumbEl.innerHTML = DEFAULT_TAPE_ICON;
-        latestTapeThumbEl.classList.remove("is-pop");
-        return;
+    function setOpenTray(trayName) {
+      openTray = trayName === "effects" || trayName === "format" ? trayName : null;
+      if (effectsTrayEl) effectsTrayEl.hidden = openTray !== "effects";
+      if (formatTrayEl) formatTrayEl.hidden = openTray !== "format";
+      if (effectsToggleBtn) {
+        const open = openTray === "effects";
+        effectsToggleBtn.classList.toggle("is-open", open);
+        effectsToggleBtn.setAttribute("aria-expanded", String(open));
       }
+      if (formatToggleBtn) {
+        const open = openTray === "format";
+        formatToggleBtn.classList.toggle("is-open", open);
+        formatToggleBtn.setAttribute("aria-expanded", String(open));
+      }
+    }
 
-      const previewSrc = latest.kind === "photo" ? latest.url : latest.posterUrl;
-      if (previewSrc) {
-        latestTapeThumbEl.innerHTML = `<img src="${previewSrc}" alt="Latest capture preview">`;
-      } else {
-        latestTapeThumbEl.innerHTML = DEFAULT_TAPE_ICON;
-      }
-
-      if (animate) {
-        latestTapeThumbEl.classList.remove("is-pop");
-        void latestTapeThumbEl.offsetWidth;
-        latestTapeThumbEl.classList.add("is-pop");
-      }
+    function updateLatestThumb() {
+      // Tapes tab in bottom nav displays the session count badge directly.
     }
 
     function renderTapesGallery() {
@@ -957,7 +1127,8 @@
         return;
       }
 
-      const canvasStream = canvas.captureStream(30);
+      const fpsCfg = FRAME_RATES[appState.frameRate] || FRAME_RATES["29.97i"];
+      const canvasStream = canvas.captureStream(fpsCfg.captureFps);
       if (currentStream && appState.audioEnabled) {
         currentStream.getAudioTracks().forEach((track) => canvasStream.addTrack(track));
       }
@@ -1188,7 +1359,7 @@
     }
 
     // -----------------------------------------------------------------------
-    // Translucent Camera Zoom Control (Hardware + Smooth WebGL uZoom)
+    // Thin Interactive Vertical Zoom Bar (Direct Drag + Hardware/WebGL uZoom)
     // -----------------------------------------------------------------------
     function wakeZoomPill(autoFade = true) {
       if (!zoomPillEl) return;
@@ -1197,18 +1368,26 @@
       if (autoFade) {
         zoomFadeTimer = window.setTimeout(() => {
           zoomPillEl.classList.remove("is-active");
-        }, 1800);
+        }, 1600);
       }
     }
 
     function applyZoomLevel(nextZoom, keepAwake = true) {
       const clamped = Math.min(4.0, Math.max(1.0, Number(nextZoom) || 1.0));
       zoomLevel = clamped;
+      const pct = ((clamped - 1.0) / 3.0) * 100;
+      const isZoomed = clamped > 1.02;
 
-      if (zoomSliderEl) zoomSliderEl.value = clamped.toFixed(2);
+      if (zoomPillEl) {
+        zoomPillEl.classList.toggle("is-zoomed", isZoomed);
+        zoomPillEl.setAttribute("aria-valuenow", clamped.toFixed(2));
+        zoomPillEl.setAttribute("aria-valuetext", `${clamped.toFixed(1)}x`);
+      }
+      if (zoomBarFillEl) {
+        zoomBarFillEl.style.height = `${pct.toFixed(1)}%`;
+      }
       if (zoomResetBtn) {
         zoomResetBtn.textContent = `${clamped.toFixed(1)}×`;
-        zoomResetBtn.classList.toggle("is-zoomed", clamped > 1.02);
       }
 
       // Use native optical/sensor zoom when supported; WebGL uZoom smoothly covers the remainder
@@ -1234,21 +1413,83 @@
       if (keepAwake) wakeZoomPill(true);
     }
 
-    if (zoomSliderEl) {
-      zoomSliderEl.addEventListener("pointerdown", () => wakeZoomPill(false));
-      zoomSliderEl.addEventListener("focus", () => wakeZoomPill(false));
-      zoomSliderEl.addEventListener("input", () => {
-        applyZoomLevel(parseFloat(zoomSliderEl.value), false);
-      });
-      zoomSliderEl.addEventListener("pointerup", () => wakeZoomPill(true));
-      zoomSliderEl.addEventListener("pointercancel", () => wakeZoomPill(true));
-      zoomSliderEl.addEventListener("change", () => wakeZoomPill(true));
-      zoomSliderEl.addEventListener("blur", () => wakeZoomPill(true));
-    }
+    if (zoomPillEl) {
+      let zoomPointerId = null;
+      let startX = 0;
+      let startY = 0;
+      let movedDuringDrag = false;
 
-    if (zoomResetBtn) {
-      zoomResetBtn.addEventListener("click", () => {
-        applyZoomLevel(1.0, true);
+      function zoomFromPointerEvent(event) {
+        const rect = zoomPillEl.getBoundingClientRect();
+        let frac = 0;
+        if (document.body.classList.contains("ui-lock-ccw")) {
+          // Rotated -90deg: bar top is physical left, bar bottom is physical right
+          frac = (rect.right - event.clientX) / Math.max(rect.width, 1);
+        } else if (document.body.classList.contains("ui-lock-cw")) {
+          // Rotated +90deg: bar top is physical right, bar bottom is physical left
+          frac = (event.clientX - rect.left) / Math.max(rect.width, 1);
+        } else {
+          // Normal vertical bar: bottom = 1.0x, top = 4.0x
+          frac = (rect.bottom - event.clientY) / Math.max(rect.height, 1);
+        }
+        const clampedFrac = Math.min(1, Math.max(0, frac));
+        return 1.0 + clampedFrac * 3.0;
+      }
+
+      zoomPillEl.addEventListener("pointerdown", (event) => {
+        if (event.button !== undefined && event.button !== 0) return;
+        event.preventDefault();
+        zoomPointerId = event.pointerId;
+        startX = event.clientX;
+        startY = event.clientY;
+        movedDuringDrag = false;
+        try {
+          zoomPillEl.setPointerCapture(event.pointerId);
+        } catch {
+          // Ignore if unsupported
+        }
+        wakeZoomPill(false);
+        applyZoomLevel(zoomFromPointerEvent(event), false);
+      });
+
+      zoomPillEl.addEventListener("pointermove", (event) => {
+        if (zoomPointerId === null || event.pointerId !== zoomPointerId) return;
+        if (Math.hypot(event.clientX - startX, event.clientY - startY) > 6) {
+          movedDuringDrag = true;
+        }
+        applyZoomLevel(zoomFromPointerEvent(event), false);
+      });
+
+      function endZoomDrag(event) {
+        if (zoomPointerId === null || (event && event.pointerId !== zoomPointerId)) return;
+        zoomPointerId = null;
+        try {
+          zoomPillEl.releasePointerCapture(event.pointerId);
+        } catch {
+          // Ignore
+        }
+        wakeZoomPill(true);
+      }
+
+      zoomPillEl.addEventListener("pointerup", endZoomDrag);
+      zoomPillEl.addEventListener("pointercancel", endZoomDrag);
+
+      // Double-tap resets zoom cleanly back to 1.0x
+      zoomPillEl.addEventListener("dblclick", () => {
+        if (!movedDuringDrag) applyZoomLevel(1.0, true);
+      });
+
+      zoomPillEl.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowUp" || event.key === "ArrowRight") {
+          event.preventDefault();
+          applyZoomLevel(zoomLevel + 0.2, true);
+        } else if (event.key === "ArrowDown" || event.key === "ArrowLeft") {
+          event.preventDefault();
+          applyZoomLevel(zoomLevel - 0.2, true);
+        } else if (event.key === "Home" || event.key === "Escape") {
+          event.preventDefault();
+          applyZoomLevel(1.0, true);
+        }
       });
     }
 
@@ -1286,9 +1527,67 @@
 
     function toggleHud() {
       appState.showHud = !appState.showHud;
+      if (!appState.showHud) setOpenTray(null);
       saveState();
       updatePreferenceControls();
     }
+
+    if (effectsToggleBtn) {
+      effectsToggleBtn.addEventListener("click", () => {
+        setOpenTray(openTray === "effects" ? null : "effects");
+      });
+    }
+
+    if (formatToggleBtn) {
+      formatToggleBtn.addEventListener("click", () => {
+        setOpenTray(openTray === "format" ? null : "format");
+      });
+    }
+
+    // Tap directly on the video canvas to dismiss an open Effects/Format tray
+    canvas.addEventListener("click", () => {
+      if (openTray) setOpenTray(null);
+    });
+
+    function applyAspectRatio(ratioKey, announce = true) {
+      if (!ASPECT_RATIOS[ratioKey]) return;
+      appState.aspectRatio = ratioKey;
+      saveState();
+      updatePreferenceControls();
+      if (announce) notify(`Aspect ratio: ${ASPECT_RATIOS[ratioKey].label}`, "info", 1800);
+    }
+
+    function applyFrameRate(fpsKey, announce = true) {
+      if (!FRAME_RATES[fpsKey]) return;
+      appState.frameRate = fpsKey;
+      fieldPrimed = false;
+      lastFieldTimestamp = 0;
+      saveState();
+      updatePreferenceControls();
+      if (sourceMode === "camera") startCamera();
+      if (announce) notify(`Frame rate: ${FRAME_RATES[fpsKey].label}`, "info", 2000);
+    }
+
+    function applyResolution(resKey, announce = true) {
+      if (!RESOLUTIONS[resKey]) return;
+      appState.resolution = resKey;
+      saveState();
+      updatePreferenceControls();
+      if (sourceMode === "camera") startCamera();
+      if (announce) notify(`Resolution: ${RESOLUTIONS[resKey].label}`, "info", 1800);
+    }
+
+    document.querySelectorAll("[data-quick-ratio]").forEach((btn) => {
+      btn.addEventListener("click", () => applyAspectRatio(btn.getAttribute("data-quick-ratio"), false));
+    });
+
+    document.querySelectorAll("[data-quick-fps]").forEach((btn) => {
+      btn.addEventListener("click", () => applyFrameRate(btn.getAttribute("data-quick-fps"), false));
+    });
+
+    document.querySelectorAll("[data-quick-res]").forEach((btn) => {
+      btn.addEventListener("click", () => applyResolution(btn.getAttribute("data-quick-res"), false));
+    });
 
     function toggleAudio() {
       appState.audioEnabled = !appState.audioEnabled;
@@ -1329,14 +1628,16 @@
       });
     }
 
+    if (prefRatioSelect) {
+      prefRatioSelect.addEventListener("change", () => applyAspectRatio(prefRatioSelect.value, true));
+    }
+
+    if (prefFpsSelect) {
+      prefFpsSelect.addEventListener("change", () => applyFrameRate(prefFpsSelect.value, true));
+    }
+
     if (prefResSelect) {
-      prefResSelect.addEventListener("change", () => {
-        if (!RESOLUTIONS[prefResSelect.value]) return;
-        appState.resolution = prefResSelect.value;
-        saveState();
-        if (sourceMode === "camera") startCamera();
-        notify(`Camera resolution set to ${RESOLUTIONS[appState.resolution].label}.`, "info", 2000);
-      });
+      prefResSelect.addEventListener("change", () => applyResolution(prefResSelect.value, true));
     }
 
     if (devSignalBtn) {

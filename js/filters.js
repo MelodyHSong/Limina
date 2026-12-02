@@ -2,10 +2,11 @@
 // ☆ Author: ☆ MelodyHSong ☆
 // ☆ Language: JavaScript (ES6+) / GLSL
 // ☆ File Name: js/filters.js
-// ☆ Date: 2026-11-30
+// ☆ Date: 2026-12-01
 // ☆
 // ☆ Description: Modular WebGL fragment shader registry for
-// ☆              Limina Found Footage Camera Studio.
+// ☆              Limina Found Footage Camera Studio, with
+// ☆              authentic NTSC 59.94i interlaced field sampling.
 // ☆              Add new camera effects & uniform sliders here.
 // ☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆
 
@@ -16,8 +17,23 @@
     precision mediump float;
     varying vec2 vTexCoord;
     uniform sampler2D uTexture;
+    uniform sampler2D uPrevTexture;
     uniform float uTime;
     uniform vec2 uResolution;
+    uniform float uInterlace;
+    uniform float uFieldParity;
+
+    // Samples either a progressive frame or authentic NTSC 480i alternating fields
+    // (59.94 fields/sec woven into 29.97 frames/sec).
+    vec4 sampleField(vec2 uv) {
+      if (uInterlace < 0.5) {
+        return texture2D(uTexture, uv);
+      }
+      float lineIdx = floor(uv.y * 480.0);
+      float isOddLine = mod(lineIdx, 2.0);
+      float useCurrent = abs(isOddLine - uFieldParity) < 0.5 ? 1.0 : 0.0;
+      return mix(texture2D(uPrevTexture, uv), texture2D(uTexture, uv), useCurrent);
+    }
 
     float hash(vec2 p) {
       return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -96,15 +112,15 @@
           vec2 clampedUV = clamp(uv, vec2(0.001), vec2(0.999));
 
           float caShift = (0.0025 + edgeMask * 0.006) * max(uBleed, 0.25);
-          float r = texture2D(uTexture, clamp(clampedUV + vec2(caShift, 0.0), 0.001, 0.999)).r;
-          float g = texture2D(uTexture, clampedUV).g;
-          float b = texture2D(uTexture, clamp(clampedUV - vec2(caShift, 0.0), 0.001, 0.999)).b;
+          float r = sampleField(clamp(clampedUV + vec2(caShift, 0.0), 0.001, 0.999)).r;
+          float g = sampleField(clampedUV).g;
+          float b = sampleField(clamp(clampedUV - vec2(caShift, 0.0), 0.001, 0.999)).b;
           vec3 baseColor = vec3(r, g, b);
 
-          vec3 leftSample  = texture2D(uTexture, clamp(clampedUV - vec2(texel.x * 3.0 * uBleed, 0.0), 0.001, 0.999)).rgb;
-          vec3 rightSample = texture2D(uTexture, clamp(clampedUV + vec2(texel.x * 3.0 * uBleed, 0.0), 0.001, 0.999)).rgb;
-          vec3 farLeft     = texture2D(uTexture, clamp(clampedUV - vec2(texel.x * 6.0 * uBleed, 0.0), 0.001, 0.999)).rgb;
-          vec3 farRight    = texture2D(uTexture, clamp(clampedUV + vec2(texel.x * 6.0 * uBleed, 0.0), 0.001, 0.999)).rgb;
+          vec3 leftSample  = sampleField(clamp(clampedUV - vec2(texel.x * 3.0 * uBleed, 0.0), 0.001, 0.999)).rgb;
+          vec3 rightSample = sampleField(clamp(clampedUV + vec2(texel.x * 3.0 * uBleed, 0.0), 0.001, 0.999)).rgb;
+          vec3 farLeft     = sampleField(clamp(clampedUV - vec2(texel.x * 6.0 * uBleed, 0.0), 0.001, 0.999)).rgb;
+          vec3 farRight    = sampleField(clamp(clampedUV + vec2(texel.x * 6.0 * uBleed, 0.0), 0.001, 0.999)).rgb;
 
           vec3 yiqCenter = rgb2yiq(baseColor);
           vec3 yiqBlur = rgb2yiq((leftSample + rightSample + farLeft + farRight) * 0.25);
@@ -152,7 +168,7 @@
           vec2 uv = 0.5 + centered * overscan * (1.0 + 0.45 * uFisheye * r2);
           uv = clamp(uv, vec2(0.001), vec2(0.999));
 
-          vec3 tex = texture2D(uTexture, uv).rgb;
+          vec3 tex = sampleField(uv).rgb;
           float luma = dot(tex, vec3(0.299, 0.587, 0.114));
           luma = (luma - 0.5) * uContrast + 0.52;
 
@@ -196,20 +212,20 @@
 
           // Radial chromatic dispersion
           vec2 caOffset = centered * dist * 0.018 * uPrism;
-          float r = texture2D(uTexture, clamp(uv + caOffset, 0.001, 0.999)).r;
-          float g = texture2D(uTexture, uv).g;
-          float b = texture2D(uTexture, clamp(uv - caOffset, 0.001, 0.999)).b;
+          float r = sampleField(clamp(uv + caOffset, 0.001, 0.999)).r;
+          float g = sampleField(uv).g;
+          float b = sampleField(clamp(uv - caOffset, 0.001, 0.999)).b;
           vec3 base = vec3(r, g, b);
 
           // 6-tap soft highlight bloom
           vec2 texel = (1.0 / max(uResolution, vec2(1.0))) * 7.0;
           vec3 blur = (
-            texture2D(uTexture, clamp(uv + vec2(texel.x, 0.0), 0.001, 0.999)).rgb +
-            texture2D(uTexture, clamp(uv - vec2(texel.x, 0.0), 0.001, 0.999)).rgb +
-            texture2D(uTexture, clamp(uv + vec2(0.0, texel.y), 0.001, 0.999)).rgb +
-            texture2D(uTexture, clamp(uv - vec2(0.0, texel.y), 0.001, 0.999)).rgb +
-            texture2D(uTexture, clamp(uv + texel * 0.7, 0.001, 0.999)).rgb +
-            texture2D(uTexture, clamp(uv - texel * 0.7, 0.001, 0.999)).rgb
+            sampleField(clamp(uv + vec2(texel.x, 0.0), 0.001, 0.999)).rgb +
+            sampleField(clamp(uv - vec2(texel.x, 0.0), 0.001, 0.999)).rgb +
+            sampleField(clamp(uv + vec2(0.0, texel.y), 0.001, 0.999)).rgb +
+            sampleField(clamp(uv - vec2(0.0, texel.y), 0.001, 0.999)).rgb +
+            sampleField(clamp(uv + texel * 0.7, 0.001, 0.999)).rgb +
+            sampleField(clamp(uv - texel * 0.7, 0.001, 0.999)).rgb
           ) / 6.0;
 
           vec3 highlights = max(blur - 0.52, 0.0) * 1.65 * uBloom;
@@ -235,7 +251,7 @@
       fragmentShader: SHARED_GLSL_UTILS + `
         uniform float uExposure;
         void main() {
-          vec3 color = texture2D(uTexture, vTexCoord).rgb * uExposure;
+          vec3 color = sampleField(vTexCoord).rgb * uExposure;
           gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
         }
       `
