@@ -1797,15 +1797,14 @@ body.is-desktop-preview .camera-stage {
   gap: 0.5rem;
 }
 
-/* Thin Interactive Vertical Zoom Bar (Aligned Left, unobtrusive when idle) */
+/* Thin Interactive Vertical Zoom Bar (Aligned Left below date stamp, clear of iOS gesture bar) */
 .zoom-bar {
   position: absolute;
-  left: 0.65rem;
-  top: 46%;
-  transform: translateY(-50%);
+  left: 0.75rem;
+  top: 4.5rem;
   z-index: 7;
   width: 28px;
-  height: 156px;
+  height: 150px;
   border-radius: var(--radius-pill);
   background: rgba(12, 14, 18, 0.56);
   border: 1px solid rgba(245, 242, 220, 0.24);

@@ -1,5 +1,5 @@
 {
   "version": "1.2.0-dev",
-  "build": "2026-12-01.19",
-  "notes": "Thin direct-drag vertical zoom bar (stays visible when HUD is hidden), collapsible Effects & Format trays."
+  "build": "2026-12-01.20",
+  "notes": "Moved thin vertical zoom bar higher on the left below the date stamp to clear the iOS app-switcher bar."
 }
