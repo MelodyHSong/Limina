@@ -746,7 +746,7 @@ body.is-desktop-preview .bottom-nav {
   box-shadow: var(--shadow-float);
   display: flex;
   flex-direction: column;
-  padding: calc(env(safe-area-inset-top) + 1rem) 1rem calc(env(safe-area-inset-bottom) + 1rem);
+  padding: calc(var(--safe-top) + 0.35rem) 1rem calc(var(--safe-bottom) + 1rem);
   transform: translateX(-105%);
   transition: transform var(--transition-med);
 }
