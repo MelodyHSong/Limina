@@ -2388,6 +2388,83 @@ body.is-desktop-preview .camera-stage {
   cursor: pointer;
 }
 
+/* Custom Tint Color Picker Control (FX Lab + Camera Effects Tray) */
+.fx-color-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  cursor: pointer;
+}
+
+.fx-color-row__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.fx-color-row__name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.fx-color-input {
+  width: 44px;
+  height: 32px;
+  padding: 2px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--card-bg);
+  cursor: pointer;
+}
+
+.fx-color-input--sm {
+  width: 34px;
+  height: 26px;
+}
+
+.quick-color-bar {
+  margin-top: 0.45rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.34rem 0.65rem;
+  border-radius: var(--radius-md);
+  background: rgba(14, 17, 22, 0.86);
+  border: 1px solid rgba(238, 208, 56, 0.32);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  cursor: pointer;
+}
+
+.quick-color-bar__label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #f5f2dc;
+}
+
+.quick-color-bar__right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.quick-color-bar__hex {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #eed038;
+}
+
 /* Session Tapes Gallery */
 .view-header-bar {
   display: flex;

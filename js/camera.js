@@ -135,11 +135,28 @@
     }
   }
 
+  function hexToRgb01(hex) {
+    const clean = String(hex || "#ffffff").replace("#", "").trim();
+    if (clean.length === 6) {
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      if (!Number.isNaN(r) && !Number.isNaN(g) && !Number.isNaN(b)) {
+        return [r / 255, g / 255, b / 255];
+      }
+    }
+    return [1.0, 1.0, 1.0];
+  }
+
   function hydrateFilterDefaults(appState, filters) {
     for (const [id, filter] of Object.entries(filters)) {
       if (!appState.values[id]) appState.values[id] = {};
       for (const ctrl of filter.controls) {
-        if (typeof appState.values[id][ctrl.uniform] !== "number") {
+        if (ctrl.type === "color") {
+          if (typeof appState.values[id][ctrl.uniform] !== "string" || !/^#[0-9a-fA-F]{6}$/.test(appState.values[id][ctrl.uniform])) {
+            appState.values[id][ctrl.uniform] = ctrl.default;
+          }
+        } else if (typeof appState.values[id][ctrl.uniform] !== "number") {
           appState.values[id][ctrl.uniform] = ctrl.default;
         }
       }
@@ -421,10 +438,21 @@
       if (compiledPrograms[filterId]) return compiledPrograms[filterId];
       const def = filters[filterId];
       const frag = compileShader(gl.FRAGMENT_SHADER, def.fragmentShader);
+      if (!frag) {
+        if (filterId !== "raw" && filters.raw) return getCompiledFilter("raw");
+        return null;
+      }
       const program = gl.createProgram();
       gl.attachShader(program, vertexShader);
       gl.attachShader(program, frag);
       gl.linkProgram(program);
+
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        console.error(`Limina GLSL link error (${filterId}):`, gl.getProgramInfoLog(program));
+        gl.deleteProgram(program);
+        if (filterId !== "raw" && filters.raw) return getCompiledFilter("raw");
+        return null;
+      }
 
       const uniformLocations = {
         uTexture: gl.getUniformLocation(program, "uTexture"),
@@ -653,7 +681,7 @@
       }
     }
 
-    function renderFilterSliders() {
+    function renderFilterSliders(skipQuickColorSync = false) {
       const filterId = appState.activeFilter;
       const filter = filters[filterId];
       const currentVals = appState.values[filterId];
@@ -665,6 +693,37 @@
       dynamicControlsEl.innerHTML = "";
 
       for (const ctrl of filter.controls) {
+        if (ctrl.type === "color") {
+          const row = document.createElement("label");
+          row.className = "fx-color-row";
+
+          const meta = document.createElement("div");
+          meta.className = "fx-color-row__meta";
+          const nameSpan = document.createElement("span");
+          nameSpan.className = "fx-color-row__name";
+          nameSpan.textContent = ctrl.label;
+          const hexSpan = document.createElement("span");
+          hexSpan.className = "fx-slider-row__val";
+          hexSpan.textContent = String(currentVals[ctrl.uniform]).toUpperCase();
+          meta.append(nameSpan, hexSpan);
+
+          const picker = document.createElement("input");
+          picker.type = "color";
+          picker.className = "fx-color-input";
+          picker.value = currentVals[ctrl.uniform];
+
+          picker.addEventListener("input", () => {
+            currentVals[ctrl.uniform] = picker.value;
+            hexSpan.textContent = picker.value.toUpperCase();
+            syncQuickColorRow();
+            saveState();
+          });
+
+          row.append(meta, picker);
+          dynamicControlsEl.appendChild(row);
+          continue;
+        }
+
         const row = document.createElement("label");
         row.className = "fx-slider-row";
 
@@ -698,6 +757,57 @@
         row.append(header, slider);
         dynamicControlsEl.appendChild(row);
       }
+      if (!skipQuickColorSync) syncQuickColorRow();
+    }
+
+    // Inline color picker inside the Camera Effects tray when the active filter has a color tint
+    function syncQuickColorRow() {
+      if (!effectsTrayEl) return;
+      let bar = document.getElementById("quick-color-bar");
+      const filterId = appState.activeFilter;
+      const filter = filters[filterId];
+      const colorCtrl = filter ? filter.controls.find((c) => c.type === "color") : null;
+
+      if (!colorCtrl) {
+        if (bar) bar.hidden = true;
+        return;
+      }
+
+      if (!bar) {
+        bar = document.createElement("label");
+        bar.id = "quick-color-bar";
+        bar.className = "quick-color-bar";
+        effectsTrayEl.appendChild(bar);
+      }
+
+      const curHex = String(appState.values[filterId][colorCtrl.uniform] || colorCtrl.default);
+      bar.hidden = false;
+      bar.innerHTML = "";
+
+      const title = document.createElement("span");
+      title.className = "quick-color-bar__label";
+      title.textContent = colorCtrl.label;
+
+      const right = document.createElement("span");
+      right.className = "quick-color-bar__right";
+
+      const hexLabel = document.createElement("span");
+      hexLabel.className = "quick-color-bar__hex";
+      hexLabel.textContent = curHex.toUpperCase();
+
+      const input = document.createElement("input");
+      input.type = "color";
+      input.className = "fx-color-input fx-color-input--sm";
+      input.value = curHex;
+      input.addEventListener("input", () => {
+        appState.values[filterId][colorCtrl.uniform] = input.value;
+        hexLabel.textContent = input.value.toUpperCase();
+        renderFilterSliders(true);
+        saveState();
+      });
+
+      right.append(hexLabel, input);
+      bar.append(title, right);
     }
 
     function selectFilter(filterId) {
@@ -875,6 +985,10 @@
 
             const filterId = appState.activeFilter;
             const compiled = getCompiledFilter(filterId);
+            if (!compiled) {
+              window.requestAnimationFrame(render);
+              return;
+            }
             const vals = appState.values[filterId];
 
             const curTex = fieldTextures[fieldParity];
@@ -921,7 +1035,14 @@
             gl.uniform2f(compiled.uniforms.uResolution, canvas.width, canvas.height);
 
             for (const ctrl of filters[filterId].controls) {
-              gl.uniform1f(compiled.uniforms[ctrl.uniform], vals[ctrl.uniform]);
+              const loc = compiled.uniforms[ctrl.uniform];
+              if (!loc) continue;
+              if (ctrl.type === "color") {
+                const rgb = hexToRgb01(vals[ctrl.uniform]);
+                gl.uniform3f(loc, rgb[0], rgb[1], rgb[2]);
+              } else {
+                gl.uniform1f(loc, vals[ctrl.uniform]);
+              }
             }
 
             gl.drawArrays(gl.TRIANGLES, 0, 6);
