@@ -296,6 +296,7 @@
     let lastFieldTimestamp = 0;
     let fieldParity = 0;
     let fieldPrimed = false;
+    let openTray = null; // null | "effects" | "format"
     const sessionTapes = [];
 
     const testSignal = createTestSignalGenerator();
@@ -337,7 +338,10 @@
     const shutterHintEl = document.getElementById("shutter-hint");
     const modePhotoBtn = document.getElementById("mode-photo-btn");
     const modeVideoBtn = document.getElementById("mode-video-btn");
-    const latestTapeThumbEl = document.getElementById("latest-tape-thumb");
+    const effectsToggleBtn = document.getElementById("effectsToggleBtn");
+    const formatToggleBtn = document.getElementById("formatToggleBtn");
+    const effectsTrayEl = document.getElementById("effects-tray");
+    const formatTrayEl = document.getElementById("format-tray");
     const zoomPillEl = document.getElementById("zoom-pill");
     const zoomSliderEl = document.getElementById("zoom-slider");
     const zoomResetBtn = document.getElementById("zoom-reset-btn");
@@ -474,6 +478,9 @@
 
     function updateHudDisplay() {
       const def = filters[appState.activeFilter];
+      if (stageEl) {
+        stageEl.classList.toggle("is-hud-hidden", !appState.showHud);
+      }
       if (hudOverlayEl) {
         hudOverlayEl.classList.toggle("is-minimal", !appState.showHud);
       }
@@ -505,6 +512,22 @@
       if (prefFpsSelect) {
         prefFpsSelect.value = appState.frameRate;
       }
+
+      document.querySelectorAll("[data-quick-ratio]").forEach((btn) => {
+        const active = btn.getAttribute("data-quick-ratio") === appState.aspectRatio;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+      document.querySelectorAll("[data-quick-fps]").forEach((btn) => {
+        const active = btn.getAttribute("data-quick-fps") === appState.frameRate;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+      document.querySelectorAll("[data-quick-res]").forEach((btn) => {
+        const active = btn.getAttribute("data-quick-res") === appState.resolution;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
       if (prefHudBtn) {
         prefHudBtn.textContent = appState.showHud ? "Visible" : "Hidden";
         prefHudBtn.setAttribute("aria-pressed", String(appState.showHud));
@@ -948,27 +971,24 @@
       return `${mins}:${secs}`;
     }
 
-    function updateLatestThumb(animate = false) {
-      if (!latestTapeThumbEl) return;
-      const latest = sessionTapes[0];
-      if (!latest) {
-        latestTapeThumbEl.innerHTML = DEFAULT_TAPE_ICON;
-        latestTapeThumbEl.classList.remove("is-pop");
-        return;
+    function setOpenTray(trayName) {
+      openTray = trayName === "effects" || trayName === "format" ? trayName : null;
+      if (effectsTrayEl) effectsTrayEl.hidden = openTray !== "effects";
+      if (formatTrayEl) formatTrayEl.hidden = openTray !== "format";
+      if (effectsToggleBtn) {
+        const open = openTray === "effects";
+        effectsToggleBtn.classList.toggle("is-open", open);
+        effectsToggleBtn.setAttribute("aria-expanded", String(open));
       }
+      if (formatToggleBtn) {
+        const open = openTray === "format";
+        formatToggleBtn.classList.toggle("is-open", open);
+        formatToggleBtn.setAttribute("aria-expanded", String(open));
+      }
+    }
 
-      const previewSrc = latest.kind === "photo" ? latest.url : latest.posterUrl;
-      if (previewSrc) {
-        latestTapeThumbEl.innerHTML = `<img src="${previewSrc}" alt="Latest capture preview">`;
-      } else {
-        latestTapeThumbEl.innerHTML = DEFAULT_TAPE_ICON;
-      }
-
-      if (animate) {
-        latestTapeThumbEl.classList.remove("is-pop");
-        void latestTapeThumbEl.offsetWidth;
-        latestTapeThumbEl.classList.add("is-pop");
-      }
+    function updateLatestThumb() {
+      // Tapes tab in bottom nav displays the session count badge directly.
     }
 
     function renderTapesGallery() {
@@ -1437,9 +1457,67 @@
 
     function toggleHud() {
       appState.showHud = !appState.showHud;
+      if (!appState.showHud) setOpenTray(null);
       saveState();
       updatePreferenceControls();
     }
+
+    if (effectsToggleBtn) {
+      effectsToggleBtn.addEventListener("click", () => {
+        setOpenTray(openTray === "effects" ? null : "effects");
+      });
+    }
+
+    if (formatToggleBtn) {
+      formatToggleBtn.addEventListener("click", () => {
+        setOpenTray(openTray === "format" ? null : "format");
+      });
+    }
+
+    // Tap directly on the video canvas to dismiss an open Effects/Format tray
+    canvas.addEventListener("click", () => {
+      if (openTray) setOpenTray(null);
+    });
+
+    function applyAspectRatio(ratioKey, announce = true) {
+      if (!ASPECT_RATIOS[ratioKey]) return;
+      appState.aspectRatio = ratioKey;
+      saveState();
+      updatePreferenceControls();
+      if (announce) notify(`Aspect ratio: ${ASPECT_RATIOS[ratioKey].label}`, "info", 1800);
+    }
+
+    function applyFrameRate(fpsKey, announce = true) {
+      if (!FRAME_RATES[fpsKey]) return;
+      appState.frameRate = fpsKey;
+      fieldPrimed = false;
+      lastFieldTimestamp = 0;
+      saveState();
+      updatePreferenceControls();
+      if (sourceMode === "camera") startCamera();
+      if (announce) notify(`Frame rate: ${FRAME_RATES[fpsKey].label}`, "info", 2000);
+    }
+
+    function applyResolution(resKey, announce = true) {
+      if (!RESOLUTIONS[resKey]) return;
+      appState.resolution = resKey;
+      saveState();
+      updatePreferenceControls();
+      if (sourceMode === "camera") startCamera();
+      if (announce) notify(`Resolution: ${RESOLUTIONS[resKey].label}`, "info", 1800);
+    }
+
+    document.querySelectorAll("[data-quick-ratio]").forEach((btn) => {
+      btn.addEventListener("click", () => applyAspectRatio(btn.getAttribute("data-quick-ratio"), false));
+    });
+
+    document.querySelectorAll("[data-quick-fps]").forEach((btn) => {
+      btn.addEventListener("click", () => applyFrameRate(btn.getAttribute("data-quick-fps"), false));
+    });
+
+    document.querySelectorAll("[data-quick-res]").forEach((btn) => {
+      btn.addEventListener("click", () => applyResolution(btn.getAttribute("data-quick-res"), false));
+    });
 
     function toggleAudio() {
       appState.audioEnabled = !appState.audioEnabled;
@@ -1481,36 +1559,15 @@
     }
 
     if (prefRatioSelect) {
-      prefRatioSelect.addEventListener("change", () => {
-        if (!ASPECT_RATIOS[prefRatioSelect.value]) return;
-        appState.aspectRatio = prefRatioSelect.value;
-        saveState();
-        updatePreferenceControls();
-        notify(`Aspect ratio set to ${ASPECT_RATIOS[appState.aspectRatio].label}.`, "info", 2000);
-      });
+      prefRatioSelect.addEventListener("change", () => applyAspectRatio(prefRatioSelect.value, true));
     }
 
     if (prefFpsSelect) {
-      prefFpsSelect.addEventListener("change", () => {
-        if (!FRAME_RATES[prefFpsSelect.value]) return;
-        appState.frameRate = prefFpsSelect.value;
-        fieldPrimed = false;
-        lastFieldTimestamp = 0;
-        saveState();
-        updatePreferenceControls();
-        if (sourceMode === "camera") startCamera();
-        notify(`Frame rate set to ${FRAME_RATES[appState.frameRate].label}.`, "info", 2200);
-      });
+      prefFpsSelect.addEventListener("change", () => applyFrameRate(prefFpsSelect.value, true));
     }
 
     if (prefResSelect) {
-      prefResSelect.addEventListener("change", () => {
-        if (!RESOLUTIONS[prefResSelect.value]) return;
-        appState.resolution = prefResSelect.value;
-        saveState();
-        if (sourceMode === "camera") startCamera();
-        notify(`Camera resolution set to ${RESOLUTIONS[appState.resolution].label}.`, "info", 2000);
-      });
+      prefResSelect.addEventListener("change", () => applyResolution(prefResSelect.value, true));
     }
 
     if (devSignalBtn) {
