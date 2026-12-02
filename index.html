@@ -24,10 +24,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>LIMINA — Found Footage Camera Studio</title>
 
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=14">
-  <link rel="apple-touch-icon" href="assets/logo.png?v=14">
-  <link rel="manifest" href="manifest.webmanifest?v=14">
-  <link rel="stylesheet" href="css/styles.css?v=14">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=15">
+  <link rel="apple-touch-icon" href="assets/logo.png?v=15">
+  <link rel="manifest" href="manifest.webmanifest?v=15">
+  <link rel="stylesheet" href="css/styles.css?v=15">
 </head>
 <body class="tab-camera">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -514,13 +514,23 @@
             </select>
           </div>
 
-          <div class="dev-toggle-row" style="margin-bottom: 0;">
+          <div class="dev-toggle-row">
             <div class="dev-toggle-row__info">
               <span class="dev-toggle-row__title">Save as Web App</span>
               <span class="dev-toggle-row__desc" id="install-pwa-desc">Add Limina to your home screen for fullscreen shooting</span>
             </div>
             <button type="button" class="btn btn--primary" id="install-pwa-btn" style="min-height: 38px; padding: 0.35rem 0.85rem; font-size: 0.8rem;">
               Install
+            </button>
+          </div>
+
+          <div class="dev-toggle-row" id="pref-update-row" style="margin-bottom: 0;">
+            <div class="dev-toggle-row__info">
+              <span class="dev-toggle-row__title">App Updates</span>
+              <span class="dev-toggle-row__desc" id="pref-update-status">v1.1.0-dev &bull; Up to date</span>
+            </div>
+            <button type="button" class="btn" id="pref-update-btn" style="min-height: 38px; padding: 0.35rem 0.85rem; font-size: 0.8rem;">
+              Check
             </button>
           </div>
         </article>
@@ -627,6 +637,7 @@
                 <button type="button" class="btn btn--success" data-toast-demo="success">Success</button>
                 <button type="button" class="btn" data-toast-demo="warning">Warning</button>
                 <button type="button" class="btn btn--rec" data-toast-demo="danger">REC Alert</button>
+                <button type="button" class="btn" id="dev-sim-update-btn">Sim Update</button>
               </div>
 
               <div class="code-block" style="margin-top: 0.9rem;">
@@ -939,10 +950,13 @@ SOFTWARE.</pre>
         </li>
         <li>
           <a href="#settings" class="bottom-nav__link" data-tab-link="settings">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="3"></circle>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-            </svg>
+            <span class="nav-icon-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+              <span class="nav-update-dot" id="settings-update-dot" hidden aria-label="Update available"></span>
+            </span>
             <span>Settings</span>
           </a>
         </li>
@@ -1085,9 +1099,9 @@ SOFTWARE.</pre>
        ===================================================================== -->
   <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="js/dev-lock.js?v=14" defer></script>
-  <script src="js/filters.js?v=14" defer></script>
-  <script src="js/camera.js?v=14" defer></script>
-  <script src="js/main.js?v=14" defer></script>
+  <script src="js/dev-lock.js?v=15" defer></script>
+  <script src="js/filters.js?v=15" defer></script>
+  <script src="js/camera.js?v=15" defer></script>
+  <script src="js/main.js?v=15" defer></script>
 </body>
 </html>

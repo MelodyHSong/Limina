@@ -1,0 +1,5 @@
+{
+  "version": "1.1.0-dev",
+  "build": "2026-12-01.15",
+  "notes": "Slim bars, iOS top offset, portrait UI lock, zoom slider & auto-update alerts."
+}
