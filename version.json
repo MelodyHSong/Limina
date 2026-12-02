@@ -1,5 +1,5 @@
 {
-  "version": "1.4.0-dev",
-  "build": "2026-12-01.22",
-  "notes": "9 new WebGL shaders (Poolrooms, Frutiger Aero, Jirai-Kei, Monochrome, True Black & White, Black & Custom Color, Cyber Punk, ASCII, Wireframe) with live color pickers."
+  "version": "1.4.0",
+  "build": "2026-12-01.23",
+  "notes": "9 new WebGL shaders (Poolrooms, Frutiger Aero, Jirai-Kei, Monochrome, True Black & White, Black & Custom Color, Cyber Punk, ASCII, Wireframe) with live custom color pickers."
 }
