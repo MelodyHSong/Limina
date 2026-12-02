@@ -1,0 +1,5 @@
+{
+  "version": "1.1.0",
+  "build": "2026-12-01.16",
+  "notes": "Portrait UI orientation lock, slim top/bottom bars, crisp vector topbar mark, iOS status-bar offset & automatic update checker."
+}

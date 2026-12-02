@@ -17,6 +17,8 @@
   // ☆ 1. App Configuration
   // =========================================================================
   const APP_CONFIG = {
+    version: "1.1.0",             // Must match version.json "version"
+    build: "2026-12-01.16",       // Must match version.json "build"
     enforceMobileOnly: true,      // Display warning gate on desktop browsers
     desktopMinWidth: 900,         // Width threshold (px) for desktop screens
     allowDesktopOverride: true,   // Set to false in production to hide preview button
@@ -25,7 +27,9 @@
     devCooldownMs: 15000,         // Cooldown duration (ms) after max attempts
     defaultTheme: "dark",         // "dark" (#121519 Tape Dark) or "light" (#f3efe2 Fluorescent)
     defaultTab: "camera",
+    lockUIOrientationByDefault: true,
     themeStorageKey: "limina-mobile-theme",
+    orientationLockStorageKey: "limina-lock-ui-orientation",
     devSessionStorageKey: "limina-dev-unlocked"
   };
 
@@ -35,6 +39,7 @@
     desktopPreviewActive: false,
     drawerOpen: false,
     theme: APP_CONFIG.defaultTheme,
+    lockUIOrientation: APP_CONFIG.lockUIOrientationByDefault,
     devUnlocked: false,
     devFailedAttempts: 0,
     devLockedUntil: 0,
@@ -185,6 +190,9 @@
     if (devBar) {
       devBar.hidden = !(env.isDesktop && canPreview);
     }
+
+    // Keep portrait UI orientation lock synchronized on resize / rotation
+    applyOrientationLock(env);
 
     // Start the camera only once the mobile shell is actually visible
     if (!shouldBlock && window.LiminaCamera && typeof window.LiminaCamera.ensureStarted === "function") {
@@ -904,9 +912,23 @@
       window.isSecureContext &&
       window.location.protocol !== "file:"
     ) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {
-        // Non-fatal if service worker registration is blocked
-      });
+      navigator.serviceWorker
+        .register("./sw.js")
+        .then((reg) => {
+          swRegistration = reg;
+          reg.addEventListener("updatefound", () => {
+            const installing = reg.installing;
+            if (!installing) return;
+            installing.addEventListener("statechange", () => {
+              if (installing.state === "installed" && navigator.serviceWorker.controller) {
+                flagUpdateAvailable({ version: "new build", build: `sw-${Date.now()}` });
+              }
+            });
+          });
+        })
+        .catch(() => {
+          // Non-fatal if service worker registration is blocked
+        });
     }
 
     window.addEventListener("beforeinstallprompt", (event) => {
@@ -959,6 +981,313 @@
   }
 
   // =========================================================================
+  // ☆ 6.6 App Version & Update Checker (version.json + Service Worker)
+  // =========================================================================
+  let swRegistration = null;
+  let pendingUpdateInfo = null;
+  let lastNotifiedBuild = null;
+  let lastUpdateCheckAt = 0;
+
+  function renderUpdateUI(checking = false) {
+    const statusEl = document.getElementById("pref-update-status");
+    const btnEl = document.getElementById("pref-update-btn");
+    const dotEl = document.getElementById("settings-update-dot");
+
+    if (dotEl) {
+      dotEl.hidden = !pendingUpdateInfo;
+    }
+
+    if (checking) {
+      if (statusEl) statusEl.textContent = "Checking for updates...";
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = "Checking";
+      }
+      return;
+    }
+
+    if (pendingUpdateInfo) {
+      const nextLabel = pendingUpdateInfo.version
+        ? pendingUpdateInfo.version.startsWith("v")
+          ? pendingUpdateInfo.version
+          : `v${pendingUpdateInfo.version}`
+        : "New version";
+      if (statusEl) {
+        statusEl.textContent = `Update ready (${nextLabel}) • Tap to reload`;
+      }
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.textContent = "Update";
+        btnEl.classList.add("btn--primary");
+      }
+    } else {
+      if (statusEl) {
+        statusEl.textContent = `v${APP_CONFIG.version} • Up to date`;
+      }
+      if (btnEl) {
+        btnEl.disabled = false;
+        btnEl.textContent = "Check";
+        btnEl.classList.remove("btn--primary");
+      }
+    }
+  }
+
+  function flagUpdateAvailable(remoteInfo, forceToast = false) {
+    pendingUpdateInfo = remoteInfo || { version: "new", build: String(Date.now()) };
+    renderUpdateUI(false);
+
+    const buildKey = pendingUpdateInfo.build || pendingUpdateInfo.version;
+    if (forceToast || buildKey !== lastNotifiedBuild) {
+      lastNotifiedBuild = buildKey;
+      const verTag =
+        pendingUpdateInfo.version && pendingUpdateInfo.version !== "new build"
+          ? ` (${pendingUpdateInfo.version.startsWith("v") ? pendingUpdateInfo.version : `v${pendingUpdateInfo.version}`})`
+          : "";
+      toast(`Update available${verTag} — Settings › Update`, {
+        type: "warning",
+        duration: 6000,
+        action: {
+          label: "Settings",
+          onClick: () => {
+            setActiveTab("settings");
+            window.setTimeout(() => {
+              const row = document.getElementById("pref-update-row");
+              if (row) row.scrollIntoView({ behavior: "smooth", block: "center" });
+            }, 60);
+          }
+        }
+      });
+    }
+  }
+
+  async function checkForAppUpdate(options = {}) {
+    const { manual = false } = options;
+    if (window.location.protocol === "file:") {
+      if (manual) toast("Update checks require HTTP/HTTPS hosting.", { type: "info" });
+      return false;
+    }
+
+    const now = Date.now();
+    if (!manual && now - lastUpdateCheckAt < 60000) return Boolean(pendingUpdateInfo);
+    lastUpdateCheckAt = now;
+
+    if (manual) renderUpdateUI(true);
+
+    try {
+      if (swRegistration && typeof swRegistration.update === "function") {
+        swRegistration.update().catch(() => {});
+      }
+
+      const resp = await fetch(`./version.json?t=${now}`, { cache: "no-store" });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const remote = await resp.json();
+
+      const hasNewVersion =
+        (remote.version && remote.version !== APP_CONFIG.version) ||
+        (remote.build && remote.build !== APP_CONFIG.build);
+
+      if (hasNewVersion) {
+        flagUpdateAvailable(remote, manual);
+        return true;
+      }
+
+      pendingUpdateInfo = null;
+      renderUpdateUI(false);
+      if (manual) {
+        toast(`Limina v${APP_CONFIG.version} is up to date.`, { type: "success", duration: 2400 });
+      }
+      return false;
+    } catch {
+      renderUpdateUI(false);
+      if (manual) {
+        toast("Couldn't reach update server right now.", { type: "warning", duration: 2600 });
+      }
+      return false;
+    }
+  }
+
+  async function applyAppUpdate() {
+    const btnEl = document.getElementById("pref-update-btn");
+    const statusEl = document.getElementById("pref-update-status");
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.textContent = "Updating...";
+    }
+    if (statusEl) statusEl.textContent = "Refreshing latest build...";
+
+    try {
+      if ("caches" in window) {
+        const keys = await window.caches.keys();
+        await Promise.all(keys.map((k) => window.caches.delete(k)));
+      }
+      if (swRegistration && typeof swRegistration.update === "function") {
+        await swRegistration.update();
+      }
+    } catch {
+      // Proceed to reload even if cache clearing is unavailable
+    }
+
+    const nextUrl = new URL(window.location.href);
+    nextUrl.searchParams.set("_u", String(Date.now()));
+    window.location.replace(nextUrl.toString());
+  }
+
+  function initUpdateChecker() {
+    // Strip transient ?_u cache-buster query param after an update reload
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("_u")) {
+        url.searchParams.delete("_u");
+        window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+      }
+    } catch {
+      // Ignore URL errors
+    }
+
+    const updateBtn = document.getElementById("pref-update-btn");
+    if (updateBtn) {
+      updateBtn.addEventListener("click", () => {
+        if (pendingUpdateInfo) {
+          applyAppUpdate();
+        } else {
+          checkForAppUpdate({ manual: true });
+        }
+      });
+    }
+
+    const simUpdateBtn = document.getElementById("dev-sim-update-btn");
+    if (simUpdateBtn) {
+      simUpdateBtn.addEventListener("click", () => {
+        if (!isDevUnlocked()) {
+          requestDevAccess("panel");
+          return;
+        }
+        flagUpdateAvailable({ version: "1.2.0-preview", build: `sim-${Date.now()}` }, true);
+      });
+    }
+
+    renderUpdateUI(false);
+
+    // Check shortly after startup (keeps initial camera boot snappy)
+    window.setTimeout(() => checkForAppUpdate({ manual: false }), 1500);
+
+    // Re-check when returning to the PWA from background (essential for iOS)
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        checkForAppUpdate({ manual: false });
+      }
+    });
+  }
+
+  // =========================================================================
+  // ☆ 6.75 Portrait UI Orientation Lock (Native Lock + Counter-Rotation)
+  // Prevents the mobile UI from rotating when the user tilts their phone
+  // sideways, while keeping the live WebGL camera upright & recording in
+  // true widescreen landscape.
+  // =========================================================================
+  function getScreenOrientationAngle() {
+    if (
+      window.screen &&
+      window.screen.orientation &&
+      typeof window.screen.orientation.angle === "number"
+    ) {
+      return window.screen.orientation.angle;
+    }
+    if (typeof window.orientation === "number") {
+      return window.orientation;
+    }
+    return window.innerWidth > window.innerHeight ? 90 : 0;
+  }
+
+  function tryNativeOrientationLock() {
+    if (!window.screen || !window.screen.orientation) return;
+    try {
+      if (state.lockUIOrientation && typeof window.screen.orientation.lock === "function") {
+        const res = window.screen.orientation.lock("portrait-primary");
+        if (res && typeof res.catch === "function") res.catch(() => {});
+      } else if (!state.lockUIOrientation && typeof window.screen.orientation.unlock === "function") {
+        window.screen.orientation.unlock();
+      }
+    } catch {
+      // iOS Safari and non-fullscreen browser tabs ignore native lock;
+      // counter-rotation fallback handles those automatically.
+    }
+  }
+
+  function applyOrientationLock(envOverride) {
+    const env = envOverride || detectDeviceEnvironment();
+    const isLandscapeViewport = window.innerWidth > window.innerHeight;
+    const shouldCounterRotate =
+      state.lockUIOrientation &&
+      env.isMobile &&
+      !state.desktopPreviewActive &&
+      isLandscapeViewport;
+
+    document.body.classList.remove("ui-lock-active", "ui-lock-ccw", "ui-lock-cw");
+
+    if (shouldCounterRotate) {
+      // Snap rotated shell dimensions to even integers to avoid subpixel blur on iOS WebKit
+      const evenH = Math.floor(window.innerWidth / 2) * 2;
+      const evenW = Math.floor(window.innerHeight / 2) * 2;
+      document.documentElement.style.setProperty("--ui-lock-w", `${evenW}px`);
+      document.documentElement.style.setProperty("--ui-lock-h", `${evenH}px`);
+
+      const angle = getScreenOrientationAngle();
+      // angle === 90: tilted counterclockwise (top/notch on left) -> rotate UI -90deg
+      // angle === 270 / -90: tilted clockwise (top/notch on right) -> rotate UI +90deg
+      const isClockwise = angle === 270 || angle === -90;
+      document.body.classList.add("ui-lock-active", isClockwise ? "ui-lock-cw" : "ui-lock-ccw");
+    } else {
+      document.documentElement.style.removeProperty("--ui-lock-w");
+      document.documentElement.style.removeProperty("--ui-lock-h");
+    }
+
+    const lockBtn = document.getElementById("pref-orientation-lock-btn");
+    if (lockBtn) {
+      lockBtn.textContent = state.lockUIOrientation ? "Locked" : "Free";
+      lockBtn.setAttribute("aria-pressed", String(state.lockUIOrientation));
+    }
+  }
+
+  function setOrientationLock(enabled, announce = false) {
+    state.lockUIOrientation = Boolean(enabled);
+    safeSetStorage(APP_CONFIG.orientationLockStorageKey, state.lockUIOrientation ? "1" : "0");
+    tryNativeOrientationLock();
+    applyOrientationLock();
+    if (announce) {
+      toast(
+        state.lockUIOrientation
+          ? "UI orientation locked — controls stay fixed when tilted."
+          : "UI orientation unlocked — adaptive landscape layout active.",
+        { type: "info", duration: 2400 }
+      );
+    }
+  }
+
+  function initOrientationLock() {
+    const saved = safeGetStorage(APP_CONFIG.orientationLockStorageKey);
+    if (saved === "0") {
+      state.lockUIOrientation = false;
+    } else if (saved === "1") {
+      state.lockUIOrientation = true;
+    } else {
+      state.lockUIOrientation = APP_CONFIG.lockUIOrientationByDefault;
+    }
+
+    const lockBtn = document.getElementById("pref-orientation-lock-btn");
+    if (lockBtn) {
+      lockBtn.addEventListener("click", () => {
+        setOrientationLock(!state.lockUIOrientation, true);
+      });
+    }
+
+    tryNativeOrientationLock();
+    // Retry native lock once on first touch for browsers requiring user activation
+    document.addEventListener("pointerdown", tryNativeOrientationLock, { once: true, passive: true });
+    applyOrientationLock();
+  }
+
+  // =========================================================================
   // ☆ 7. Public Helper Namespace & Bootstrap
   // =========================================================================
   const api = {
@@ -969,7 +1298,13 @@
     setTheme,
     toggleTheme,
     setTab: setActiveTab,
+    setOrientationLock,
     checkDevice: evaluateDesktopGate,
+    updates: {
+      check: () => checkForAppUpdate({ manual: true }),
+      apply: applyAppUpdate,
+      getAvailable: () => pendingUpdateInfo
+    },
     dev: {
       isUnlocked: isDevUnlocked,
       promptUnlock: requestDevAccess,
@@ -985,6 +1320,8 @@
     initNavigation();
     initUIHelpers();
     initPwaInstall();
+    initUpdateChecker();
+    initOrientationLock();
     initDevLock();
     initDesktopGateControls();
   });

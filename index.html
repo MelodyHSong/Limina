@@ -24,10 +24,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>LIMINA — Found Footage Camera Studio</title>
 
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=6">
-  <link rel="apple-touch-icon" href="assets/logo.png?v=6">
-  <link rel="manifest" href="manifest.webmanifest?v=6">
-  <link rel="stylesheet" href="css/styles.css?v=6">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=16">
+  <link rel="apple-touch-icon" href="assets/logo.png?v=16">
+  <link rel="manifest" href="manifest.webmanifest?v=16">
+  <link rel="stylesheet" href="css/styles.css?v=16">
 </head>
 <body class="tab-camera">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -98,104 +98,102 @@
   </div>
 
   <!-- =====================================================================
-       ☆ 2. Slide-Over Mobile Navigation Drawer
-       ===================================================================== -->
-  <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
-
-  <aside id="nav-drawer" class="nav-drawer" aria-label="Slide-out Navigation" aria-hidden="true">
-    <div class="nav-drawer__header">
-      <div class="nav-drawer__brand">
-        <img src="assets/logo.png" alt="" width="30" height="30" class="app-topbar__logo">
-        <div>
-          <span class="nav-drawer__title">LIMINA</span>
-          <span class="nav-drawer__sub">Camera Studio</span>
-        </div>
-      </div>
-      <button type="button" class="icon-btn" id="drawer-close-btn" aria-label="Close navigation menu">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <line x1="18" y1="6" x2="6" y2="18"></line>
-          <line x1="6" y1="6" x2="18" y2="18"></line>
-        </svg>
-      </button>
-    </div>
-
-    <ul class="nav-drawer__links">
-      <li>
-        <a href="#camera" data-tab-link="camera" class="is-active">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-            <circle cx="12" cy="13" r="4"></circle>
-          </svg>
-          <span>Live Camera</span>
-        </a>
-      </li>
-      <li>
-        <a href="#fx" data-tab-link="fx">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="4" y1="21" x2="4" y2="14"></line>
-            <line x1="4" y1="10" x2="4" y2="3"></line>
-            <line x1="12" y1="21" x2="12" y2="12"></line>
-            <line x1="12" y1="8" x2="12" y2="3"></line>
-            <line x1="20" y1="21" x2="20" y2="16"></line>
-            <line x1="20" y1="12" x2="20" y2="3"></line>
-            <line x1="1" y1="14" x2="7" y2="14"></line>
-            <line x1="9" y1="8" x2="15" y2="8"></line>
-            <line x1="17" y1="16" x2="23" y2="16"></line>
-          </svg>
-          <span>FX &amp; Shader Lab</span>
-        </a>
-      </li>
-      <li>
-        <a href="#tapes" data-tab-link="tapes">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="2" y="4" width="20" height="16" rx="2"></rect>
-            <circle cx="8" cy="12" r="2.2"></circle>
-            <circle cx="16" cy="12" r="2.2"></circle>
-            <line x1="8" y1="14.2" x2="16" y2="14.2"></line>
-          </svg>
-          <span>Session Tapes</span>
-        </a>
-      </li>
-      <li>
-        <a href="#settings" data-tab-link="settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
-          <span>Settings</span>
-        </a>
-      </li>
-      <li>
-        <a href="#about" data-tab-link="about">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="12" y1="16" x2="12" y2="12"></line>
-            <line x1="12" y1="8" x2="12.01" y2="8"></line>
-          </svg>
-          <span>About &amp; Guide</span>
-        </a>
-      </li>
-    </ul>
-
-    <div class="nav-drawer__footer">
-      <button type="button" class="btn dev-drawer-btn" id="drawer-dev-btn" data-dev-unlock="panel">
-        <span class="dev-drawer-btn__left">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="11" width="18" height="11" rx="2"></rect>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
-          <span>Developer Options</span>
-        </span>
-        <span class="dev-state-chip" id="drawer-dev-chip">Locked</span>
-      </button>
-      <p>&copy; 2026 Paper Saucer Softworks<br><small>A division of Cassiopeia Studios</small></p>
-    </div>
-  </aside>
-
-  <!-- =====================================================================
-       ☆ 3. Mobile App Shell
+       ☆ 2. Mobile App Shell (includes Slide-Over Drawer so orientation lock
+          keeps the entire UI physically pinned together)
        ===================================================================== -->
   <div id="app-shell" class="app-shell">
+    <div id="drawer-backdrop" class="drawer-backdrop" aria-hidden="true"></div>
+
+    <aside id="nav-drawer" class="nav-drawer" aria-label="Slide-out Navigation" aria-hidden="true">
+      <div class="nav-drawer__header">
+        <div class="nav-drawer__brand">
+          <img src="assets/mark.svg" alt="" width="26" height="26" class="app-topbar__logo">
+          <div>
+            <span class="nav-drawer__title">LIMINA</span>
+            <span class="nav-drawer__sub">Camera Studio</span>
+          </div>
+        </div>
+        <button type="button" class="icon-btn" id="drawer-close-btn" aria-label="Close navigation menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <ul class="nav-drawer__links">
+        <li>
+          <a href="#camera" data-tab-link="camera" class="is-active">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+            <span>Live Camera</span>
+          </a>
+        </li>
+        <li>
+          <a href="#fx" data-tab-link="fx">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="21" x2="4" y2="14"></line>
+              <line x1="4" y1="10" x2="4" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12" y2="3"></line>
+              <line x1="20" y1="21" x2="20" y2="16"></line>
+              <line x1="20" y1="12" x2="20" y2="3"></line>
+              <line x1="1" y1="14" x2="7" y2="14"></line>
+              <line x1="9" y1="8" x2="15" y2="8"></line>
+              <line x1="17" y1="16" x2="23" y2="16"></line>
+            </svg>
+            <span>FX &amp; Shader Lab</span>
+          </a>
+        </li>
+        <li>
+          <a href="#tapes" data-tab-link="tapes">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+              <circle cx="8" cy="12" r="2.2"></circle>
+              <circle cx="16" cy="12" r="2.2"></circle>
+              <line x1="8" y1="14.2" x2="16" y2="14.2"></line>
+            </svg>
+            <span>Session Tapes</span>
+          </a>
+        </li>
+        <li>
+          <a href="#settings" data-tab-link="settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span>Settings</span>
+          </a>
+        </li>
+        <li>
+          <a href="#about" data-tab-link="about">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <span>About &amp; Guide</span>
+          </a>
+        </li>
+      </ul>
+
+      <div class="nav-drawer__footer">
+        <button type="button" class="btn dev-drawer-btn" id="drawer-dev-btn" data-dev-unlock="panel">
+          <span class="dev-drawer-btn__left">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+            <span>Developer Options</span>
+          </span>
+          <span class="dev-state-chip" id="drawer-dev-chip">Locked</span>
+        </button>
+        <p>&copy; 2026 Paper Saucer Softworks<br><small>A division of Cassiopeia Studios</small></p>
+      </div>
+    </aside>
+
     <!-- Top App Bar -->
     <header class="app-topbar">
       <button
@@ -214,7 +212,7 @@
       </button>
 
       <a href="#camera" class="app-topbar__brand" data-tab-link="camera">
-        <img src="assets/logo.png" alt="" class="app-topbar__logo" width="28" height="28">
+        <img src="assets/mark.svg" alt="" class="app-topbar__logo" width="24" height="24">
         <span class="app-topbar__title">LIMINA</span>
       </a>
 
@@ -497,6 +495,16 @@
             </button>
           </div>
 
+          <div class="dev-toggle-row">
+            <div class="dev-toggle-row__info">
+              <span class="dev-toggle-row__title">Lock UI Orientation</span>
+              <span class="dev-toggle-row__desc">Keep camera controls stationary when phone tilts sideways</span>
+            </div>
+            <button type="button" class="btn" id="pref-orientation-lock-btn" aria-pressed="true" style="min-height: 38px; padding: 0.35rem 0.8rem; font-size: 0.8rem;">
+              Locked
+            </button>
+          </div>
+
           <div class="form-group" style="margin-top: 0.25rem; margin-bottom: 0.9rem;">
             <label for="pref-resolution-select">Target Camera Resolution</label>
             <select id="pref-resolution-select" class="form-control">
@@ -506,13 +514,23 @@
             </select>
           </div>
 
-          <div class="dev-toggle-row" style="margin-bottom: 0;">
+          <div class="dev-toggle-row">
             <div class="dev-toggle-row__info">
               <span class="dev-toggle-row__title">Save as Web App</span>
               <span class="dev-toggle-row__desc" id="install-pwa-desc">Add Limina to your home screen for fullscreen shooting</span>
             </div>
             <button type="button" class="btn btn--primary" id="install-pwa-btn" style="min-height: 38px; padding: 0.35rem 0.85rem; font-size: 0.8rem;">
               Install
+            </button>
+          </div>
+
+          <div class="dev-toggle-row" id="pref-update-row" style="margin-bottom: 0;">
+            <div class="dev-toggle-row__info">
+              <span class="dev-toggle-row__title">App Updates</span>
+              <span class="dev-toggle-row__desc" id="pref-update-status">v1.1.0 &bull; Up to date</span>
+            </div>
+            <button type="button" class="btn" id="pref-update-btn" style="min-height: 38px; padding: 0.35rem 0.85rem; font-size: 0.8rem;">
+              Check
             </button>
           </div>
         </article>
@@ -619,6 +637,7 @@
                 <button type="button" class="btn btn--success" data-toast-demo="success">Success</button>
                 <button type="button" class="btn" data-toast-demo="warning">Warning</button>
                 <button type="button" class="btn btn--rec" data-toast-demo="danger">REC Alert</button>
+                <button type="button" class="btn" id="dev-sim-update-btn">Sim Update</button>
               </div>
 
               <div class="code-block" style="margin-top: 0.9rem;">
@@ -693,7 +712,7 @@ node scripts/sync-passcode.mjs</code></pre>
         <article class="card card--hero viewfinder-frame about-hero">
           <div class="hero-hud">
             <span class="tag-badge">LIMINA // DOCS</span>
-            <span class="rec-pill" aria-hidden="true"><span class="rec-dot"></span>v1.0.0</span>
+            <span class="rec-pill" aria-hidden="true"><span class="rec-dot"></span>v1.1.0</span>
           </div>
 
           <div class="about-hero__brand">
@@ -709,8 +728,7 @@ node scripts/sync-passcode.mjs</code></pre>
           </p>
 
           <div class="about-studio-pill">
-            <span>Paper Saucer Softworks</span>
-            <span aria-hidden="true">&bull;</span>
+            <strong>Paper Saucer Softworks</strong>
             <span>A division of Cassiopeia Studios</span>
           </div>
         </article>
@@ -932,10 +950,13 @@ SOFTWARE.</pre>
         </li>
         <li>
           <a href="#settings" class="bottom-nav__link" data-tab-link="settings">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="3"></circle>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-            </svg>
+            <span class="nav-icon-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+              </svg>
+              <span class="nav-update-dot" id="settings-update-dot" hidden aria-label="Update available"></span>
+            </span>
             <span>Settings</span>
           </a>
         </li>
@@ -1078,9 +1099,9 @@ SOFTWARE.</pre>
        ===================================================================== -->
   <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="js/dev-lock.js?v=6" defer></script>
-  <script src="js/filters.js?v=6" defer></script>
-  <script src="js/camera.js?v=6" defer></script>
-  <script src="js/main.js?v=6" defer></script>
+  <script src="js/dev-lock.js?v=16" defer></script>
+  <script src="js/filters.js?v=16" defer></script>
+  <script src="js/camera.js?v=16" defer></script>
+  <script src="js/main.js?v=16" defer></script>
 </body>
 </html>

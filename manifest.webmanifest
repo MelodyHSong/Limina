@@ -4,7 +4,7 @@
   "description": "Limina — Mobile-first real-time WebGL Found Footage Camera Studio by Paper Saucer Softworks, a division of Cassiopeia Studios.",
   "start_url": "./index.html",
   "display": "standalone",
-  "orientation": "any",
+  "orientation": "portrait-primary",
   "background_color": "#121519",
   "theme_color": "#121519",
   "icons": [
