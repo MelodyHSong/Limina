@@ -1,5 +1,5 @@
 {
-  "version": "1.3.0",
-  "build": "2026-12-01.21",
-  "notes": "Authentic 4:3 (1.33:1) aspect ratio & 29.97fps / 59.94i NTSC interlaced scan defaults, collapsible Effects & Format trays, thin left vertical zoom bar, and minimalist HUD-hide mode."
+  "version": "1.4.0-dev",
+  "build": "2026-12-01.22",
+  "notes": "9 new WebGL shaders (Poolrooms, Frutiger Aero, Jirai-Kei, Monochrome, True Black & White, Black & Custom Color, Cyber Punk, ASCII, Wireframe) with live color pickers."
 }
