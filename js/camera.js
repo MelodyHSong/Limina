@@ -343,7 +343,7 @@
     const effectsTrayEl = document.getElementById("effects-tray");
     const formatTrayEl = document.getElementById("format-tray");
     const zoomPillEl = document.getElementById("zoom-pill");
-    const zoomSliderEl = document.getElementById("zoom-slider");
+    const zoomBarFillEl = document.getElementById("zoom-bar-fill");
     const zoomResetBtn = document.getElementById("zoom-reset-btn");
 
     // Settings preferences
@@ -1359,7 +1359,7 @@
     }
 
     // -----------------------------------------------------------------------
-    // Translucent Camera Zoom Control (Hardware + Smooth WebGL uZoom)
+    // Thin Interactive Vertical Zoom Bar (Direct Drag + Hardware/WebGL uZoom)
     // -----------------------------------------------------------------------
     function wakeZoomPill(autoFade = true) {
       if (!zoomPillEl) return;
@@ -1368,18 +1368,26 @@
       if (autoFade) {
         zoomFadeTimer = window.setTimeout(() => {
           zoomPillEl.classList.remove("is-active");
-        }, 1800);
+        }, 1600);
       }
     }
 
     function applyZoomLevel(nextZoom, keepAwake = true) {
       const clamped = Math.min(4.0, Math.max(1.0, Number(nextZoom) || 1.0));
       zoomLevel = clamped;
+      const pct = ((clamped - 1.0) / 3.0) * 100;
+      const isZoomed = clamped > 1.02;
 
-      if (zoomSliderEl) zoomSliderEl.value = clamped.toFixed(2);
+      if (zoomPillEl) {
+        zoomPillEl.classList.toggle("is-zoomed", isZoomed);
+        zoomPillEl.setAttribute("aria-valuenow", clamped.toFixed(2));
+        zoomPillEl.setAttribute("aria-valuetext", `${clamped.toFixed(1)}x`);
+      }
+      if (zoomBarFillEl) {
+        zoomBarFillEl.style.height = `${pct.toFixed(1)}%`;
+      }
       if (zoomResetBtn) {
         zoomResetBtn.textContent = `${clamped.toFixed(1)}×`;
-        zoomResetBtn.classList.toggle("is-zoomed", clamped > 1.02);
       }
 
       // Use native optical/sensor zoom when supported; WebGL uZoom smoothly covers the remainder
@@ -1405,21 +1413,83 @@
       if (keepAwake) wakeZoomPill(true);
     }
 
-    if (zoomSliderEl) {
-      zoomSliderEl.addEventListener("pointerdown", () => wakeZoomPill(false));
-      zoomSliderEl.addEventListener("focus", () => wakeZoomPill(false));
-      zoomSliderEl.addEventListener("input", () => {
-        applyZoomLevel(parseFloat(zoomSliderEl.value), false);
-      });
-      zoomSliderEl.addEventListener("pointerup", () => wakeZoomPill(true));
-      zoomSliderEl.addEventListener("pointercancel", () => wakeZoomPill(true));
-      zoomSliderEl.addEventListener("change", () => wakeZoomPill(true));
-      zoomSliderEl.addEventListener("blur", () => wakeZoomPill(true));
-    }
+    if (zoomPillEl) {
+      let zoomPointerId = null;
+      let startX = 0;
+      let startY = 0;
+      let movedDuringDrag = false;
 
-    if (zoomResetBtn) {
-      zoomResetBtn.addEventListener("click", () => {
-        applyZoomLevel(1.0, true);
+      function zoomFromPointerEvent(event) {
+        const rect = zoomPillEl.getBoundingClientRect();
+        let frac = 0;
+        if (document.body.classList.contains("ui-lock-ccw")) {
+          // Rotated -90deg: bar top is physical left, bar bottom is physical right
+          frac = (rect.right - event.clientX) / Math.max(rect.width, 1);
+        } else if (document.body.classList.contains("ui-lock-cw")) {
+          // Rotated +90deg: bar top is physical right, bar bottom is physical left
+          frac = (event.clientX - rect.left) / Math.max(rect.width, 1);
+        } else {
+          // Normal vertical bar: bottom = 1.0x, top = 4.0x
+          frac = (rect.bottom - event.clientY) / Math.max(rect.height, 1);
+        }
+        const clampedFrac = Math.min(1, Math.max(0, frac));
+        return 1.0 + clampedFrac * 3.0;
+      }
+
+      zoomPillEl.addEventListener("pointerdown", (event) => {
+        if (event.button !== undefined && event.button !== 0) return;
+        event.preventDefault();
+        zoomPointerId = event.pointerId;
+        startX = event.clientX;
+        startY = event.clientY;
+        movedDuringDrag = false;
+        try {
+          zoomPillEl.setPointerCapture(event.pointerId);
+        } catch {
+          // Ignore if unsupported
+        }
+        wakeZoomPill(false);
+        applyZoomLevel(zoomFromPointerEvent(event), false);
+      });
+
+      zoomPillEl.addEventListener("pointermove", (event) => {
+        if (zoomPointerId === null || event.pointerId !== zoomPointerId) return;
+        if (Math.hypot(event.clientX - startX, event.clientY - startY) > 6) {
+          movedDuringDrag = true;
+        }
+        applyZoomLevel(zoomFromPointerEvent(event), false);
+      });
+
+      function endZoomDrag(event) {
+        if (zoomPointerId === null || (event && event.pointerId !== zoomPointerId)) return;
+        zoomPointerId = null;
+        try {
+          zoomPillEl.releasePointerCapture(event.pointerId);
+        } catch {
+          // Ignore
+        }
+        wakeZoomPill(true);
+      }
+
+      zoomPillEl.addEventListener("pointerup", endZoomDrag);
+      zoomPillEl.addEventListener("pointercancel", endZoomDrag);
+
+      // Double-tap resets zoom cleanly back to 1.0x
+      zoomPillEl.addEventListener("dblclick", () => {
+        if (!movedDuringDrag) applyZoomLevel(1.0, true);
+      });
+
+      zoomPillEl.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowUp" || event.key === "ArrowRight") {
+          event.preventDefault();
+          applyZoomLevel(zoomLevel + 0.2, true);
+        } else if (event.key === "ArrowDown" || event.key === "ArrowLeft") {
+          event.preventDefault();
+          applyZoomLevel(zoomLevel - 0.2, true);
+        } else if (event.key === "Home" || event.key === "Escape") {
+          event.preventDefault();
+          applyZoomLevel(1.0, true);
+        }
       });
     }
 

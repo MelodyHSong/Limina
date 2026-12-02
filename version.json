@@ -1,5 +1,5 @@
 {
   "version": "1.2.0-dev",
-  "build": "2026-12-01.18",
-  "notes": "Vertical left zoom rail, collapsible Effects & Format (Ratio/FPS/Res) trays, and minimalist HUD-hide mode."
+  "build": "2026-12-01.19",
+  "notes": "Thin direct-drag vertical zoom bar (stays visible when HUD is hidden), collapsible Effects & Format trays."
 }
