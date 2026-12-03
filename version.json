@@ -1,5 +1,5 @@
 {
   "version": "1.6.0-dev",
-  "build": "2026-12-02.29",
+  "build": "2026-12-02.30",
   "notes": "True offline-first PWA: precaches the entire local app shell so Limina launches & shoots in Airplane Mode with zero network errors, and stays on your installed version until you tap Update."
 }

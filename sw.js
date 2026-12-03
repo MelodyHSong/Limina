@@ -1,37 +1,49 @@
 // Offline-first, cache-first PWA Service Worker for Limina.
 // Precaches the entire local app shell so Limina boots & shoots 100% locally
 // (including in Airplane Mode / zero-signal locations) without network errors.
-// New builds install quietly in the background and wait until the user taps
-// Update in Settings — never hijacking an active camera session.
-const CACHE_NAME = "limina-shell-2026-12-02.29";
+// Strips Cloudflare Pages' /index.html -> / redirect flag so iOS Safari never
+// throws "Response served by service worker has redirections".
+const CACHE_NAME = "limina-shell-2026-12-02.30";
 
 const PRECACHE_URLS = [
   "./",
-  "./index.html",
   "./manifest.webmanifest",
-  "./manifest.webmanifest?v=29",
-  "./css/styles.css?v=29",
-  "./js/dev-lock.js?v=29",
-  "./js/filters.js?v=29",
-  "./js/camera.js?v=29",
-  "./js/main.js?v=29",
+  "./manifest.webmanifest?v=30",
+  "./css/styles.css?v=30",
+  "./js/dev-lock.js?v=30",
+  "./js/filters.js?v=30",
+  "./js/camera.js?v=30",
+  "./js/main.js?v=30",
   "./assets/favicon.svg",
-  "./assets/favicon.svg?v=29",
+  "./assets/favicon.svg?v=30",
   "./assets/logo.png",
-  "./assets/logo.png?v=29",
+  "./assets/logo.png?v=30",
   "./assets/mark.svg"
 ];
+
+// iOS Safari rejects any navigation Response whose `.redirected` flag is true.
+// Rebuilding the Response with its body + headers produces a clean non-redirected Response.
+async function toCleanResponse(resp) {
+  if (!resp || !resp.redirected) return resp;
+  const body = await resp.arrayBuffer();
+  const headers = new Headers(resp.headers);
+  return new Response(body, {
+    status: resp.status,
+    statusText: resp.statusText,
+    headers
+  });
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
-      // Fetch fresh copies from network so the new cache never copies stale HTTP cache entries
       await Promise.all(
         PRECACHE_URLS.map(async (url) => {
           try {
             const resp = await fetch(new Request(url, { cache: "reload" }));
             if (resp && resp.ok) {
-              await cache.put(url, resp);
+              const clean = await toCleanResponse(resp);
+              await cache.put(url, clean);
             }
           } catch {
             // Skip individual non-critical precache misses so install remains resilient
@@ -71,23 +83,22 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // App navigation: serve cached index.html immediately so Airplane Mode & offline launch always work
+  // App navigation: serve clean non-redirected cached "./" immediately for Airplane Mode & offline launch
   if (event.request.mode === "navigate") {
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE_NAME);
-        const cached =
-          (await cache.match("./index.html")) ||
-          (await cache.match("./")) ||
-          (await caches.match("./index.html"));
-        if (cached) return cached;
+        const cached = (await cache.match("./")) || (await caches.match("./"));
+        if (cached) return toCleanResponse(cached);
 
         try {
           const networkResp = await fetch(event.request);
           if (networkResp && networkResp.ok) {
-            cache.put("./index.html", networkResp.clone()).catch(() => {});
+            const clean = await toCleanResponse(networkResp);
+            cache.put("./", clean.clone()).catch(() => {});
+            return clean;
           }
-          return networkResp;
+          return toCleanResponse(networkResp);
         } catch {
           return new Response(
             "<!doctype html><meta charset='utf-8'><title>Limina Offline</title><body style='background:#121519;color:#f5f2dc;font-family:sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;padding:2rem;text-align:center'><div><h1>Limina</h1><p>Open once while online to finish saving offline files.</p></div></body>",
@@ -99,7 +110,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Same-origin static assets: cache-first with safe offline fallback (never rejects respondWith)
+  // Same-origin static assets: cache-first with clean non-redirected responses & safe offline fallback
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
@@ -107,12 +118,14 @@ self.addEventListener("fetch", (event) => {
         (await cache.match(event.request)) ||
         (await cache.match(event.request, { ignoreSearch: true })) ||
         (await caches.match(event.request, { ignoreSearch: true }));
-      if (cached) return cached;
+      if (cached) return toCleanResponse(cached);
 
       try {
         const networkResp = await fetch(event.request);
         if (networkResp && networkResp.ok && networkResp.type === "basic") {
-          cache.put(event.request, networkResp.clone()).catch(() => {});
+          const clean = await toCleanResponse(networkResp);
+          cache.put(event.request, clean.clone()).catch(() => {});
+          return clean;
         }
         return networkResp;
       } catch {
