@@ -3,21 +3,21 @@
 // (including in Airplane Mode / zero-signal locations) without network errors.
 // Strips Cloudflare Pages' /index.html -> / redirect flag so iOS Safari never
 // throws "Response served by service worker has redirections".
-const CACHE_NAME = "limina-shell-2026-12-02.30";
+const CACHE_NAME = "limina-shell-2026-12-02.31";
 
 const PRECACHE_URLS = [
   "./",
   "./manifest.webmanifest",
-  "./manifest.webmanifest?v=30",
-  "./css/styles.css?v=30",
-  "./js/dev-lock.js?v=30",
-  "./js/filters.js?v=30",
-  "./js/camera.js?v=30",
-  "./js/main.js?v=30",
+  "./manifest.webmanifest?v=31",
+  "./css/styles.css?v=31",
+  "./js/dev-lock.js?v=31",
+  "./js/filters.js?v=31",
+  "./js/camera.js?v=31",
+  "./js/main.js?v=31",
   "./assets/favicon.svg",
-  "./assets/favicon.svg?v=30",
+  "./assets/favicon.svg?v=31",
   "./assets/logo.png",
-  "./assets/logo.png?v=30",
+  "./assets/logo.png?v=31",
   "./assets/mark.svg"
 ];
 

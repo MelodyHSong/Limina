@@ -18,7 +18,7 @@
   // =========================================================================
   const APP_CONFIG = {
     version: "1.6.0-dev",         // Must match version.json "version"
-    build: "2026-12-02.30",       // Must match version.json "build"
+    build: "2026-12-02.31",       // Must match version.json "build"
     enforceMobileOnly: true,      // Display warning gate on desktop browsers
     desktopMinWidth: 900,         // Width threshold (px) for desktop screens
     allowDesktopOverride: true,   // Set to false in production to hide preview button
@@ -1409,6 +1409,27 @@
   window.MHS = api;
   window.Limina = api;
 
+  function initViewportSettle() {
+    // On iOS standalone PWA cold launch, WebKit can briefly mis-size the initial
+    // viewport until the splash transition finishes. Settling scroll + layout
+    // across early frames eliminates the oversized bottom nav bar on boot.
+    const settle = () => {
+      if (state.activeTab === "camera") {
+        window.scrollTo(0, 0);
+      }
+      applyOrientationLock();
+    };
+    window.requestAnimationFrame(() => {
+      settle();
+      window.requestAnimationFrame(settle);
+    });
+    window.setTimeout(settle, 180);
+    window.addEventListener("pageshow", settle);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", settle);
+    }
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     initThemeToggle();
     initNavigation();
@@ -1416,6 +1437,7 @@
     initPwaInstall();
     initUpdateChecker();
     initOrientationLock();
+    initViewportSettle();
     initDevLock();
     initDesktopGateControls();
   });
