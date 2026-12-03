@@ -102,9 +102,9 @@
   // =========================================================================
   // ☆ 1. Persistent Camera & Filter State
   // =========================================================================
-  const DEFAULT_FORMAT_VERSION = 3;
+  const DEFAULT_FORMAT_VERSION = 4;
 
-  const TUNED_DEFAULT_UNIFORMS_V3 = {
+  const TUNED_DEFAULT_UNIFORMS_V4 = {
     backrooms: ["uWarp", "uGrain"],
     cctv: ["uNoise"],
     bodycam: ["uBlock"],
@@ -153,8 +153,8 @@
         if (!FRAME_RATES[parsed.frameRate]) parsed.frameRate = fallback.frameRate;
       }
       parsed.values = parsed.values || {};
-      if (savedVer < 3) {
-        for (const [filterId, uniforms] of Object.entries(TUNED_DEFAULT_UNIFORMS_V3)) {
+      if (savedVer < 4) {
+        for (const [filterId, uniforms] of Object.entries(TUNED_DEFAULT_UNIFORMS_V4)) {
           if (!parsed.values[filterId] || !filters[filterId]) continue;
           for (const u of uniforms) {
             const ctrl = filters[filterId].controls.find((c) => c.uniform === u);

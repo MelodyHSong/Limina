@@ -1,5 +1,5 @@
 {
-  "version": "1.5.1",
-  "build": "2026-12-02.27",
-  "notes": "Hotfix: softened default Backrooms VHS jelly & scanlines to 0.25 and dialed down default scanlines, drift & static across shaders for cleaner out-of-the-box footage."
+  "version": "1.5.2",
+  "build": "2026-12-02.28",
+  "notes": "Hotfix: restored non-scanline shader defaults while keeping softened scanlines and Backrooms VHS jelly & scanlines at 0.25."
 }

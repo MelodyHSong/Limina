@@ -238,7 +238,7 @@
       controls: [
         { uniform: "uFisheye", label: "Security Fisheye", min: 0, max: 2.0, step: 0.05, default: 1.1 },
         { uniform: "uTint", label: "Phosphor Green Tint", min: 0, max: 1.0, step: 0.05, default: 0.7 },
-        { uniform: "uNoise", label: "Low-Light Static", min: 0, max: 2.0, step: 0.05, default: 0.4 },
+        { uniform: "uNoise", label: "Low-Light Static", min: 0, max: 2.0, step: 0.05, default: 1.1 },
         { uniform: "uContrast", label: "Sensor Contrast", min: 0.6, max: 1.8, step: 0.05, default: 1.25 }
       ],
       fragmentShader: SHARED_GLSL_UTILS + `
@@ -261,7 +261,7 @@
           float humBar = smoothstep(0.18, 0.0, abs(fract(vTexCoord.y - uTime * 0.18) - 0.5));
           luma += humBar * 0.08;
 
-          luma -= sin(vTexCoord.y * 360.0) * 0.024 * clamp(uNoise, 0.25, 2.0);
+          luma -= sin(vTexCoord.y * 360.0) * 0.022;
           luma += (hash(vTexCoord * vec2(480.0, 360.0) + fract(uTime * 45.0) * 90.0) - 0.5) * 0.16 * uNoise;
 
           vec3 mono = vec3(luma);
@@ -380,7 +380,7 @@
       controls: [
         { uniform: "uWide", label: "Wide Barrel Lens", min: 0, max: 2.0, step: 0.05, default: 1.25 },
         { uniform: "uClip", label: "Highlight Clip", min: 0.8, max: 2.0, step: 0.05, default: 1.35 },
-        { uniform: "uBlock", label: "Bitrate Artifacts", min: 0, max: 1.5, step: 0.05, default: 0.35 }
+        { uniform: "uBlock", label: "Bitrate Artifacts", min: 0, max: 1.5, step: 0.05, default: 0.65 }
       ],
       fragmentShader: SHARED_GLSL_UTILS + `
         uniform float uWide;
@@ -427,7 +427,7 @@
       controls: [
         { uniform: "uGain", label: "Thermal Gain", min: 0.6, max: 2.2, step: 0.05, default: 1.25 },
         { uniform: "uBias", label: "Temp Offset", min: -0.3, max: 0.3, step: 0.02, default: 0.0 },
-        { uniform: "uNoise", label: "Sensor Noise", min: 0, max: 1.5, step: 0.05, default: 0.25 }
+        { uniform: "uNoise", label: "Sensor Noise", min: 0, max: 1.5, step: 0.05, default: 0.4 }
       ],
       fragmentShader: SHARED_GLSL_UTILS + `
         uniform float uGain;
@@ -527,7 +527,7 @@
       controls: [
         { uniform: "uShift", label: "Infrared Shift", min: 0.2, max: 1.5, step: 0.05, default: 1.0 },
         { uniform: "uContrast", label: "Film Contrast", min: 0.8, max: 1.8, step: 0.05, default: 1.2 },
-        { uniform: "uGrain", label: "E-6 Slide Grain", min: 0, max: 1.5, step: 0.05, default: 0.25 }
+        { uniform: "uGrain", label: "E-6 Slide Grain", min: 0, max: 1.5, step: 0.05, default: 0.45 }
       ],
       fragmentShader: SHARED_GLSL_UTILS + `
         uniform float uShift;
@@ -691,7 +691,7 @@
       controls: [
         { uniform: "uSoft", label: "VGA Softness", min: 0.5, max: 2.0, step: 0.05, default: 1.1 },
         { uniform: "uFringe", label: "Cheap Lens Fringe", min: 0, max: 2.0, step: 0.05, default: 1.0 },
-        { uniform: "uCompress", label: "3GP Blockiness", min: 0, max: 1.5, step: 0.05, default: 0.4 }
+        { uniform: "uCompress", label: "3GP Blockiness", min: 0, max: 1.5, step: 0.05, default: 0.75 }
       ],
       fragmentShader: SHARED_GLSL_UTILS + `
         uniform float uSoft;
@@ -960,7 +960,7 @@
         { uniform: "uRose", label: "Blush Rose Tint", min: 0, max: 1.5, step: 0.05, default: 1.0 },
         { uniform: "uContrast", label: "Velvet Contrast", min: 0.8, max: 1.8, step: 0.05, default: 1.25 },
         { uniform: "uHalo", label: "Dream Halo", min: 0, max: 2.0, step: 0.05, default: 0.95 },
-        { uniform: "uGrain", label: "Soft Film Grain", min: 0, max: 1.5, step: 0.05, default: 0.25 }
+        { uniform: "uGrain", label: "Soft Film Grain", min: 0, max: 1.5, step: 0.05, default: 0.5 }
       ],
       fragmentShader: SHARED_GLSL_UTILS + `
         uniform float uRose;
@@ -1011,7 +1011,7 @@
       description: "Sunset magenta-peach highlights, dreamy turquoise shadows, VHS chroma smear & warm glow.",
       controls: [
         { uniform: "uSunset", label: "Sunset Palette", min: 0.2, max: 1.5, step: 0.05, default: 1.0 },
-        { uniform: "uSmear", label: "Chroma Smear", min: 0, max: 2.0, step: 0.05, default: 0.45 },
+        { uniform: "uSmear", label: "Chroma Smear", min: 0, max: 2.0, step: 0.05, default: 1.0 },
         { uniform: "uGlow", label: "Mallsoft Glow", min: 0, max: 2.0, step: 0.05, default: 1.0 }
       ],
       fragmentShader: SHARED_GLSL_UTILS + `
@@ -1061,7 +1061,7 @@
       controls: [
         { uniform: "uUncanny", label: "Oversaturation", min: 0.8, max: 2.6, step: 0.05, default: 1.75 },
         { uniform: "uSharpen", label: "Jagged Halo", min: 0, max: 2.5, step: 0.05, default: 1.3 },
-        { uniform: "uWarp", label: "Uncanny Drift", min: 0, max: 2.0, step: 0.05, default: 0.25 }
+        { uniform: "uWarp", label: "Uncanny Drift", min: 0, max: 2.0, step: 0.05, default: 0.8 }
       ],
       fragmentShader: SHARED_GLSL_UTILS + `
         uniform float uUncanny;
@@ -1154,8 +1154,8 @@
       description: "Neon cyan-magenta night grade, chromatic RGB split, glitch slices & CRT bloom.",
       controls: [
         { uniform: "uNeon", label: "Neon Grade", min: 0.3, max: 1.8, step: 0.05, default: 1.15 },
-        { uniform: "uGlitch", label: "Chromatic Glitch", min: 0, max: 2.0, step: 0.05, default: 0.45 },
-        { uniform: "uBloom", label: "Neon Bloom & Scan", min: 0, max: 2.0, step: 0.05, default: 0.55 }
+        { uniform: "uGlitch", label: "Chromatic Glitch", min: 0, max: 2.0, step: 0.05, default: 1.0 },
+        { uniform: "uBloom", label: "Neon Bloom & Scan", min: 0, max: 2.0, step: 0.05, default: 1.0 }
       ],
       fragmentShader: SHARED_GLSL_UTILS + `
         uniform float uNeon;
@@ -1326,7 +1326,7 @@
       description: "Classic 35mm silver-halide black & white film with smooth tonal curve & fine grain.",
       controls: [
         { uniform: "uContrast", label: "Film Contrast", min: 0.7, max: 1.8, step: 0.05, default: 1.2 },
-        { uniform: "uGrain", label: "Silver Grain", min: 0, max: 2.0, step: 0.05, default: 0.3 },
+        { uniform: "uGrain", label: "Silver Grain", min: 0, max: 2.0, step: 0.05, default: 0.75 },
         { uniform: "uVignette", label: "Lens Vignette", min: 0, max: 1.5, step: 0.05, default: 0.65 }
       ],
       fragmentShader: SHARED_GLSL_UTILS + `
