@@ -1,5 +1,5 @@
 {
-  "version": "1.5.0",
-  "build": "2026-12-02.26",
-  "notes": "16 new WebGL shaders (29 total) with FX Lab category filters, Full/60p/1080p default format, full shader catalog in About & Guide, and non-blocking opt-in PWA updates."
+  "version": "1.5.1",
+  "build": "2026-12-02.27",
+  "notes": "Hotfix: softened default Backrooms VHS jelly & scanlines to 0.25 and dialed down default scanlines, drift & static across shaders for cleaner out-of-the-box footage."
 }

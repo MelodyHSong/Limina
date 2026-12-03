@@ -105,9 +105,9 @@
       controls: [
         { uniform: "uStretch", label: "Vertical Stretch", min: 0, max: 2.0, step: 0.05, default: 1.0 },
         { uniform: "uBarrel", label: "Lens Barrel Warp", min: 0, max: 2.0, step: 0.05, default: 1.0 },
-        { uniform: "uWarp", label: "Jelly & Tape Wave", min: 0, max: 2.5, step: 0.05, default: 1.0 },
+        { uniform: "uWarp", label: "Jelly & Tape Wave", min: 0, max: 2.5, step: 0.05, default: 0.25 },
         { uniform: "uBleed", label: "Chroma Bleed & Halo", min: 0, max: 2.5, step: 0.05, default: 1.0 },
-        { uniform: "uGrain", label: "VHS Grain & Scanlines", min: 0, max: 2.0, step: 0.05, default: 1.0 }
+        { uniform: "uGrain", label: "VHS Grain & Scanlines", min: 0, max: 2.0, step: 0.05, default: 0.25 }
       ],
       fragmentShader: SHARED_GLSL_UTILS + `
         uniform float uStretch;
@@ -238,7 +238,7 @@
       controls: [
         { uniform: "uFisheye", label: "Security Fisheye", min: 0, max: 2.0, step: 0.05, default: 1.1 },
         { uniform: "uTint", label: "Phosphor Green Tint", min: 0, max: 1.0, step: 0.05, default: 0.7 },
-        { uniform: "uNoise", label: "Low-Light Static", min: 0, max: 2.0, step: 0.05, default: 1.1 },
+        { uniform: "uNoise", label: "Low-Light Static", min: 0, max: 2.0, step: 0.05, default: 0.4 },
         { uniform: "uContrast", label: "Sensor Contrast", min: 0.6, max: 1.8, step: 0.05, default: 1.25 }
       ],
       fragmentShader: SHARED_GLSL_UTILS + `
@@ -261,7 +261,7 @@
           float humBar = smoothstep(0.18, 0.0, abs(fract(vTexCoord.y - uTime * 0.18) - 0.5));
           luma += humBar * 0.08;
 
-          luma -= sin(vTexCoord.y * 360.0) * 0.055;
+          luma -= sin(vTexCoord.y * 360.0) * 0.024 * clamp(uNoise, 0.25, 2.0);
           luma += (hash(vTexCoord * vec2(480.0, 360.0) + fract(uTime * 45.0) * 90.0) - 0.5) * 0.16 * uNoise;
 
           vec3 mono = vec3(luma);
@@ -380,7 +380,7 @@
       controls: [
         { uniform: "uWide", label: "Wide Barrel Lens", min: 0, max: 2.0, step: 0.05, default: 1.25 },
         { uniform: "uClip", label: "Highlight Clip", min: 0.8, max: 2.0, step: 0.05, default: 1.35 },
-        { uniform: "uBlock", label: "Bitrate Artifacts", min: 0, max: 1.5, step: 0.05, default: 0.65 }
+        { uniform: "uBlock", label: "Bitrate Artifacts", min: 0, max: 1.5, step: 0.05, default: 0.35 }
       ],
       fragmentShader: SHARED_GLSL_UTILS + `
         uniform float uWide;
@@ -427,7 +427,7 @@
       controls: [
         { uniform: "uGain", label: "Thermal Gain", min: 0.6, max: 2.2, step: 0.05, default: 1.25 },
         { uniform: "uBias", label: "Temp Offset", min: -0.3, max: 0.3, step: 0.02, default: 0.0 },
-        { uniform: "uNoise", label: "Sensor Noise", min: 0, max: 1.5, step: 0.05, default: 0.4 }
+        { uniform: "uNoise", label: "Sensor Noise", min: 0, max: 1.5, step: 0.05, default: 0.25 }
       ],
       fragmentShader: SHARED_GLSL_UTILS + `
         uniform float uGain;
@@ -459,7 +459,7 @@
           float heat = clamp((lumaOf(s) - 0.5) * uGain + 0.5 + uBias, 0.0, 1.0);
           heat += (hash(uv * vec2(320.0, 240.0) + fract(uTime * 30.0) * 90.0) - 0.5) * 0.06 * uNoise;
           vec3 color = ironbow(clamp(heat, 0.0, 1.0));
-          color -= sin(uv.y * 320.0) * 0.018;
+          color -= sin(uv.y * 320.0) * 0.008;
           gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
         }
       `
@@ -527,7 +527,7 @@
       controls: [
         { uniform: "uShift", label: "Infrared Shift", min: 0.2, max: 1.5, step: 0.05, default: 1.0 },
         { uniform: "uContrast", label: "Film Contrast", min: 0.8, max: 1.8, step: 0.05, default: 1.2 },
-        { uniform: "uGrain", label: "E-6 Slide Grain", min: 0, max: 1.5, step: 0.05, default: 0.45 }
+        { uniform: "uGrain", label: "E-6 Slide Grain", min: 0, max: 1.5, step: 0.05, default: 0.25 }
       ],
       fragmentShader: SHARED_GLSL_UTILS + `
         uniform float uShift;
@@ -676,7 +676,7 @@
           col = floor(clamp(col + d, 0.0, 1.0) * uDepth + 0.5) / uDepth;
 
           // Subtle CRT scanline sheen
-          col -= sin(vTexCoord.y * 360.0) * 0.022;
+          col -= sin(vTexCoord.y * 360.0) * 0.010;
           gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
         }
       `
@@ -691,7 +691,7 @@
       controls: [
         { uniform: "uSoft", label: "VGA Softness", min: 0.5, max: 2.0, step: 0.05, default: 1.1 },
         { uniform: "uFringe", label: "Cheap Lens Fringe", min: 0, max: 2.0, step: 0.05, default: 1.0 },
-        { uniform: "uCompress", label: "3GP Blockiness", min: 0, max: 1.5, step: 0.05, default: 0.75 }
+        { uniform: "uCompress", label: "3GP Blockiness", min: 0, max: 1.5, step: 0.05, default: 0.4 }
       ],
       fragmentShader: SHARED_GLSL_UTILS + `
         uniform float uSoft;
@@ -960,7 +960,7 @@
         { uniform: "uRose", label: "Blush Rose Tint", min: 0, max: 1.5, step: 0.05, default: 1.0 },
         { uniform: "uContrast", label: "Velvet Contrast", min: 0.8, max: 1.8, step: 0.05, default: 1.25 },
         { uniform: "uHalo", label: "Dream Halo", min: 0, max: 2.0, step: 0.05, default: 0.95 },
-        { uniform: "uGrain", label: "Soft Film Grain", min: 0, max: 1.5, step: 0.05, default: 0.5 }
+        { uniform: "uGrain", label: "Soft Film Grain", min: 0, max: 1.5, step: 0.05, default: 0.25 }
       ],
       fragmentShader: SHARED_GLSL_UTILS + `
         uniform float uRose;
@@ -1011,7 +1011,7 @@
       description: "Sunset magenta-peach highlights, dreamy turquoise shadows, VHS chroma smear & warm glow.",
       controls: [
         { uniform: "uSunset", label: "Sunset Palette", min: 0.2, max: 1.5, step: 0.05, default: 1.0 },
-        { uniform: "uSmear", label: "Chroma Smear", min: 0, max: 2.0, step: 0.05, default: 1.0 },
+        { uniform: "uSmear", label: "Chroma Smear", min: 0, max: 2.0, step: 0.05, default: 0.45 },
         { uniform: "uGlow", label: "Mallsoft Glow", min: 0, max: 2.0, step: 0.05, default: 1.0 }
       ],
       fragmentShader: SHARED_GLSL_UTILS + `
@@ -1045,7 +1045,7 @@
             sampleField(clamp(uv - vec2(0.0, tx.y), 0.001, 0.999)).rgb
           ) * 0.25;
           color += max(blur - 0.5, 0.0) * vec3(1.12, 0.68, 1.05) * 1.15 * uGlow;
-          color -= sin(uv.y * 420.0) * 0.024;
+          color -= sin(uv.y * 420.0) * 0.010;
 
           gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
         }
@@ -1061,7 +1061,7 @@
       controls: [
         { uniform: "uUncanny", label: "Oversaturation", min: 0.8, max: 2.6, step: 0.05, default: 1.75 },
         { uniform: "uSharpen", label: "Jagged Halo", min: 0, max: 2.5, step: 0.05, default: 1.3 },
-        { uniform: "uWarp", label: "Uncanny Drift", min: 0, max: 2.0, step: 0.05, default: 0.8 }
+        { uniform: "uWarp", label: "Uncanny Drift", min: 0, max: 2.0, step: 0.05, default: 0.25 }
       ],
       fragmentShader: SHARED_GLSL_UTILS + `
         uniform float uUncanny;
@@ -1154,8 +1154,8 @@
       description: "Neon cyan-magenta night grade, chromatic RGB split, glitch slices & CRT bloom.",
       controls: [
         { uniform: "uNeon", label: "Neon Grade", min: 0.3, max: 1.8, step: 0.05, default: 1.15 },
-        { uniform: "uGlitch", label: "Chromatic Glitch", min: 0, max: 2.0, step: 0.05, default: 1.0 },
-        { uniform: "uBloom", label: "Neon Bloom & Scan", min: 0, max: 2.0, step: 0.05, default: 1.0 }
+        { uniform: "uGlitch", label: "Chromatic Glitch", min: 0, max: 2.0, step: 0.05, default: 0.45 },
+        { uniform: "uBloom", label: "Neon Bloom & Scan", min: 0, max: 2.0, step: 0.05, default: 0.55 }
       ],
       fragmentShader: SHARED_GLSL_UTILS + `
         uniform float uNeon;
@@ -1191,7 +1191,7 @@
             sampleField(clamp(uv - vec2(texel.x, 0.0), 0.001, 0.999)).rgb
           ) * 0.5;
           color += max(glowSample - 0.55, 0.0) * vec3(1.15, 0.35, 1.2) * 1.2 * uBloom;
-          color -= sin(vTexCoord.y * 420.0) * 0.038 * uBloom;
+          color -= sin(vTexCoord.y * 420.0) * 0.016 * uBloom;
 
           vec2 vc = vTexCoord - 0.5;
           color *= clamp(1.0 - dot(vc, vc) * 0.42, 0.0, 1.0);
@@ -1326,7 +1326,7 @@
       description: "Classic 35mm silver-halide black & white film with smooth tonal curve & fine grain.",
       controls: [
         { uniform: "uContrast", label: "Film Contrast", min: 0.7, max: 1.8, step: 0.05, default: 1.2 },
-        { uniform: "uGrain", label: "Silver Grain", min: 0, max: 2.0, step: 0.05, default: 0.75 },
+        { uniform: "uGrain", label: "Silver Grain", min: 0, max: 2.0, step: 0.05, default: 0.3 },
         { uniform: "uVignette", label: "Lens Vignette", min: 0, max: 1.5, step: 0.05, default: 0.65 }
       ],
       fragmentShader: SHARED_GLSL_UTILS + `

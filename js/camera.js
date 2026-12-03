@@ -102,7 +102,21 @@
   // =========================================================================
   // ☆ 1. Persistent Camera & Filter State
   // =========================================================================
-  const DEFAULT_FORMAT_VERSION = 2;
+  const DEFAULT_FORMAT_VERSION = 3;
+
+  const TUNED_DEFAULT_UNIFORMS_V3 = {
+    backrooms: ["uWarp", "uGrain"],
+    cctv: ["uNoise"],
+    bodycam: ["uBlock"],
+    thermal: ["uNoise"],
+    aerochrome: ["uGrain"],
+    flipphone: ["uCompress"],
+    jiraikei: ["uGrain"],
+    vaporwave: ["uSmear"],
+    weirdcore: ["uWarp"],
+    cyberpunk: ["uGlitch", "uBloom"],
+    monochrome: ["uGrain"]
+  };
 
   function createDefaultState(filters) {
     const firstId = filters.backrooms ? "backrooms" : Object.keys(filters)[0] || "backrooms";
@@ -127,18 +141,28 @@
         window.localStorage.getItem(LEGACY_STORAGE_KEY);
       if (!raw) return fallback;
       const parsed = JSON.parse(raw);
+      const savedVer = parsed.defaultsVersion || 1;
       if (!filters[parsed.activeFilter]) parsed.activeFilter = fallback.activeFilter;
-      if ((parsed.defaultsVersion || 1) < DEFAULT_FORMAT_VERSION) {
+      if (savedVer < 2) {
         parsed.resolution = fallback.resolution;
         parsed.aspectRatio = fallback.aspectRatio;
         parsed.frameRate = fallback.frameRate;
-        parsed.defaultsVersion = DEFAULT_FORMAT_VERSION;
       } else {
         if (!RESOLUTIONS[parsed.resolution]) parsed.resolution = fallback.resolution;
         if (!ASPECT_RATIOS[parsed.aspectRatio]) parsed.aspectRatio = fallback.aspectRatio;
         if (!FRAME_RATES[parsed.frameRate]) parsed.frameRate = fallback.frameRate;
       }
       parsed.values = parsed.values || {};
+      if (savedVer < 3) {
+        for (const [filterId, uniforms] of Object.entries(TUNED_DEFAULT_UNIFORMS_V3)) {
+          if (!parsed.values[filterId] || !filters[filterId]) continue;
+          for (const u of uniforms) {
+            const ctrl = filters[filterId].controls.find((c) => c.uniform === u);
+            if (ctrl) parsed.values[filterId][u] = ctrl.default;
+          }
+        }
+      }
+      parsed.defaultsVersion = DEFAULT_FORMAT_VERSION;
       return { ...fallback, ...parsed };
     } catch {
       return fallback;
