@@ -3,21 +3,21 @@
 // (including in Airplane Mode / zero-signal locations) without network errors.
 // Strips Cloudflare Pages' /index.html -> / redirect flag so iOS Safari never
 // throws "Response served by service worker has redirections".
-const CACHE_NAME = "limina-shell-2026-12-02.31";
+const CACHE_NAME = "limina-shell-2026-12-03.32";
 
 const PRECACHE_URLS = [
   "./",
   "./manifest.webmanifest",
-  "./manifest.webmanifest?v=31",
-  "./css/styles.css?v=31",
-  "./js/dev-lock.js?v=31",
-  "./js/filters.js?v=31",
-  "./js/camera.js?v=31",
-  "./js/main.js?v=31",
+  "./manifest.webmanifest?v=32",
+  "./css/styles.css?v=32",
+  "./js/dev-lock.js?v=32",
+  "./js/filters.js?v=32",
+  "./js/camera.js?v=32",
+  "./js/main.js?v=32",
   "./assets/favicon.svg",
-  "./assets/favicon.svg?v=31",
+  "./assets/favicon.svg?v=32",
   "./assets/logo.png",
-  "./assets/logo.png?v=31",
+  "./assets/logo.png?v=32",
   "./assets/mark.svg"
 ];
 
@@ -95,7 +95,7 @@ self.addEventListener("fetch", (event) => {
           const networkResp = await fetch(event.request);
           if (networkResp && networkResp.ok) {
             const clean = await toCleanResponse(networkResp);
-            cache.put("./", clean.clone()).catch(() => {});
+            cache.put("./", clean.clone()).catch(() => { });
             return clean;
           }
           return toCleanResponse(networkResp);
@@ -124,7 +124,7 @@ self.addEventListener("fetch", (event) => {
         const networkResp = await fetch(event.request);
         if (networkResp && networkResp.ok && networkResp.type === "basic") {
           const clean = await toCleanResponse(networkResp);
-          cache.put(event.request, clean.clone()).catch(() => {});
+          cache.put(event.request, clean.clone()).catch(() => { });
           return clean;
         }
         return networkResp;
