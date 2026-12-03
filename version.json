@@ -1,5 +1,5 @@
 {
-  "version": "1.4.0",
-  "build": "2026-12-01.23",
-  "notes": "9 new WebGL shaders (Poolrooms, Frutiger Aero, Jirai-Kei, Monochrome, True Black & White, Black & Custom Color, Cyber Punk, ASCII, Wireframe) with live custom color pickers."
+  "version": "1.5.0",
+  "build": "2026-12-02.26",
+  "notes": "16 new WebGL shaders (29 total) with FX Lab category filters, Full/60p/1080p default format, full shader catalog in About & Guide, and non-blocking opt-in PWA updates."
 }

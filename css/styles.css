@@ -2302,6 +2302,62 @@ body.is-desktop-preview .camera-stage {
   opacity: 1;
 }
 
+/* FX Lab Category Filter Pills */
+.fx-category-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0.1rem 0 0.75rem;
+  margin-top: 0.25rem;
+  -webkit-overflow-scrolling: touch;
+}
+
+.fx-category-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.fx-category-pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  min-height: 32px;
+  padding: 0.3rem 0.72rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-color);
+  background: var(--surface-bg);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast), transform 0.1s ease;
+}
+
+.fx-category-pill:active {
+  transform: scale(0.96);
+}
+
+.fx-category-pill__count {
+  font-size: 0.66rem;
+  opacity: 0.72;
+}
+
+.fx-category-pill.is-active {
+  background: #eed038;
+  color: #121519;
+  border-color: #eed038;
+}
+
+.fx-category-pill.is-active .fx-category-pill__count {
+  opacity: 0.82;
+}
+
 .fx-preset-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -2755,6 +2811,20 @@ body.is-desktop-preview .camera-stage {
 
 .doc-accordion__body code {
   overflow-wrap: anywhere;
+}
+
+.doc-cat-heading {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0.95rem 0 0.45rem;
+}
+
+.doc-cat-heading:first-child {
+  margin-top: 0;
 }
 
 .license-summary {

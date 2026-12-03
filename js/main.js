@@ -17,8 +17,8 @@
   // ☆ 1. App Configuration
   // =========================================================================
   const APP_CONFIG = {
-    version: "1.4.0",             // Must match version.json "version"
-    build: "2026-12-01.23",       // Must match version.json "build"
+    version: "1.5.0",             // Must match version.json "version"
+    build: "2026-12-02.26",       // Must match version.json "build"
     enforceMobileOnly: true,      // Display warning gate on desktop browsers
     desktopMinWidth: 900,         // Width threshold (px) for desktop screens
     allowDesktopOverride: true,   // Set to false in production to hide preview button
@@ -916,6 +916,9 @@
         .register("./sw.js")
         .then((reg) => {
           swRegistration = reg;
+          if (reg.waiting && navigator.serviceWorker.controller) {
+            flagUpdateAvailable({ version: "new build", build: `sw-wait-${Date.now()}` });
+          }
           reg.addEventListener("updatefound", () => {
             const installing = reg.installing;
             if (!installing) return;
@@ -1074,7 +1077,9 @@
     if (manual) renderUpdateUI(true);
 
     try {
-      if (swRegistration && typeof swRegistration.update === "function") {
+      // Only ping the SW registration on manual checks — background checks stay
+      // strictly read-only against version.json so iOS never stalls a live camera.
+      if (manual && swRegistration && typeof swRegistration.update === "function") {
         swRegistration.update().catch(() => {});
       }
 
@@ -1115,21 +1120,45 @@
     }
     if (statusEl) statusEl.textContent = "Refreshing latest build...";
 
+    // Cleanly release hardware camera tracks & pause WebGL before reloading (prevents iOS WebKit freezes)
     try {
-      if ("caches" in window) {
-        const keys = await window.caches.keys();
-        await Promise.all(keys.map((k) => window.caches.delete(k)));
-      }
-      if (swRegistration && typeof swRegistration.update === "function") {
-        await swRegistration.update();
+      if (window.LiminaCamera && typeof window.LiminaCamera.stopCamera === "function") {
+        window.LiminaCamera.stopCamera();
       }
     } catch {
-      // Proceed to reload even if cache clearing is unavailable
+      // Proceed even if camera is idle
     }
 
-    const nextUrl = new URL(window.location.href);
-    nextUrl.searchParams.set("_u", String(Date.now()));
-    window.location.replace(nextUrl.toString());
+    // Activate any waiting service worker, clear caches, and prime fresh HTML with a strict 1.5s cap
+    const prepUpdate = (async () => {
+      try {
+        if (swRegistration && swRegistration.waiting) {
+          swRegistration.waiting.postMessage({ type: "SKIP_WAITING" });
+        }
+      } catch {
+        // Ignore SW messaging failures
+      }
+
+      try {
+        if ("caches" in window) {
+          const keys = await window.caches.keys();
+          await Promise.all(keys.map((k) => window.caches.delete(k)));
+        }
+      } catch {
+        // Ignore cache clearing failures
+      }
+
+      try {
+        await fetch("./", { cache: "reload" });
+      } catch {
+        // Proceed to reload even if offline/blocked
+      }
+    })();
+
+    const timeout = new Promise((resolve) => window.setTimeout(resolve, 1500));
+    await Promise.race([prepUpdate, timeout]);
+
+    window.location.reload();
   }
 
   function initUpdateChecker() {

@@ -102,6 +102,8 @@
   // =========================================================================
   // ☆ 1. Persistent Camera & Filter State
   // =========================================================================
+  const DEFAULT_FORMAT_VERSION = 2;
+
   function createDefaultState(filters) {
     const firstId = filters.backrooms ? "backrooms" : Object.keys(filters)[0] || "backrooms";
     return {
@@ -109,9 +111,10 @@
       facingMode: "environment",
       audioEnabled: true,
       showHud: true,
-      resolution: "720p",
-      aspectRatio: "4:3",
-      frameRate: "29.97i",
+      resolution: "1080p",
+      aspectRatio: "full",
+      frameRate: "60p",
+      defaultsVersion: DEFAULT_FORMAT_VERSION,
       values: {}
     };
   }
@@ -125,9 +128,16 @@
       if (!raw) return fallback;
       const parsed = JSON.parse(raw);
       if (!filters[parsed.activeFilter]) parsed.activeFilter = fallback.activeFilter;
-      if (!RESOLUTIONS[parsed.resolution]) parsed.resolution = fallback.resolution;
-      if (!ASPECT_RATIOS[parsed.aspectRatio]) parsed.aspectRatio = fallback.aspectRatio;
-      if (!FRAME_RATES[parsed.frameRate]) parsed.frameRate = fallback.frameRate;
+      if ((parsed.defaultsVersion || 1) < DEFAULT_FORMAT_VERSION) {
+        parsed.resolution = fallback.resolution;
+        parsed.aspectRatio = fallback.aspectRatio;
+        parsed.frameRate = fallback.frameRate;
+        parsed.defaultsVersion = DEFAULT_FORMAT_VERSION;
+      } else {
+        if (!RESOLUTIONS[parsed.resolution]) parsed.resolution = fallback.resolution;
+        if (!ASPECT_RATIOS[parsed.aspectRatio]) parsed.aspectRatio = fallback.aspectRatio;
+        if (!FRAME_RATES[parsed.frameRate]) parsed.frameRate = fallback.frameRate;
+      }
       parsed.values = parsed.values || {};
       return { ...fallback, ...parsed };
     } catch {
@@ -314,6 +324,7 @@
     let fieldParity = 0;
     let fieldPrimed = false;
     let openTray = null; // null | "effects" | "format"
+    let activeCategory = "all";
     const sessionTapes = [];
 
     const testSignal = createTestSignalGenerator();
@@ -335,6 +346,7 @@
     const hudFormatEl = document.getElementById("hud-format-stamp");
 
     const quickFilterChipsEl = document.getElementById("quick-filter-chips");
+    const fxCategoryPillsEl = document.getElementById("fx-category-pills");
     const fxFilterCardsEl = document.getElementById("fx-filter-cards");
     const fxActiveNameEl = document.getElementById("fx-active-name");
     const fxActiveDescEl = document.getElementById("fx-active-desc");
@@ -523,14 +535,14 @@
         hudDateEl.textContent = `${months[now.getMonth()]} ${dd} ${now.getFullYear()}`;
       }
       if (hudFormatEl) {
-        const ratioCfg = ASPECT_RATIOS[appState.aspectRatio] || ASPECT_RATIOS["4:3"];
-        const fpsCfg = FRAME_RATES[appState.frameRate] || FRAME_RATES["29.97i"];
+        const ratioCfg = ASPECT_RATIOS[appState.aspectRatio] || ASPECT_RATIOS.full;
+        const fpsCfg = FRAME_RATES[appState.frameRate] || FRAME_RATES["60p"];
         hudFormatEl.textContent = `${ratioCfg.hud} · ${fpsCfg.hud}`;
       }
     }
 
     function updatePreferenceControls() {
-      const ratioCfg = ASPECT_RATIOS[appState.aspectRatio] || ASPECT_RATIOS["4:3"];
+      const ratioCfg = ASPECT_RATIOS[appState.aspectRatio] || ASPECT_RATIOS.full;
       if (canvas) {
         canvas.classList.toggle("is-contained", Boolean(ratioCfg.contain));
       }
@@ -651,6 +663,37 @@
     // -----------------------------------------------------------------------
     // Filter Selectors & Dynamic Sliders UI
     // -----------------------------------------------------------------------
+    function renderCategoryPills() {
+      if (!fxCategoryPillsEl) return;
+      const categories = Array.isArray(window.LIMINA_FILTER_CATEGORIES)
+        ? window.LIMINA_FILTER_CATEGORIES
+        : [{ id: "all", label: "All" }];
+      const entries = Object.values(filters);
+
+      fxCategoryPillsEl.innerHTML = "";
+      for (const cat of categories) {
+        const count =
+          cat.id === "all"
+            ? entries.length
+            : entries.filter((def) => def.category === cat.id).length;
+        const isActive = cat.id === activeCategory;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.role = "tab";
+        btn.className = `fx-category-pill${isActive ? " is-active" : ""}`;
+        btn.dataset.categoryId = cat.id;
+        btn.setAttribute("aria-selected", String(isActive));
+        btn.innerHTML = `<span>${cat.label}</span><span class="fx-category-pill__count">${count}</span>`;
+        btn.addEventListener("click", () => {
+          if (activeCategory === cat.id) return;
+          activeCategory = cat.id;
+          renderCategoryPills();
+          renderFilterSelectors();
+        });
+        fxCategoryPillsEl.appendChild(btn);
+      }
+    }
+
     function renderFilterSelectors() {
       if (quickFilterChipsEl) {
         quickFilterChipsEl.innerHTML = "";
@@ -669,6 +712,7 @@
       if (fxFilterCardsEl) {
         fxFilterCardsEl.innerHTML = "";
         for (const [id, def] of Object.entries(filters)) {
+          if (activeCategory !== "all" && def.category !== activeCategory) continue;
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = `fx-preset-card${id === appState.activeFilter ? " is-active" : ""}`;
@@ -856,8 +900,8 @@
         return false;
       }
 
-      const res = RESOLUTIONS[appState.resolution] || RESOLUTIONS["720p"];
-      const fpsCfg = FRAME_RATES[appState.frameRate] || FRAME_RATES["29.97i"];
+      const res = RESOLUTIONS[appState.resolution] || RESOLUTIONS["1080p"];
+      const fpsCfg = FRAME_RATES[appState.frameRate] || FRAME_RATES["60p"];
       const videoConstraints = {
         facingMode: { ideal: appState.facingMode },
         width: { ideal: res.width },
@@ -917,12 +961,12 @@
     // Render Loop (Aspect Ratio Center-Crop + Authentic 29.97i / 59.94 Fields)
     // -----------------------------------------------------------------------
     function computeTargetGeometry(srcW, srcH) {
-      const ratioCfg = ASPECT_RATIOS[appState.aspectRatio] || ASPECT_RATIOS["4:3"];
+      const ratioCfg = ASPECT_RATIOS[appState.aspectRatio] || ASPECT_RATIOS.full;
       if (!ratioCfg.ratio) {
         return { outW: srcW, outH: srcH, coverX: 1.0, coverY: 1.0 };
       }
 
-      const res = RESOLUTIONS[appState.resolution] || RESOLUTIONS["720p"];
+      const res = RESOLUTIONS[appState.resolution] || RESOLUTIONS["1080p"];
       const targetAspect = ratioCfg.ratio;
       let outW;
       let outH;
@@ -951,7 +995,7 @@
       const recording = isRecordingNow();
 
       if (renderActive || recording) {
-        const fpsCfg = FRAME_RATES[appState.frameRate] || FRAME_RATES["29.97i"];
+        const fpsCfg = FRAME_RATES[appState.frameRate] || FRAME_RATES["60p"];
         const frameIntervalMs = 1000 / fpsCfg.renderHz;
         const dueForTick = !lastFieldTimestamp || (now - lastFieldTimestamp) >= (frameIntervalMs - 1.2);
 
@@ -1248,7 +1292,7 @@
         return;
       }
 
-      const fpsCfg = FRAME_RATES[appState.frameRate] || FRAME_RATES["29.97i"];
+      const fpsCfg = FRAME_RATES[appState.frameRate] || FRAME_RATES["60p"];
       const canvasStream = canvas.captureStream(fpsCfg.captureFps);
       if (currentStream && appState.audioEnabled) {
         currentStream.getAudioTracks().forEach((track) => canvasStream.addTrack(track));
@@ -1801,6 +1845,7 @@
     }
 
     // Initial UI render + kick off animation loop
+    renderCategoryPills();
     renderFilterSelectors();
     renderFilterSliders();
     renderTapesGallery();
@@ -1810,6 +1855,10 @@
 
     window.LiminaCamera = {
       startCamera,
+      stopCamera: () => {
+        renderActive = false;
+        stopCameraTracks();
+      },
       ensureStarted,
       enableTestSignal,
       selectFilter,

@@ -8,19 +8,21 @@ Built by **Paper Saucer Softworks**, a division of **Cassiopeia Studios**.
 
 ## Features
 
-- **Full-Bleed Mobile Viewfinder**: Edge-to-edge WebGL canvas framed with subtle camcorder reticle brackets, live channel tag, date stamp, translucent auto-fading **Zoom Slider** (`1.0×`–`4.0×`), and floating right-side quick controls (**Flip**, **HUD**, **Mic**).
+- **Full-Bleed Mobile Viewfinder**: Edge-to-edge WebGL canvas framed with subtle camcorder reticle brackets, live channel tag, date & format stamp, thin left-aligned direct-drag **Vertical Zoom Bar** (`1.0×`–`4.0×`), floating right-side quick controls (**Flip**, **HUD**, **Mic**), and collapsible **Effects** & **Format** trays.
+- **Flexible Format Controls (`Full · 60p · 1080p` Default)**: Defaults to native `Full Sensor`, smooth `60p`, and `1080p Full HD`—switchable anytime from the **Format** tray or **Settings** to authentic tape modes (`4:3`, `16:9`, `9:16`, `Full Sensor`; `29.97i / 59.94` NTSC interlaced, `24p`, `30p`, `60p`; `480p`, `720p`, `1080p`).
 - **Tap-for-Photo & Hold-for-Video Shutter**:
   - **Default (`Photo` mode)**: Quick tap snaps a full-resolution filtered PNG with instant shutter flash, thumbnail preview, and an actionable **Share / Save** toast.
   - **Press & Hold (~360 ms)**: Smoothly fills a red radial hold ring and locks into **hands-free video recording** until you tap the shutter button again to stop.
   - **Direct `Video` mode**: Switch to the `Video` tab for single-tap start/stop recording.
-- **4 Real-Time WebGL Shaders**:
-  - **`CH-00` Backrooms VHS**: Vertical stretch, barrel lens warp, jelly & tape wave jitter, left-edge tracking tear, YIQ chroma smear, warm fluorescent cast, scanlines, and grain.
-  - **`CAM-04` Sublevel CCTV**: Wide security fisheye, rolling hum bar, interlaced scanlines, ISO static, and green phosphor tint.
-  - **`REM-09` Dreamcore Halation**: Radial chromatic edge split, 6-tap highlight bloom, creamy lifted shadows, and subtle film grain.
-  - **`RAW-01` Clean Camera**: Unprocessed sensor feed with real-time exposure trim.
-- **Live FX & Shader Lab**: Keeps the filtered camera feed pinned compactly at the top while you switch presets and tune every GLSL uniform slider in real time, persisted automatically in `localStorage`.
+- **29 Real-Time WebGL 1.0 Shaders Across 4 Categories**:
+  - **Liminal (6)**: Backrooms VHS, Poolrooms, Sublevel CCTV, Analog Horror, Signal Static, Bodycam / Dashcam.
+  - **Retro (6)**: Game Boy Camera, PS1 / Low-Bit, 2000s Flip Phone, CRT Shadow Mask, ASCII, True Black & White.
+  - **Aesthetic (12)**: Dreamcore Halation, Frutiger Aero, Jirai-Kei, Vaporwave, Weirdcore, Y2K Chrome, Cyber Punk, Halftone Manga, Solarize / Acid, Liminal Mirror, Monochrome, Black & Color.
+  - **Optics (5)**: Thermal / FLIR, Night Vision Gen-1, Infrared Aerochrome, Wireframe, Clean Camera.
+- **Live FX & Shader Lab**: Keeps the filtered camera feed pinned compactly at the top while you filter by category (`All`, `Liminal`, `Retro`, `Aesthetic`, `Optics`) and tune every GLSL uniform slider and custom tint color picker in real time, persisted automatically in `localStorage`.
 - **Session Tapes & Native Share Sheet**: All recorded clips (`MP4` / `WebM`) and snapshots (`PNG`) are stored locally in memory for the active session with playback, native iOS/Android Share Sheet support (`navigator.share`), and download fallback.
 - **100% On-Device Privacy**: All camera frames, shaders, and recordings are processed strictly in your device's browser—nothing is ever uploaded to external servers.
+- **PWA Install, Orientation Lock & Auto-Update Checker**: Installable to Home Screen (`manifest.webmanifest` + `sw.js`), portrait UI orientation lock (`screen.orientation` + iOS counter-rotation), and automatic `version.json` update notifications.
 - **Tape Dark & Fluorescent Themes**: Switch between Limina's dark camcorder slate palette (`#121519`) and warm Level-0 fluorescent light mode (`#f3efe2`), synced with `<meta name="theme-color">`.
 - **Desktop Browser Gate & Passcode-Locked Dev Suite**: Politely directs desktop visitors to open Limina on a handheld device, while keeping the Desktop Mobile Frame preview, runtime diagnostics, synthetic test signal, and UI test modals locked behind an obfuscated `.env` passcode.
 
@@ -37,9 +39,11 @@ Limina/
 ├── index.html              # Mobile-first Limina Camera Studio shell
 ├── manifest.webmanifest    # PWA manifest for "Add to Home Screen"
 ├── sw.js                   # Minimal network-first PWA service worker
+├── version.json            # Live release version & build manifest for auto-updates
 ├── prototype.html          # Original single-file WebGL prototype (reference)
 ├── assets/
 │   ├── favicon.svg         # Scalable Limina isometric room + viewfinder icon
+│   ├── mark.svg            # Crisp vector topbar/drawer brand mark
 │   └── logo.png            # Limina app emblem
 ├── css/
 │   └── styles.css          # Limina Tape Dark/Fluorescent tokens & studio UI
@@ -56,14 +60,39 @@ Limina/
 
 ## Camera Filters & Shader Uniforms
 
-All shaders live in [`js/filters.js`](js/filters.js) under `window.LIMINA_FILTERS`.
+All **29** WebGL 1.0 shaders live in [`js/filters.js`](js/filters.js) under `window.LIMINA_FILTERS`, organized by `window.LIMINA_FILTER_CATEGORIES`.
 
-| Filter ID | Display Name | Code | Controls (Uniforms) |
-| :--- | :--- | :--- | :--- |
-| `backrooms` | **Backrooms VHS** | `CH-00` | `uStretch`, `uBarrel`, `uWarp`, `uBleed`, `uGrain` |
-| `cctv` | **Sublevel CCTV** | `CAM-04` | `uFisheye`, `uTint`, `uNoise`, `uContrast` |
-| `dreamcore` | **Dreamcore Halation** | `REM-09` | `uBloom`, `uPrism`, `uPastel` |
-| `raw` | **Clean Camera** | `RAW-01` | `uExposure` |
+| Category | Filter ID | Display Name | Code | Controls (Uniforms) |
+| :--- | :--- | :--- | :--- | :--- |
+| Liminal | `backrooms` | **Backrooms VHS** | `CH-00` | `uStretch`, `uBarrel`, `uWarp`, `uBleed`, `uGrain` |
+| Liminal | `poolrooms` | **Poolrooms** | `PLR-37` | `uCaustic`, `uMist`, `uGlow` |
+| Liminal | `cctv` | **Sublevel CCTV** | `CAM-04` | `uFisheye`, `uTint`, `uNoise`, `uContrast` |
+| Liminal | `analoghorror` | **Analog Horror** | `ANL-96` | `uDread`, `uDropout`, `uNoise` |
+| Liminal | `deadchannel` | **Signal Static** | `CHN-03` | `uStatic`, `uGhost`, `uDrift` |
+| Liminal | `bodycam` | **Bodycam / Dashcam** | `BDC-12` | `uWide`, `uClip`, `uBlock` |
+| Retro | `gameboy` | **Game Boy Camera** | `GBC-98` | `uPixels`, `uDither`, `uGrid` |
+| Retro | `psx` | **PS1 / Low-Bit** | `PSX-95` | `uRes`, `uDepth`, `uDither` |
+| Retro | `flipphone` | **2000s Flip Phone** | `VGA-04` | `uSoft`, `uFringe`, `uCompress` |
+| Retro | `crt` | **CRT Shadow Mask** | `CRT-88` | `uCurve`, `uMask`, `uGlow` |
+| Retro | `ascii` | **ASCII** | `ASC-80` | `uDensity`, `uColorMix`, `uTermColor` (color) |
+| Retro | `truebw` | **True Black & White** | `1BT-00` | `uThreshold`, `uDither`, `uInvert` |
+| Aesthetic | `dreamcore` | **Dreamcore Halation** | `REM-09` | `uBloom`, `uPrism`, `uPastel` |
+| Aesthetic | `frutigeraero` | **Frutiger Aero** | `W7-08` | `uVibrance`, `uGloss`, `uBloom` |
+| Aesthetic | `jiraikei` | **Jirai-Kei** | `JRK-02` | `uRose`, `uContrast`, `uHalo`, `uGrain` |
+| Aesthetic | `vaporwave` | **Vaporwave** | `VPW-84` | `uSunset`, `uSmear`, `uGlow` |
+| Aesthetic | `weirdcore` | **Weirdcore** | `WRD-??` | `uUncanny`, `uSharpen`, `uWarp` |
+| Aesthetic | `y2kchrome` | **Y2K Chrome** | `Y2K-00` | `uChrome`, `uFisheye`, `uSpecular` |
+| Aesthetic | `cyberpunk` | **Cyber Punk** | `CPK-77` | `uNeon`, `uGlitch`, `uBloom` |
+| Aesthetic | `halftone` | **Halftone Manga** | `MNG-07` | `uDots`, `uInkColor` (color), `uColorMix` |
+| Aesthetic | `solarize` | **Solarize / Acid** | `SLR-68` | `uFold`, `uAcid`, `uContrast` |
+| Aesthetic | `kaleidoscope` | **Liminal Mirror** | `MIR-08` | `uSlices`, `uSpin`, `uZoomIn` |
+| Aesthetic | `monochrome` | **Monochrome** | `MNO-01` | `uContrast`, `uGrain`, `uVignette` |
+| Aesthetic | `duotone` | **Black & Color** | `CLR-XX` | `uTintColor` (color), `uContrast`, `uCrush` |
+| Optics | `thermal` | **Thermal / FLIR** | `FLR-09` | `uGain`, `uBias`, `uNoise` |
+| Optics | `nightvision` | **Night Vision Gen-1** | `NVG-01` | `uGain`, `uScint`, `uTube` |
+| Optics | `aerochrome` | **Infrared Aerochrome** | `IRF-72` | `uShift`, `uContrast`, `uGrain` |
+| Optics | `wireframe` | **Wireframe** | `WIR-3D` | `uEdge`, `uGlow`, `uWireColor` (color), `uMix` |
+| Optics | `raw` | **Clean Camera** | `RAW-01` | `uExposure` |
 
 ### Adding a New Filter
 
@@ -74,6 +103,7 @@ myFilter: {
   name: "My Custom Tape",
   shortName: "Custom",
   code: "TAP-05",
+  category: "liminal", // "liminal" | "retro" | "aesthetic" | "optics"
   description: "Short description shown in FX Lab.",
   controls: [
     { uniform: "uAmount", label: "Effect Strength", min: 0, max: 2.0, step: 0.05, default: 1.0 }
@@ -81,7 +111,7 @@ myFilter: {
   fragmentShader: SHARED_GLSL_UTILS + `
     uniform float uAmount;
     void main() {
-      vec3 color = texture2D(uTexture, vTexCoord).rgb * uAmount;
+      vec3 color = sampleField(vTexCoord).rgb * uAmount;
       gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
     }
   `
