@@ -1,5 +1,5 @@
 {
-  "version": "1.5.2",
-  "build": "2026-12-02.28",
-  "notes": "Hotfix: restored non-scanline shader defaults while keeping softened scanlines and Backrooms VHS jelly & scanlines at 0.25."
+  "version": "1.6.0",
+  "build": "2026-12-03.32",
+  "notes": "True offline-first PWA (works 100% locally in Airplane Mode), strictly opt-in non-blocking updates, and fixed iOS standalone cold-boot bottom nav sizing."
 }

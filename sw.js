@@ -1,9 +1,58 @@
-// Minimal network-first service worker enabling PWA installation ("Add to Home Screen").
-// Intentionally does NOT call skipWaiting() or clients.claim() automatically so new
-// deployments never hijack or freeze an active camera session; updates are announced
-// in-app and only applied when the user explicitly taps Update.
-self.addEventListener("install", () => {
-  // Wait peacefully until the user chooses to apply the update.
+// Offline-first, cache-first PWA Service Worker for Limina.
+// Precaches the entire local app shell so Limina boots & shoots 100% locally
+// (including in Airplane Mode / zero-signal locations) without network errors.
+// Strips Cloudflare Pages' /index.html -> / redirect flag so iOS Safari never
+// throws "Response served by service worker has redirections".
+const CACHE_NAME = "limina-shell-2026-12-03.32";
+
+const PRECACHE_URLS = [
+  "./",
+  "./manifest.webmanifest",
+  "./manifest.webmanifest?v=32",
+  "./css/styles.css?v=32",
+  "./js/dev-lock.js?v=32",
+  "./js/filters.js?v=32",
+  "./js/camera.js?v=32",
+  "./js/main.js?v=32",
+  "./assets/favicon.svg",
+  "./assets/favicon.svg?v=32",
+  "./assets/logo.png",
+  "./assets/logo.png?v=32",
+  "./assets/mark.svg"
+];
+
+// iOS Safari rejects any navigation Response whose `.redirected` flag is true.
+// Rebuilding the Response with its body + headers produces a clean non-redirected Response.
+async function toCleanResponse(resp) {
+  if (!resp || !resp.redirected) return resp;
+  const body = await resp.arrayBuffer();
+  const headers = new Headers(resp.headers);
+  return new Response(body, {
+    status: resp.status,
+    statusText: resp.statusText,
+    headers
+  });
+}
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await Promise.all(
+        PRECACHE_URLS.map(async (url) => {
+          try {
+            const resp = await fetch(new Request(url, { cache: "reload" }));
+            if (resp && resp.ok) {
+              const clean = await toCleanResponse(resp);
+              await cache.put(url, clean);
+            }
+          } catch {
+            // Skip individual non-critical precache misses so install remains resilient
+          }
+        })
+      );
+    })
+  );
+  // Intentionally do NOT call skipWaiting() here; wait for explicit user Update action.
 });
 
 self.addEventListener("message", (event) => {
@@ -12,16 +61,76 @@ self.addEventListener("message", (event) => {
   }
 });
 
-self.addEventListener("activate", () => {
-  // Do not force-claim active clients mid-session.
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((key) => key !== CACHE_NAME)
+          .map((oldKey) => caches.delete(oldKey))
+      )
+    )
+  );
+  // Do not force-claim active camera sessions mid-recording.
 });
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+
   const url = new URL(event.request.url);
-  // Let cross-origin requests and version.json checks bypass the SW thread completely.
+  // Bypass SW for cross-origin URLs (e.g. GitHub avatar) and live version.json update checks
   if (url.origin !== self.location.origin || url.pathname.endsWith("/version.json")) {
     return;
   }
-  event.respondWith(fetch(event.request));
+
+  // App navigation: serve clean non-redirected cached "./" immediately for Airplane Mode & offline launch
+  if (event.request.mode === "navigate") {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(CACHE_NAME);
+        const cached = (await cache.match("./")) || (await caches.match("./"));
+        if (cached) return toCleanResponse(cached);
+
+        try {
+          const networkResp = await fetch(event.request);
+          if (networkResp && networkResp.ok) {
+            const clean = await toCleanResponse(networkResp);
+            cache.put("./", clean.clone()).catch(() => { });
+            return clean;
+          }
+          return toCleanResponse(networkResp);
+        } catch {
+          return new Response(
+            "<!doctype html><meta charset='utf-8'><title>Limina Offline</title><body style='background:#121519;color:#f5f2dc;font-family:sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;padding:2rem;text-align:center'><div><h1>Limina</h1><p>Open once while online to finish saving offline files.</p></div></body>",
+            { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } }
+          );
+        }
+      })()
+    );
+    return;
+  }
+
+  // Same-origin static assets: cache-first with clean non-redirected responses & safe offline fallback
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached =
+        (await cache.match(event.request)) ||
+        (await cache.match(event.request, { ignoreSearch: true })) ||
+        (await caches.match(event.request, { ignoreSearch: true }));
+      if (cached) return toCleanResponse(cached);
+
+      try {
+        const networkResp = await fetch(event.request);
+        if (networkResp && networkResp.ok && networkResp.type === "basic") {
+          const clean = await toCleanResponse(networkResp);
+          cache.put(event.request, clean.clone()).catch(() => { });
+          return clean;
+        }
+        return networkResp;
+      } catch {
+        return new Response("", { status: 504, statusText: "Offline" });
+      }
+    })()
+  );
 });

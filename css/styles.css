@@ -84,8 +84,8 @@
   /* Layout & Spacing */
   --topbar-height: 38px;
   --bottomnav-height: 46px;
-  --safe-top: env(safe-area-inset-top);
-  --safe-bottom: max(0px, calc(env(safe-area-inset-bottom) * 0.55));
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: max(0px, calc(env(safe-area-inset-bottom, 0px) * 0.55));
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
@@ -1546,8 +1546,54 @@ textarea.form-control {
   gap: 0.9rem;
 }
 
-/* Full-bleed edge-to-edge camera layout when on the Camera tab */
-body.tab-camera .app-main--studio {
+/* Full-bleed edge-to-edge camera layout when on the Camera tab.
+   Locks #app-shell to all 4 real viewport edges (flex column) so iOS standalone
+   PWAs never suffer cold-boot `position: fixed; bottom: 0` / `100dvh` nav drift. */
+body.tab-camera:not(.is-desktop-preview):not(.ui-lock-active) {
+  overflow: hidden;
+}
+
+body.tab-camera:not(.is-desktop-preview):not(.ui-lock-active) .app-shell {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-width: 600px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+body.tab-camera:not(.is-desktop-preview):not(.ui-lock-active) .app-topbar {
+  position: relative;
+  flex-shrink: 0;
+}
+
+body.tab-camera:not(.is-desktop-preview):not(.ui-lock-active) .app-main--studio {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+body.tab-camera:not(.is-desktop-preview):not(.ui-lock-active) .camera-stage {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+body.tab-camera:not(.is-desktop-preview):not(.ui-lock-active) .bottom-nav {
+  position: relative;
+  flex-shrink: 0;
+  left: auto;
+  right: auto;
+  bottom: auto;
+}
+
+body.tab-camera.is-desktop-preview .app-main--studio {
   padding: 0 0 calc(var(--bottomnav-height) + var(--safe-bottom));
   gap: 0;
 }
@@ -2941,8 +2987,9 @@ body.is-desktop-preview .camera-stage {
 
   /* Full-bleed landscape Camera stage (never overflows short landscape heights) */
   body.tab-camera:not(.ui-lock-active) .camera-stage {
+    flex: 1;
     min-height: 0;
-    height: calc(100dvh - var(--topbar-height) - env(safe-area-inset-top) - var(--bottomnav-height) - env(safe-area-inset-bottom));
+    height: auto;
   }
 
   /* Safe-area HUD padding clear of notch & right shutter dock */

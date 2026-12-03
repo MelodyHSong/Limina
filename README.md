@@ -22,7 +22,7 @@ Built by **Paper Saucer Softworks**, a division of **Cassiopeia Studios**.
 - **Live FX & Shader Lab**: Keeps the filtered camera feed pinned compactly at the top while you filter by category (`All`, `Liminal`, `Retro`, `Aesthetic`, `Optics`) and tune every GLSL uniform slider and custom tint color picker in real time, persisted automatically in `localStorage`.
 - **Session Tapes & Native Share Sheet**: All recorded clips (`MP4` / `WebM`) and snapshots (`PNG`) are stored locally in memory for the active session with playback, native iOS/Android Share Sheet support (`navigator.share`), and download fallback.
 - **100% On-Device Privacy**: All camera frames, shaders, and recordings are processed strictly in your device's browser—nothing is ever uploaded to external servers.
-- **PWA Install, Orientation Lock & Auto-Update Checker**: Installable to Home Screen (`manifest.webmanifest` + `sw.js`), portrait UI orientation lock (`screen.orientation` + iOS counter-rotation), and automatic `version.json` update notifications.
+- **Offline-First PWA, Orientation Lock & Opt-In Updates**: Precaches the entire local app shell (`manifest.webmanifest` + cache-first `sw.js`) so Limina launches and films even in Airplane Mode with zero network access, locks portrait UI orientation (`screen.orientation` + iOS counter-rotation), and announces updates via `version.json` without ever forcing mid-session reloads.
 - **Tape Dark & Fluorescent Themes**: Switch between Limina's dark camcorder slate palette (`#121519`) and warm Level-0 fluorescent light mode (`#f3efe2`), synced with `<meta name="theme-color">`.
 - **Desktop Browser Gate & Passcode-Locked Dev Suite**: Politely directs desktop visitors to open Limina on a handheld device, while keeping the Desktop Mobile Frame preview, runtime diagnostics, synthetic test signal, and UI test modals locked behind an obfuscated `.env` passcode.
 
@@ -38,7 +38,7 @@ Limina/
 ├── README.md               # Project & developer documentation
 ├── index.html              # Mobile-first Limina Camera Studio shell
 ├── manifest.webmanifest    # PWA manifest for "Add to Home Screen"
-├── sw.js                   # Minimal network-first PWA service worker
+├── sw.js                   # Offline-first cache-first PWA service worker
 ├── version.json            # Live release version & build manifest for auto-updates
 ├── prototype.html          # Original single-file WebGL prototype (reference)
 ├── assets/
