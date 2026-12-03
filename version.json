@@ -1,5 +1,5 @@
 {
-  "version": "1.4.0",
-  "build": "2026-12-01.23",
-  "notes": "9 new WebGL shaders (Poolrooms, Frutiger Aero, Jirai-Kei, Monochrome, True Black & White, Black & Custom Color, Cyber Punk, ASCII, Wireframe) with live custom color pickers."
+  "version": "1.5.0-dev",
+  "build": "2026-12-02.24",
+  "notes": "16 new WebGL shaders (29 total) spanning Liminal, Retro, Aesthetic & Optics — including Analog Horror, Thermal FLIR, Night Vision, Bodycam, Signal Static, Game Boy Camera, PS1 Low-Bit, 2000s Flip Phone, CRT Shadow Mask, Vaporwave, Weirdcore, Y2K Chrome, Halftone Manga, Infrared Aerochrome, Solarize & Liminal Mirror — plus FX Lab category filter pills."
 }

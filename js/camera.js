@@ -314,6 +314,7 @@
     let fieldParity = 0;
     let fieldPrimed = false;
     let openTray = null; // null | "effects" | "format"
+    let activeCategory = "all";
     const sessionTapes = [];
 
     const testSignal = createTestSignalGenerator();
@@ -335,6 +336,7 @@
     const hudFormatEl = document.getElementById("hud-format-stamp");
 
     const quickFilterChipsEl = document.getElementById("quick-filter-chips");
+    const fxCategoryPillsEl = document.getElementById("fx-category-pills");
     const fxFilterCardsEl = document.getElementById("fx-filter-cards");
     const fxActiveNameEl = document.getElementById("fx-active-name");
     const fxActiveDescEl = document.getElementById("fx-active-desc");
@@ -651,6 +653,37 @@
     // -----------------------------------------------------------------------
     // Filter Selectors & Dynamic Sliders UI
     // -----------------------------------------------------------------------
+    function renderCategoryPills() {
+      if (!fxCategoryPillsEl) return;
+      const categories = Array.isArray(window.LIMINA_FILTER_CATEGORIES)
+        ? window.LIMINA_FILTER_CATEGORIES
+        : [{ id: "all", label: "All" }];
+      const entries = Object.values(filters);
+
+      fxCategoryPillsEl.innerHTML = "";
+      for (const cat of categories) {
+        const count =
+          cat.id === "all"
+            ? entries.length
+            : entries.filter((def) => def.category === cat.id).length;
+        const isActive = cat.id === activeCategory;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.role = "tab";
+        btn.className = `fx-category-pill${isActive ? " is-active" : ""}`;
+        btn.dataset.categoryId = cat.id;
+        btn.setAttribute("aria-selected", String(isActive));
+        btn.innerHTML = `<span>${cat.label}</span><span class="fx-category-pill__count">${count}</span>`;
+        btn.addEventListener("click", () => {
+          if (activeCategory === cat.id) return;
+          activeCategory = cat.id;
+          renderCategoryPills();
+          renderFilterSelectors();
+        });
+        fxCategoryPillsEl.appendChild(btn);
+      }
+    }
+
     function renderFilterSelectors() {
       if (quickFilterChipsEl) {
         quickFilterChipsEl.innerHTML = "";
@@ -669,6 +702,7 @@
       if (fxFilterCardsEl) {
         fxFilterCardsEl.innerHTML = "";
         for (const [id, def] of Object.entries(filters)) {
+          if (activeCategory !== "all" && def.category !== activeCategory) continue;
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = `fx-preset-card${id === appState.activeFilter ? " is-active" : ""}`;
@@ -1801,6 +1835,7 @@
     }
 
     // Initial UI render + kick off animation loop
+    renderCategoryPills();
     renderFilterSelectors();
     renderFilterSliders();
     renderTapesGallery();
