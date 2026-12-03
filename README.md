@@ -9,7 +9,7 @@ Built by **Paper Saucer Softworks**, a division of **Cassiopeia Studios**.
 ## Features
 
 - **Full-Bleed Mobile Viewfinder**: Edge-to-edge WebGL canvas framed with subtle camcorder reticle brackets, live channel tag, date & format stamp, thin left-aligned direct-drag **Vertical Zoom Bar** (`1.0×`–`4.0×`), floating right-side quick controls (**Flip**, **HUD**, **Mic**), and collapsible **Effects** & **Format** trays.
-- **Authentic Tape Defaults (`4:3` & `29.97i`)**: Defaults to classic `4:3 (1.33:1)` live center-crop and authentic NTSC `29.97 fps / 59.94i` interlaced field weaving—switchable anytime from the **Format** tray or **Settings** (`4:3`, `16:9`, `9:16`, `Full Sensor`; `29.97i`, `24p`, `30p`, `60p`; `480p`, `720p`, `1080p`).
+- **Flexible Format Controls (`Full · 60p · 1080p` Default)**: Defaults to native `Full Sensor`, smooth `60p`, and `1080p Full HD`—switchable anytime from the **Format** tray or **Settings** to authentic tape modes (`4:3`, `16:9`, `9:16`, `Full Sensor`; `29.97i / 59.94` NTSC interlaced, `24p`, `30p`, `60p`; `480p`, `720p`, `1080p`).
 - **Tap-for-Photo & Hold-for-Video Shutter**:
   - **Default (`Photo` mode)**: Quick tap snaps a full-resolution filtered PNG with instant shutter flash, thumbnail preview, and an actionable **Share / Save** toast.
   - **Press & Hold (~360 ms)**: Smoothly fills a red radial hold ring and locks into **hands-free video recording** until you tap the shutter button again to stop.

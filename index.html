@@ -24,10 +24,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>LIMINA — Found Footage Camera Studio</title>
 
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=24">
-  <link rel="apple-touch-icon" href="assets/logo.png?v=24">
-  <link rel="manifest" href="manifest.webmanifest?v=24">
-  <link rel="stylesheet" href="css/styles.css?v=24">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=25">
+  <link rel="apple-touch-icon" href="assets/logo.png?v=25">
+  <link rel="manifest" href="manifest.webmanifest?v=25">
+  <link rel="stylesheet" href="css/styles.css?v=25">
 </head>
 <body class="tab-camera">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -255,7 +255,7 @@
           </div>
           <div class="viewfinder-hud__meta">
             <span class="hud-stamp" id="hud-date-stamp">NOV 30 2026</span>
-            <span class="hud-stamp" id="hud-format-stamp">4:3 · 29.97i</span>
+            <span class="hud-stamp" id="hud-format-stamp">FULL · 60p</span>
           </div>
         </div>
 
@@ -330,27 +330,27 @@
               <div class="format-tray__row">
                 <span class="format-tray__label">Ratio</span>
                 <div class="format-tray__pills" id="quick-ratio-pills" role="group" aria-label="Aspect Ratio">
-                  <button type="button" class="format-pill is-active" data-quick-ratio="4:3">4:3</button>
+                  <button type="button" class="format-pill" data-quick-ratio="4:3">4:3</button>
                   <button type="button" class="format-pill" data-quick-ratio="16:9">16:9</button>
                   <button type="button" class="format-pill" data-quick-ratio="9:16">9:16</button>
-                  <button type="button" class="format-pill" data-quick-ratio="full">Full</button>
+                  <button type="button" class="format-pill is-active" data-quick-ratio="full">Full</button>
                 </div>
               </div>
               <div class="format-tray__row">
                 <span class="format-tray__label">FPS</span>
                 <div class="format-tray__pills" id="quick-fps-pills" role="group" aria-label="Frame Rate">
-                  <button type="button" class="format-pill is-active" data-quick-fps="29.97i">29.97i</button>
+                  <button type="button" class="format-pill" data-quick-fps="29.97i">29.97i</button>
                   <button type="button" class="format-pill" data-quick-fps="24p">24p</button>
                   <button type="button" class="format-pill" data-quick-fps="30p">30p</button>
-                  <button type="button" class="format-pill" data-quick-fps="60p">60p</button>
+                  <button type="button" class="format-pill is-active" data-quick-fps="60p">60p</button>
                 </div>
               </div>
               <div class="format-tray__row">
                 <span class="format-tray__label">Res</span>
                 <div class="format-tray__pills" id="quick-res-pills" role="group" aria-label="Resolution">
                   <button type="button" class="format-pill" data-quick-res="480p">480p</button>
-                  <button type="button" class="format-pill is-active" data-quick-res="720p">720p</button>
-                  <button type="button" class="format-pill" data-quick-res="1080p">1080p</button>
+                  <button type="button" class="format-pill" data-quick-res="720p">720p</button>
+                  <button type="button" class="format-pill is-active" data-quick-res="1080p">1080p</button>
                 </div>
               </div>
             </div>
@@ -543,29 +543,29 @@
           <div class="form-group" style="margin-top: 0.25rem; margin-bottom: 0.85rem;">
             <label for="pref-ratio-select">Aspect Ratio</label>
             <select id="pref-ratio-select" class="form-control">
-              <option value="4:3" selected>4:3 (1.33:1) — Recommended (Authentic Tape)</option>
+              <option value="full" selected>Full Sensor (Native) — Default</option>
+              <option value="4:3">4:3 (1.33:1) — Authentic Tape</option>
               <option value="16:9">16:9 (1.78:1) — Modern Widescreen</option>
               <option value="9:16">9:16 — Modern Vertical Mobile</option>
-              <option value="full">Full Sensor (Native)</option>
             </select>
           </div>
 
           <div class="form-group" style="margin-bottom: 0.85rem;">
             <label for="pref-fps-select">Frame Rate &amp; Scan</label>
             <select id="pref-fps-select" class="form-control">
-              <option value="29.97i" selected>29.97 fps · 59.94 fields/s (NTSC) — Recommended</option>
+              <option value="60p" selected>60 fps — Modern Smooth (Default)</option>
+              <option value="29.97i">29.97 fps · 59.94 fields/s (Authentic NTSC)</option>
               <option value="24p">23.976 fps — Modern Cinema</option>
               <option value="30p">30 fps — Modern Progressive</option>
-              <option value="60p">60 fps — Modern Smooth</option>
             </select>
           </div>
 
           <div class="form-group" style="margin-bottom: 0.9rem;">
             <label for="pref-resolution-select">Target Camera Resolution</label>
             <select id="pref-resolution-select" class="form-control">
+              <option value="1080p" selected>1080p Full HD (1920×1080) — Default</option>
+              <option value="720p">720p Balanced HD (1280×720)</option>
               <option value="480p">480p Retro VHS (640×480)</option>
-              <option value="720p" selected>720p Balanced HD (1280×720)</option>
-              <option value="1080p">1080p Full HD (1920×1080)</option>
             </select>
           </div>
 
@@ -779,7 +779,7 @@ node scripts/sync-passcode.mjs</code></pre>
           </div>
 
           <p class="text-muted">
-            A mobile-first, zero-dependency WebGL camera studio for capturing Backrooms VHS, Sublevel CCTV, and Dreamcore footage directly on your device—with zero server uploads.
+            A mobile-first, zero-dependency WebGL camera studio with 29 real-time shaders—from Backrooms VHS and Poolrooms to Thermal FLIR, Game Boy Camera, and Y2K Chrome—running 100% on your device with zero server uploads.
           </p>
 
           <div class="about-studio-pill">
@@ -809,16 +809,55 @@ node scripts/sync-passcode.mjs</code></pre>
             </details>
 
             <details class="doc-accordion">
-              <summary class="doc-accordion__summary">Camera Aesthetics &amp; FX Lab</summary>
+              <summary class="doc-accordion__summary">Camera Aesthetics &amp; FX Lab (29 Shaders)</summary>
               <div class="doc-accordion__body">
+                <h4 class="doc-cat-heading">Liminal (6)</h4>
                 <ul class="feature-list" style="margin-top: 0;">
-                  <li><strong><code>CH-00</code> Backrooms VHS:</strong> Vertical stretch, barrel warp, jelly tape wave, chroma bleed halo, scanlines &amp; grain.</li>
+                  <li><strong><code>CH-00</code> Backrooms VHS:</strong> Vertical stretch, barrel warp, jelly tape wave, YIQ chroma smear, scanlines &amp; grain.</li>
+                  <li><strong><code>PLR-37</code> Poolrooms:</strong> Submerged turquoise tile caustics, humid misty depth &amp; soft ceramic bloom.</li>
                   <li><strong><code>CAM-04</code> Sublevel CCTV:</strong> Wide security fisheye, rolling hum bar, low-light static &amp; green phosphor tint.</li>
-                  <li><strong><code>REM-09</code> Dreamcore Halation:</strong> Soft highlight bloom, radial prism dispersion &amp; lifted nostalgic warmth.</li>
-                  <li><strong><code>RAW-01</code> Clean Camera:</strong> Direct live sensor feed with brightness trim.</li>
+                  <li><strong><code>ANL-96</code> Analog Horror:</strong> Crushed ink shadows, ghostly bleached highlights, horizontal VHS dropouts &amp; tape snow.</li>
+                  <li><strong><code>CHN-03</code> Signal Static:</strong> Dead-channel RF snow, double-vision broadcast ghosting &amp; rolling horizontal sync drift.</li>
+                  <li><strong><code>BDC-12</code> Bodycam / Dashcam:</strong> Wide-angle optical warp, blown-out clipped highlights &amp; MPEG compression blocks.</li>
                 </ul>
-                <p class="text-muted" style="margin-top: 0.65rem; font-size: 0.84rem;">
-                  Open <strong>FX Lab</strong> to adjust every shader slider live against a sticky preview. All slider values persist automatically in <code>localStorage</code>.
+
+                <h4 class="doc-cat-heading">Retro (6)</h4>
+                <ul class="feature-list" style="margin-top: 0;">
+                  <li><strong><code>GBC-98</code> Game Boy Camera:</strong> 4-shade olive-green LCD palette, 4×4 Bayer ordered dithering &amp; pixel grid.</li>
+                  <li><strong><code>PSX-95</code> PS1 / Low-Bit:</strong> 320p pixel scaling, 15-bit color quantization &amp; classic PlayStation Bayer dithering.</li>
+                  <li><strong><code>VGA-04</code> 2000s Flip Phone:</strong> Soft VGA lens blur, purple/green color fringing &amp; crunchy 3GP/JPEG compression.</li>
+                  <li><strong><code>CRT-88</code> CRT Shadow Mask:</strong> Curved glass tube warp, RGB aperture grille phosphor triads &amp; warm phosphor glow.</li>
+                  <li><strong><code>ASC-80</code> ASCII:</strong> Real-time bitmap character grid driven by live scene luminance with custom terminal color.</li>
+                  <li><strong><code>1BT-00</code> True Black &amp; White:</strong> Pure 1-bit monochrome ink &amp; paper threshold with crisp Bayer dithering &amp; invert.</li>
+                </ul>
+
+                <h4 class="doc-cat-heading">Aesthetic (12)</h4>
+                <ul class="feature-list" style="margin-top: 0;">
+                  <li><strong><code>REM-09</code> Dreamcore Halation:</strong> Soft highlight bloom, radial prism dispersion &amp; lifted nostalgic warmth.</li>
+                  <li><strong><code>W7-08</code> Frutiger Aero:</strong> Crisp aqua-emerald vibrance, glossy glassy sheen &amp; luminous sky highlight bloom.</li>
+                  <li><strong><code>JRK-02</code> Jirai-Kei:</strong> Porcelain highlights, crushed gothic shadows, muted dusty-rose tint &amp; moody film grain.</li>
+                  <li><strong><code>VPW-84</code> Vaporwave:</strong> Hot-magenta &amp; electric-cyan sunset palette, VHS chroma smear &amp; dreamy neon glow.</li>
+                  <li><strong><code>WRD-??</code> Weirdcore:</strong> Uncanny oversaturated primaries, harsh JPEG unsharp halos &amp; eerie slow spatial drift.</li>
+                  <li><strong><code>Y2K-00</code> Y2K Chrome:</strong> Metallic liquid-silver highlights, icy cyan-lilac bloom &amp; 2000s music-video fisheye.</li>
+                  <li><strong><code>CPK-77</code> Cyber Punk:</strong> Neon cyan-magenta night grade, chromatic RGB split, glitch slices &amp; CRT bloom.</li>
+                  <li><strong><code>MNG-07</code> Halftone Manga:</strong> Rotated newspaper/manga halftone dot screen with customizable ink color picker.</li>
+                  <li><strong><code>SLR-68</code> Solarize / Acid:</strong> Sabattier tonal inversion folds &amp; psychedelic trippy hue shift.</li>
+                  <li><strong><code>MIR-08</code> Liminal Mirror:</strong> Radial kaleidoscope symmetry with adjustable slice count, slow spin &amp; zoom.</li>
+                  <li><strong><code>MNO-01</code> Monochrome:</strong> Classic silver-halide grayscale with S-curve contrast, organic grain &amp; soft vignette.</li>
+                  <li><strong><code>CLR-XX</code> Black &amp; Color:</strong> Pure black shadows fading into any custom user-selected color tint.</li>
+                </ul>
+
+                <h4 class="doc-cat-heading">Optics (5)</h4>
+                <ul class="feature-list" style="margin-top: 0;">
+                  <li><strong><code>FLR-09</code> Thermal / FLIR:</strong> Ironbow false-color heat map (indigo → magenta → orange → white-hot) with sensor noise.</li>
+                  <li><strong><code>NVG-01</code> Night Vision Gen-1:</strong> Phosphor-green image intensifier, sparkling photon scintillation &amp; circular optical tube.</li>
+                  <li><strong><code>IRF-72</code> Infrared Aerochrome:</strong> Surreal Kodak Aerochrome false-color IR look shifting foliage into crimson &amp; magenta.</li>
+                  <li><strong><code>WIR-3D</code> Wireframe:</strong> Real-time Sobel edge detection rendering glowing vector outlines in any custom color.</li>
+                  <li><strong><code>RAW-01</code> Clean Camera:</strong> Direct live sensor feed with straightforward brightness trim.</li>
+                </ul>
+
+                <p class="text-muted" style="margin-top: 0.75rem; font-size: 0.84rem;">
+                  Open <strong>FX Lab</strong> to filter by category and tune every shader slider &amp; custom color picker live against a sticky preview. All settings persist automatically in <code>localStorage</code>.
                 </p>
               </div>
             </details>
@@ -1154,9 +1193,9 @@ SOFTWARE.</pre>
        ===================================================================== -->
   <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="js/dev-lock.js?v=24" defer></script>
-  <script src="js/filters.js?v=24" defer></script>
-  <script src="js/camera.js?v=24" defer></script>
-  <script src="js/main.js?v=24" defer></script>
+  <script src="js/dev-lock.js?v=25" defer></script>
+  <script src="js/filters.js?v=25" defer></script>
+  <script src="js/camera.js?v=25" defer></script>
+  <script src="js/main.js?v=25" defer></script>
 </body>
 </html>

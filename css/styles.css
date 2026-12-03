@@ -2813,6 +2813,20 @@ body.is-desktop-preview .camera-stage {
   overflow-wrap: anywhere;
 }
 
+.doc-cat-heading {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0.95rem 0 0.45rem;
+}
+
+.doc-cat-heading:first-child {
+  margin-top: 0;
+}
+
 .license-summary {
   font-size: 0.9rem;
   line-height: 1.62;

@@ -1,5 +1,5 @@
 {
   "version": "1.5.0-dev",
-  "build": "2026-12-02.24",
-  "notes": "16 new WebGL shaders (29 total) spanning Liminal, Retro, Aesthetic & Optics — including Analog Horror, Thermal FLIR, Night Vision, Bodycam, Signal Static, Game Boy Camera, PS1 Low-Bit, 2000s Flip Phone, CRT Shadow Mask, Vaporwave, Weirdcore, Y2K Chrome, Halftone Manga, Infrared Aerochrome, Solarize & Liminal Mirror — plus FX Lab category filter pills."
+  "build": "2026-12-02.25",
+  "notes": "29 live WebGL shaders with FX Lab categories, Full/60p/1080p default format, full shader catalog in About guide, and non-blocking opt-in PWA updates."
 }
