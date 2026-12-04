@@ -21,7 +21,12 @@ Built by **Paper Saucer Softworks**, a division of **Cassiopeia Studios**.
   - **Optics (5)**: Thermal / FLIR, Night Vision Gen-1, Infrared Aerochrome, Wireframe, Clean Camera.
 - **Optional Preset Audio FX & Procedural Ambient (100% Offline)**: Off by default and toggleable via the right-rail **Audio FX** button (`FX Off → Distort → Ambient → FX + Amb`) or **Settings**—applies per-preset Web Audio microphone distortion/EQ/echo and synthesized background ambient beds (60 Hz fluorescent hum, Poolrooms cavern resonance, CCTV intercom buzz, RF static, 8-bit crunch, dreamy pads) directly into recorded videos with zero external audio files and zero speaker feedback.
 - **Live FX & Shader Lab**: Keeps the filtered camera feed pinned compactly at the top while you filter by category (`All`, `Liminal`, `Retro`, `Aesthetic`, `Optics`), audition each preset's ambient soundscape, and tune every GLSL uniform slider and custom tint color picker in real time, persisted automatically in `localStorage`.
-- **Session Tapes & Native Share Sheet**: All recorded clips (`MP4` / `WebM`) and snapshots (`PNG`) are stored locally in memory for the active session with playback, native iOS/Android Share Sheet support (`navigator.share`), and download fallback.
+- **Expanded Studio Tools (Burger Menu)**:
+  - **Import Photo / Video ("Tape Deck" Mode)**: Load any existing photo or clip from your phone and run all 29 live WebGL shaders, color pickers, and sliders on it locally before exporting.
+  - **Optional Burn-In Camcorder Stamp**: Bake authentic retro OSD (`REC ●`, `SP`, battery, live timecode, and selectable era dates: Real Date, `1996`, `1999`, `2004`, or `ERR // ??`) directly into exported PNGs and MP4/WebM videos.
+  - **Live Glitch Kick, Self-Timer (`3s`/`10s`), Torch / Front Screen-Flash, 3×3 Grid & Pinch-to-Zoom**: Trigger 0.5s VHS tracking tears + audio crackle bursts mid-recording, shoot hands-free with countdown timers, and pinch-zoom directly on the viewfinder.
+- **Persistent On-Device Tapes (IndexedDB) & Native Share Sheet**: Recorded clips (`MP4` / `WebM`) and snapshots (`PNG`) persist locally in IndexedDB across reloads and Airplane Mode sessions with a storage readout, native Share Sheet (`navigator.share`), and download fallback.
+- **Favorites (`★`) & Saved Custom Looks**: Star favorite shaders to pin them first in the Camera Effects strip and save reusable custom slider/color combinations in FX Lab.
 - **100% On-Device Privacy**: All camera frames, shaders, and recordings are processed strictly in your device's browser—nothing is ever uploaded to external servers.
 - **Offline-First PWA, Orientation Lock & Opt-In Updates**: Precaches the entire local app shell (`manifest.webmanifest` + cache-first `sw.js`) so Limina launches and films even in Airplane Mode with zero network access, locks portrait UI orientation (`screen.orientation` + iOS counter-rotation), and announces updates via `version.json` without ever forcing mid-session reloads.
 - **Tape Dark & Fluorescent Themes**: Switch between Limina's dark camcorder slate palette (`#121519`) and warm Level-0 fluorescent light mode (`#f3efe2`), synced with `<meta name="theme-color">`.
@@ -53,7 +58,8 @@ Limina/
 │   ├── camera.js           # WebGL pipeline, shutter controller, recorder & Tapes
 │   ├── dev-lock.js         # Auto-generated obfuscated SHA-256 passcode verifier
 │   ├── filters.js          # GLSL fragment shader & parameter registry
-│   └── main.js             # Desktop gate, dev lock, theme switcher, tabs & toasts
+│   ├── main.js             # Desktop gate, dev lock, theme switcher, tabs & toasts
+│   └── tapes-db.js         # IndexedDB local persistence layer for Recorded Tapes
 └── scripts/
     └── sync-passcode.mjs   # Regenerates js/dev-lock.js from local .env
 ```

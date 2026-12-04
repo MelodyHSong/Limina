@@ -729,7 +729,7 @@
     return bus;
   }
 
-  function buildMicBranch(ctx, micStream, micCfg, applyFx, targetNode, cleanupList) {
+  function buildMicBranch(ctx, micStream, micCfg, applyFx, distortionLevel, targetNode, cleanupList) {
     if (!micStream) return;
     const audioTracks = micStream.getAudioTracks();
     if (!audioTracks || audioTracks.length === 0) return;
@@ -738,7 +738,8 @@
     const source = ctx.createMediaStreamSource(micOnlyStream);
     const nodes = [source];
 
-    if (!applyFx || !micCfg) {
+    const intensity = Math.max(0, Math.min(1, Number(distortionLevel)));
+    if (!applyFx || !micCfg || intensity <= 0.01) {
       source.connect(targetNode);
       cleanupList.push(() => {
         try { source.disconnect(); } catch { /* ignore */ }
@@ -751,7 +752,7 @@
     if (micCfg.hp) {
       const hp = ctx.createBiquadFilter();
       hp.type = "highpass";
-      hp.frequency.value = micCfg.hp;
+      hp.frequency.value = 30 + (micCfg.hp - 30) * intensity;
       head.connect(hp);
       head = hp;
       nodes.push(hp);
@@ -760,7 +761,7 @@
     if (micCfg.lp) {
       const lp = ctx.createBiquadFilter();
       lp.type = "lowpass";
-      lp.frequency.value = micCfg.lp;
+      lp.frequency.value = 18000 - (18000 - micCfg.lp) * intensity;
       head.connect(lp);
       head = lp;
       nodes.push(lp);
@@ -770,16 +771,17 @@
       const mid = ctx.createBiquadFilter();
       mid.type = "peaking";
       mid.frequency.value = micCfg.midFreq;
-      mid.gain.value = micCfg.midGain;
+      mid.gain.value = micCfg.midGain * intensity;
       mid.Q.value = micCfg.midQ || 1.0;
       head.connect(mid);
       head = mid;
       nodes.push(mid);
     }
 
-    if (micCfg.drive && micCfg.drive > 0.02) {
+    const scaledDrive = (micCfg.drive || 0) * (0.25 + 1.05 * intensity);
+    if (scaledDrive > 0.02) {
       const shaper = ctx.createWaveShaper();
-      shaper.curve = getCurve(micCfg.curve || "tape", micCfg.drive);
+      shaper.curve = getCurve(micCfg.curve || "tape", scaledDrive);
       shaper.oversample = "2x";
       head.connect(shaper);
       head = shaper;
@@ -787,7 +789,8 @@
     }
 
     // Optional feedback echo (Poolrooms cavern, Dreamcore/Vaporwave wash, Wireframe comb)
-    if (micCfg.echoTime && micCfg.echoTime > 0 && micCfg.echoWet > 0) {
+    const scaledWet = (micCfg.echoWet || 0) * intensity;
+    if (micCfg.echoTime && micCfg.echoTime > 0 && scaledWet > 0.01) {
       const dryGain = ctx.createGain();
       dryGain.gain.value = 1.0;
       head.connect(dryGain);
@@ -804,7 +807,7 @@
       fb.gain.value = Math.min(0.62, micCfg.echoFeedback || 0.25);
 
       const wetGain = ctx.createGain();
-      wetGain.gain.value = Math.min(0.65, micCfg.echoWet);
+      wetGain.gain.value = Math.min(0.65, scaledWet);
 
       head.connect(delay);
       delay.connect(damp);
@@ -830,6 +833,7 @@
     const {
       micEnabled = true,
       fxEnabled = false,
+      distortionLevel = 0.7,
       ambientEnabled = false,
       ambientLevel = 0.35
     } = options;
@@ -865,7 +869,7 @@
     });
 
     if (micEnabled && micStream) {
-      buildMicBranch(ctx, micStream, profile.mic, shouldProcessFx, comp, cleanupList);
+      buildMicBranch(ctx, micStream, profile.mic, shouldProcessFx, distortionLevel, comp, cleanupList);
     }
 
     if (shouldPlayAmbient) {
@@ -881,6 +885,35 @@
     return {
       track,
       profile,
+      triggerGlitchBurst() {
+        try {
+          const now = ctx.currentTime;
+          const bufs = getNoiseBuffers(ctx);
+          const src = ctx.createBufferSource();
+          src.buffer = bufs.white;
+          const bp = ctx.createBiquadFilter();
+          bp.type = "bandpass";
+          bp.frequency.setValueAtTime(1900, now);
+          bp.frequency.exponentialRampToValueAtTime(620, now + 0.36);
+          bp.Q.value = 1.2;
+
+          const env = ctx.createGain();
+          env.gain.setValueAtTime(0.001, now);
+          env.gain.linearRampToValueAtTime(0.28, now + 0.025);
+          env.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+
+          src.connect(bp);
+          bp.connect(env);
+          env.connect(comp);
+          src.start(now);
+          src.stop(now + 0.4);
+          src.onended = () => {
+            try { src.disconnect(); bp.disconnect(); env.disconnect(); } catch { /* ignore */ }
+          };
+        } catch {
+          // Ignore transient glitch audio errors
+        }
+      },
       stop() {
         cleanupList.forEach((fn) => fn());
         try { track.stop(); } catch { /* ignore */ }

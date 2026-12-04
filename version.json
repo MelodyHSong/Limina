@@ -1,5 +1,5 @@
 {
-  "version": "1.7.0-dev",
-  "build": "2026-12-03.33",
-  "notes": "Optional per-preset Web Audio distortion/EQ/echo & procedural background ambient soundscapes for recorded videos (off by default, 100% offline), with a right-rail Audio FX mode button, Settings mix controls, and FX Lab sound preview."
+  "version": "1.8.0-dev",
+  "build": "2026-12-03.34",
+  "notes": "Expanded Studio Tools in the Burger Menu: Burn-In Camcorder Stamp & Era Dates, Photo/Video Tape Deck Importer, Persistent IndexedDB Tapes, Favorite Shaders & Custom Looks, Pinch-to-Zoom, Live Glitch Kick, Self-Timer, Torch/Screen Flash & Distortion Intensity slider."
 }
