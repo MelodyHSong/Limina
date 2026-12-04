@@ -832,6 +832,7 @@ body.is-desktop-preview .bottom-nav {
   border: 1px solid var(--border-color);
   background: var(--surface-bg);
   color: var(--text-heading);
+  text-decoration: none;
   font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;

@@ -24,10 +24,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>LIMINA — Found Footage Camera Studio</title>
 
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=35">
-  <link rel="apple-touch-icon" href="assets/logo.png?v=35">
-  <link rel="manifest" href="manifest.webmanifest?v=35">
-  <link rel="stylesheet" href="css/styles.css?v=35">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=36">
+  <link rel="apple-touch-icon" href="assets/logo.png?v=36">
+  <link rel="manifest" href="manifest.webmanifest?v=36">
+  <link rel="stylesheet" href="css/styles.css?v=36">
 </head>
 <body class="tab-camera">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -182,17 +182,18 @@
 
         <div class="drawer-section-label">Studio Tools</div>
         <div class="drawer-tools" role="group" aria-label="Expanded Camera Studio Tools">
-          <button type="button" class="drawer-tool-btn drawer-tool-btn--accent" id="drawer-import-btn">
+          <a href="./darkroom/" class="drawer-tool-btn drawer-tool-btn--accent" id="drawer-darkroom-link">
             <span class="drawer-tool-btn__left">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <rect x="3" y="3" width="18" height="18" rx="2"></rect>
-                <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                <polyline points="21 15 16 10 5 21"></polyline>
+                <circle cx="12" cy="12" r="4"></circle>
+                <line x1="12" y1="3" x2="12" y2="8"></line>
+                <line x1="12" y1="16" x2="12" y2="21"></line>
               </svg>
-              <span>Import Photo / Video</span>
+              <span>Darkroom Photo Lab</span>
             </span>
-            <span class="drawer-tool-chip">Deck</span>
-          </button>
+            <span class="drawer-tool-chip is-on">3D Lab</span>
+          </a>
 
           <button type="button" class="drawer-tool-btn" id="drawer-stamp-btn">
             <span class="drawer-tool-btn__left">
@@ -341,7 +342,6 @@
         <video id="camera-video" playsinline muted autoplay hidden></video>
         <canvas id="glcanvas" aria-label="Filtered live camera feed"></canvas>
         <div id="camera-flash" class="camera-flash" aria-hidden="true"></div>
-        <input type="file" id="media-import-input" accept="image/*,video/*" hidden>
         <div id="viewfinder-grid" class="viewfinder-grid" hidden aria-hidden="true"></div>
 
         <!-- Self-Timer Countdown Overlay -->
@@ -350,14 +350,6 @@
           <small>Tap to cancel</small>
         </div>
 
-        <!-- Tape Deck Imported Photo / Video Banner -->
-        <div id="import-banner" class="import-banner" hidden>
-          <span class="import-banner__label" id="import-banner-label">DECK PHOTO</span>
-          <div class="import-banner__actions">
-            <button type="button" class="btn btn--primary" id="import-save-btn" style="flex: 1;">Export PNG</button>
-            <button type="button" class="btn" id="import-exit-btn">Live Cam</button>
-          </div>
-        </div>
 
         <!-- Floating Live Glitch Kick Trigger (Appears while recording) -->
         <button type="button" class="glitch-kick-btn" id="glitch-kick-btn" hidden aria-label="Trigger live VHS tracking glitch burst">
@@ -643,7 +635,7 @@
           </p>
           <div class="btn-group" style="justify-content: center;">
             <button type="button" class="btn btn--primary" data-tab-link="camera">Open Camera</button>
-            <button type="button" class="btn" id="tapes-import-btn">Import Media</button>
+            <a href="./darkroom/" class="btn" id="tapes-darkroom-link">Open Darkroom</a>
           </div>
         </article>
 
@@ -799,7 +791,7 @@
           <div class="dev-toggle-row" id="pref-update-row" style="margin-bottom: 0;">
             <div class="dev-toggle-row__info">
               <span class="dev-toggle-row__title">App Updates</span>
-              <span class="dev-toggle-row__desc" id="pref-update-status">v1.8.0-dev &bull; Up to date</span>
+              <span class="dev-toggle-row__desc" id="pref-update-status">v1.9.0-dev &bull; Up to date</span>
             </div>
             <button type="button" class="btn" id="pref-update-btn" style="min-height: 38px; padding: 0.35rem 0.85rem; font-size: 0.8rem;">
               Check
@@ -984,7 +976,7 @@ node scripts/sync-passcode.mjs</code></pre>
         <article class="card card--hero viewfinder-frame about-hero">
           <div class="hero-hud">
             <span class="tag-badge">LIMINA // DOCS</span>
-            <span class="rec-pill" aria-hidden="true"><span class="rec-dot"></span>v1.8.0-dev</span>
+            <span class="rec-pill" aria-hidden="true"><span class="rec-dot"></span>v1.9.0-dev</span>
           </div>
 
           <div class="about-hero__brand">
@@ -1439,11 +1431,11 @@ SOFTWARE.</pre>
        ===================================================================== -->
   <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="js/dev-lock.js?v=35" defer></script>
-  <script src="js/filters.js?v=35" defer></script>
-  <script src="js/audio-fx.js?v=35" defer></script>
-  <script src="js/tapes-db.js?v=35" defer></script>
-  <script src="js/camera.js?v=35" defer></script>
-  <script src="js/main.js?v=35" defer></script>
+  <script src="js/dev-lock.js?v=36" defer></script>
+  <script src="js/filters.js?v=36" defer></script>
+  <script src="js/audio-fx.js?v=36" defer></script>
+  <script src="js/tapes-db.js?v=36" defer></script>
+  <script src="js/camera.js?v=36" defer></script>
+  <script src="js/main.js?v=36" defer></script>
 </body>
 </html>

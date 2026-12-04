@@ -1,0 +1,377 @@
+<!-- ☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆ -->
+<!-- ☆ Author: ☆ MelodyHSong ☆                             -->
+<!-- ☆ Language: HTML5                                      -->
+<!-- ☆ File Name: darkroom/index.html                       -->
+<!-- ☆ Date: 2026-12-04                                     -->
+<!-- ☆                                                      -->
+<!-- ☆ Description: Limina Darkroom // 3D — Dedicated       -->
+<!-- ☆              photo grading, 3D LUT, spline tone      -->
+<!-- ☆              curve, halation, film grain & Limina    -->
+<!-- ☆              29-shader studio page (100% offline).   -->
+<!-- ☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆ -->
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="Limina Darkroom — Dedicated 3D LUT, spline tone curve, film halation, analog grain, and 29-shader photo studio.">
+  <meta name="author" content="MelodyHSong">
+  <meta name="theme-color" content="#121519">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>DARKROOM // 3D — LIMINA Photo Lab</title>
+
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=36">
+  <link rel="apple-touch-icon" href="../assets/logo.png?v=36">
+  <link rel="manifest" href="../manifest.webmanifest?v=36">
+  <link rel="stylesheet" href="../css/darkroom.css?v=36">
+</head>
+<body>
+  <div id="darkroom-shell">
+    <!-- TOP UTILITY BAR -->
+    <header class="dr-topbar">
+      <div class="dr-brand">
+        <a href="../" class="dr-back-btn" id="dr-back-btn" aria-label="Return to Limina Camera">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span>Cam</span>
+        </a>
+        <div class="dr-title-wrap">
+          <span class="dr-title">DARKROOM // 3D</span>
+          <span class="dr-sub">Limina Photo Lab • 33³ LUT + 29 Shaders</span>
+        </div>
+      </div>
+
+      <div class="dr-top-actions">
+        <button type="button" id="btn-open-photo" class="hw-btn">Open Photo</button>
+        <button type="button" id="btn-export-top" class="hw-btn primary">Export</button>
+      </div>
+    </header>
+
+    <!-- Hidden File Inputs -->
+    <input type="file" id="input-photo-multi" accept="image/*" multiple hidden>
+    <input type="file" id="input-cube-lut" accept=".cube,.CUBE,text/plain" hidden>
+
+    <!-- WORKSPACE -->
+    <div class="dr-workspace">
+      <!-- VIEWPORT COLUMN -->
+      <section class="dr-viewport-col" aria-label="Darkroom Photo Viewport">
+        <div class="dr-stage" id="canvas-stage">
+          <div class="corner-bracket cb-tl"></div>
+          <div class="corner-bracket cb-tr"></div>
+          <div class="corner-bracket cb-bl"></div>
+          <div class="corner-bracket cb-br"></div>
+
+          <div class="dr-hud-tl">
+            <span class="dr-hud-pill"><span class="dr-hud-dot"></span><strong id="hud-fps">60 FPS</strong></span>
+            <span class="dr-hud-pill">RES <strong id="hud-res">--</strong></span>
+            <span class="dr-hud-pill"><strong id="hud-lut">PORTRA 400</strong></span>
+          </div>
+
+          <div class="dr-hud-tr">
+            <button type="button" id="btn-split-toggle" class="hw-btn hw-btn--sm" title="Before / After Split Screen">SPLIT</button>
+            <button type="button" id="btn-hold-raw" class="hw-btn hw-btn--sm" title="Hold to view original RAW">RAW</button>
+            <button type="button" id="btn-reset-zoom" class="hw-btn hw-btn--sm" title="Fit photo to stage">FIT</button>
+          </div>
+
+          <div id="canvas-transform-wrap">
+            <canvas id="dr-canvas"></canvas>
+            <div id="split-line" title="Drag to compare Raw vs Graded">
+              <div id="split-knob">◀▶</div>
+            </div>
+          </div>
+
+          <div id="dr-empty-stage" class="dr-empty-stage" hidden>
+            <h2>DARKROOM STANDBY</h2>
+            <p>Load any photo from your phone or tap a negative in your Contact Sheet below.</p>
+            <button type="button" class="hw-btn primary" id="btn-empty-open">Choose Photo</button>
+          </div>
+        </div>
+
+        <!-- COLLAPSIBLE CONTACT SHEET FILMSTRIP -->
+        <div class="filmstrip-drawer" id="filmstrip-drawer">
+          <div class="filmstrip-header">
+            <span id="filmstrip-count">CONTACT SHEET // LOADING...</span>
+            <button type="button" id="btn-toggle-strip" class="hw-btn hw-btn--sm">HIDE</button>
+          </div>
+          <div class="filmstrip-track" id="filmstrip-track"></div>
+        </div>
+      </section>
+
+      <!-- INSPECTOR RACK (TABBED FOR CLEAN MOBILE ERGONOMICS) -->
+      <aside class="dr-inspector" aria-label="Darkroom Grading Controls">
+        <div class="dr-tabs" role="tablist" aria-label="Darkroom Tool Sections">
+          <button type="button" class="dr-tab-btn is-active" data-dr-tab="grade" role="tab" aria-selected="true">Grade</button>
+          <button type="button" class="dr-tab-btn" data-dr-tab="film" role="tab" aria-selected="false">Film</button>
+          <button type="button" class="dr-tab-btn" data-dr-tab="shaders" role="tab" aria-selected="false">Limina</button>
+          <button type="button" class="dr-tab-btn" data-dr-tab="export" role="tab" aria-selected="false">Export</button>
+        </div>
+
+        <!-- PANEL 1: GRADE (HISTOGRAM + PRIMARY DEVELOPER + SPLINE TONE CURVE) -->
+        <div class="dr-panel" data-dr-panel="grade">
+          <div class="dr-module">
+            <div class="dr-module-head">
+              <div class="dr-module-title">Live RGB &amp; Luma Scope</div>
+              <span style="font-family: var(--font-mono); font-size: 0.6rem; color: var(--text-muted);">256-BIN GPU</span>
+            </div>
+            <div class="scope-box">
+              <canvas id="histogram-canvas" width="320" height="76"></canvas>
+              <div class="scope-grid-label">IRE 0 — 100</div>
+            </div>
+          </div>
+
+          <div class="dr-module">
+            <div class="dr-module-head">
+              <div class="dr-module-title">Primary Developer</div>
+              <button type="button" id="btn-reset-all" class="hw-btn hw-btn--sm danger">Reset All</button>
+            </div>
+
+            <div class="control-row">
+              <div class="control-meta">
+                <span class="control-label">EXPOSURE (EV)</span>
+                <span class="control-val" id="val-exposure">+0.00</span>
+              </div>
+              <input type="range" class="hw-slider" id="ctrl-exposure" min="-2.0" max="2.0" step="0.02" value="0">
+            </div>
+
+            <div class="control-row">
+              <div class="control-meta">
+                <span class="control-label">CONTRAST</span>
+                <span class="control-val" id="val-contrast">1.04</span>
+              </div>
+              <input type="range" class="hw-slider" id="ctrl-contrast" min="0.5" max="1.6" step="0.01" value="1.04">
+            </div>
+
+            <div class="control-row">
+              <div class="control-meta">
+                <span class="control-label">COLOR TEMP</span>
+                <span class="control-val" id="val-temp">0</span>
+              </div>
+              <input type="range" class="hw-slider" id="ctrl-temp" min="-100" max="100" step="1" value="0">
+            </div>
+
+            <div class="control-row">
+              <div class="control-meta">
+                <span class="control-label">TINT</span>
+                <span class="control-val" id="val-tint">0</span>
+              </div>
+              <input type="range" class="hw-slider" id="ctrl-tint" min="-100" max="100" step="1" value="0">
+            </div>
+
+            <div class="control-row">
+              <div class="control-meta">
+                <span class="control-label">SATURATION</span>
+                <span class="control-val" id="val-saturation">1.00</span>
+              </div>
+              <input type="range" class="hw-slider" id="ctrl-saturation" min="0.0" max="1.8" step="0.01" value="1.00">
+            </div>
+
+            <div class="control-row">
+              <div class="control-meta">
+                <span class="control-label">OPTICAL VIGNETTE</span>
+                <span class="control-val" id="val-vignette">18%</span>
+              </div>
+              <input type="range" class="hw-slider" id="ctrl-vignette" min="0" max="100" step="1" value="18">
+            </div>
+          </div>
+
+          <div class="dr-module">
+            <div class="dr-module-head">
+              <div class="dr-module-title">Tone Curve (1D Spline)</div>
+              <button type="button" id="btn-reset-curve" class="hw-btn hw-btn--sm">Reset Curve</button>
+            </div>
+
+            <div class="curve-toolbar">
+              <div class="channel-tabs">
+                <button type="button" class="ch-btn active" data-ch="rgb">RGB</button>
+                <button type="button" class="ch-btn" data-ch="r">R</button>
+                <button type="button" class="ch-btn" data-ch="g">G</button>
+                <button type="button" class="ch-btn" data-ch="b">B</button>
+              </div>
+              <span style="font-family: var(--font-mono); font-size: 0.58rem; color: var(--text-muted);">DBL-TAP PT TO DEL</span>
+            </div>
+
+            <div class="curve-wrap">
+              <canvas id="curve-canvas" width="320" height="158"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 2: FILM (3D LUT ENGINE + .CUBE LOADER + HALATION + GRAIN) -->
+        <div class="dr-panel" data-dr-panel="film" hidden>
+          <div class="dr-module">
+            <div class="dr-module-head">
+              <div class="dr-module-title">3D LUT Engine (33³)</div>
+              <button type="button" id="btn-load-cube" class="hw-btn hw-btn--sm">+ Load .CUBE</button>
+            </div>
+
+            <div class="lut-grid" id="lut-preset-grid">
+              <button type="button" class="lut-pill" data-lut="0">
+                <span>BYPASS (LINEAR)</span>
+                <span class="lut-code">LUT-00 • UNITY</span>
+              </button>
+              <button type="button" class="lut-pill active" data-lut="1">
+                <span>KODAK PORTRA 400</span>
+                <span class="lut-code">LUT-01 • WARM NEG</span>
+              </button>
+              <button type="button" class="lut-pill" data-lut="2">
+                <span>CINESTILL 800T</span>
+                <span class="lut-code">LUT-02 • TUNGSTEN</span>
+              </button>
+              <button type="button" class="lut-pill" data-lut="3">
+                <span>FUJI VELVIA 50</span>
+                <span class="lut-code">LUT-03 • SLIDE VIVID</span>
+              </button>
+              <button type="button" class="lut-pill" data-lut="4">
+                <span>ILFORD HP5 B&amp;W</span>
+                <span class="lut-code">LUT-04 • SILVER</span>
+              </button>
+              <button type="button" class="lut-pill" data-lut="5" id="custom-lut-pill" hidden>
+                <span id="custom-lut-name">CUSTOM .CUBE</span>
+                <span class="lut-code">LUT-05 • USER 3D</span>
+              </button>
+            </div>
+
+            <div class="control-row">
+              <div class="control-meta">
+                <span class="control-label">LUT STRENGTH</span>
+                <span class="control-val" id="val-lutStrength">85%</span>
+              </div>
+              <input type="range" class="hw-slider" id="ctrl-lutStrength" min="0" max="100" step="1" value="85">
+            </div>
+          </div>
+
+          <div class="dr-module">
+            <div class="dr-module-head">
+              <div class="dr-module-title">Halation &amp; Film Grain</div>
+            </div>
+
+            <div class="control-row">
+              <div class="control-meta">
+                <span class="control-label">HALATION INTENSITY</span>
+                <span class="control-val" id="val-halationAmt">32%</span>
+              </div>
+              <input type="range" class="hw-slider" id="ctrl-halationAmt" min="0" max="100" step="1" value="32">
+            </div>
+
+            <div class="control-row">
+              <div class="control-meta">
+                <span class="control-label">HALATION THRESHOLD</span>
+                <span class="control-val" id="val-halationThresh">0.72</span>
+              </div>
+              <input type="range" class="hw-slider" id="ctrl-halationThresh" min="0.20" max="0.98" step="0.01" value="0.72">
+            </div>
+
+            <div class="control-row">
+              <div class="control-meta">
+                <span class="control-label">FILM GRAIN AMOUNT</span>
+                <span class="control-val" id="val-grainAmt">24%</span>
+              </div>
+              <input type="range" class="hw-slider" id="ctrl-grainAmt" min="0" max="100" step="1" value="24">
+            </div>
+
+            <div class="control-row">
+              <div class="control-meta">
+                <span class="control-label">GRAIN EMULSION SIZE</span>
+                <span class="control-val" id="val-grainSize">1.35x</span>
+              </div>
+              <input type="range" class="hw-slider" id="ctrl-grainSize" min="0.6" max="3.0" step="0.05" value="1.35">
+            </div>
+
+            <div class="control-row">
+              <div class="control-meta">
+                <span class="control-label">FILM STOCK RESPONSE</span>
+              </div>
+              <div class="seg-group" id="stock-speed-group">
+                <button type="button" class="seg-btn" data-speed="100">ISO 100</button>
+                <button type="button" class="seg-btn active" data-speed="400">ISO 400</button>
+                <button type="button" class="seg-btn" data-speed="800">ISO 800T</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL 3: LIMINA SHADERS (ALL 29 FOUND-FOOTAGE SHADERS STACKED ON DARKROOM GRADE) -->
+        <div class="dr-panel" data-dr-panel="shaders" hidden>
+          <div class="dr-module">
+            <div class="dr-module-head">
+              <div class="dr-module-title">Limina Shader Pass (29 FX)</div>
+              <button type="button" id="btn-clear-shader" class="hw-btn hw-btn--sm">None</button>
+            </div>
+
+            <div class="dr-cat-strip" id="dr-shader-cats" role="tablist" aria-label="Shader Categories"></div>
+            <div class="lut-grid" id="dr-shader-grid" role="group" aria-label="Limina Shaders"></div>
+          </div>
+
+          <div class="dr-module" id="dr-shader-controls-module" hidden>
+            <div class="dr-module-head">
+              <div class="dr-module-title" id="dr-shader-active-name">Backrooms VHS</div>
+              <button type="button" id="btn-reset-shader" class="hw-btn hw-btn--sm">Reset FX</button>
+            </div>
+            <div id="dr-shader-controls"></div>
+          </div>
+        </div>
+
+        <!-- PANEL 4: EXPORT & CAMCORDER STAMP -->
+        <div class="dr-panel" data-dr-panel="export" hidden>
+          <div class="dr-module">
+            <div class="dr-module-head">
+              <div class="dr-module-title">Master Export &amp; Stamp</div>
+            </div>
+
+            <div class="dr-export-grid">
+              <div class="dr-toggle-row">
+                <div>
+                  <span class="dr-toggle-row__title">Burn-In Camcorder Stamp</span>
+                  <span class="dr-toggle-row__desc">Bake PLAY ►, SP, battery &amp; era date onto export</span>
+                </div>
+                <button type="button" id="dr-stamp-toggle" class="hw-btn" aria-pressed="false">Off</button>
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">STAMP DATE ERA</span>
+                </div>
+                <select id="dr-stamp-era" class="hw-select" style="width: 100%;">
+                  <option value="real">Real Date (Today)</option>
+                  <option value="1996">1996 — Classic VHS</option>
+                  <option value="1999">1999 — Y2K Eve</option>
+                  <option value="2004">2004 — MiniDV / Flip Phone</option>
+                  <option value="glitched">ERR // ?? ?? ????</option>
+                </select>
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">OUTPUT FORMAT</span>
+                </div>
+                <select id="export-format" class="hw-select" style="width: 100%;">
+                  <option value="image/jpeg">JPG 95% (Fast, Compact)</option>
+                  <option value="image/png">PNG 8-Bit (Lossless)</option>
+                </select>
+              </div>
+
+              <button type="button" id="btn-export-share" class="hw-btn primary" style="width: 100%; min-height: 44px;">
+                Render Full-Res &amp; Share / Save
+              </button>
+
+              <button type="button" id="btn-save-to-tapes" class="hw-btn" style="width: 100%; min-height: 42px;">
+                Save Master to Limina Tapes
+              </button>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div id="dr-toast" role="status" aria-live="polite"></div>
+
+  <script src="../js/filters.js?v=36" defer></script>
+  <script src="../js/tapes-db.js?v=36" defer></script>
+  <script src="../js/darkroom.js?v=36" defer></script>
+</body>
+</html>

@@ -476,18 +476,12 @@
     const zoomBarFillEl = document.getElementById("zoom-bar-fill");
     const zoomResetBtn = document.getElementById("zoom-reset-btn");
 
-    // Expanded Studio Tools (Overlays, Media Import, Burger Menu & Settings)
+    // Expanded Studio Tools (Overlays, Burger Menu & Settings)
     const viewfinderGridEl = document.getElementById("viewfinder-grid");
     const timerCountdownEl = document.getElementById("timer-countdown");
     const timerCountdownNumEl = document.getElementById("timer-countdown-num");
     const glitchKickBtn = document.getElementById("glitch-kick-btn");
-    const mediaImportInput = document.getElementById("media-import-input");
-    const importBannerEl = document.getElementById("import-banner");
-    const importBannerLabelEl = document.getElementById("import-banner-label");
-    const importSaveBtn = document.getElementById("import-save-btn");
-    const importExitBtn = document.getElementById("import-exit-btn");
 
-    const drawerImportBtn = document.getElementById("drawer-import-btn");
     const drawerStampBtn = document.getElementById("drawer-stamp-btn");
     const drawerStampChip = document.getElementById("drawer-stamp-chip");
     const drawerEraBtn = document.getElementById("drawer-era-btn");
@@ -524,7 +518,6 @@
     const tapesEmptyEl = document.getElementById("tapes-empty");
     const tapesBadgeEl = document.getElementById("tapes-count-badge");
     const tapesStorageMetaEl = document.getElementById("tapes-storage-meta");
-    const tapesImportBtn = document.getElementById("tapes-import-btn");
     const clearTapesBtn = document.getElementById("clear-tapes-btn");
 
     function isRecordingNow() {
@@ -1435,7 +1428,6 @@
         URL.revokeObjectURL(importedMedia.url);
       }
       importedMedia = null;
-      if (importBannerEl) importBannerEl.hidden = true;
     }
 
     function exitImportMode(restartCamera = true) {
@@ -1949,7 +1941,15 @@
           }
         });
 
-        actions.append(saveBtn, delBtn);
+        if (item.kind === "photo") {
+          const editLink = document.createElement("a");
+          editLink.href = `./darkroom/?tape=${encodeURIComponent(item.id)}`;
+          editLink.className = "btn";
+          editLink.textContent = "Darkroom";
+          actions.append(saveBtn, editLink, delBtn);
+        } else {
+          actions.append(saveBtn, delBtn);
+        }
         meta.appendChild(actions);
         card.append(mediaWrap, meta);
         tapesListEl.appendChild(card);
@@ -2870,39 +2870,6 @@
           2000
         );
       });
-    }
-
-    function openMediaImporter() {
-      closeNavDrawerIfOpen();
-      if (mediaImportInput) {
-        mediaImportInput.value = "";
-        mediaImportInput.click();
-      }
-    }
-
-    if (drawerImportBtn) drawerImportBtn.addEventListener("click", openMediaImporter);
-    if (tapesImportBtn) tapesImportBtn.addEventListener("click", openMediaImporter);
-
-    if (mediaImportInput) {
-      mediaImportInput.addEventListener("change", () => {
-        const file = mediaImportInput.files && mediaImportInput.files[0];
-        if (file) loadImportedMedia(file);
-      });
-    }
-
-    if (importSaveBtn) {
-      importSaveBtn.addEventListener("click", () => {
-        if (!importedMedia) return;
-        if (importedMedia.kind === "video") {
-          toggleRecording();
-        } else {
-          captureSnapshot();
-        }
-      });
-    }
-
-    if (importExitBtn) {
-      importExitBtn.addEventListener("click", () => exitImportMode(true));
     }
 
     // Save Custom Look modal inside FX Lab

@@ -21,8 +21,8 @@ Built by **Paper Saucer Softworks**, a division of **Cassiopeia Studios**.
   - **Optics (5)**: Thermal / FLIR, Night Vision Gen-1, Infrared Aerochrome, Wireframe, Clean Camera.
 - **Optional Preset Audio FX & Procedural Ambient (100% Offline)**: Off by default and toggleable via the right-rail **Audio FX** button (`FX Off → Distort → Ambient → FX + Amb`) or **Settings**—applies per-preset Web Audio microphone distortion/EQ/echo and synthesized background ambient beds (60 Hz fluorescent hum, Poolrooms cavern resonance, CCTV intercom buzz, RF static, 8-bit crunch, dreamy pads) directly into recorded videos with zero external audio files and zero speaker feedback.
 - **Live FX & Shader Lab**: Keeps the filtered camera feed pinned compactly at the top while you filter by category (`All`, `Liminal`, `Retro`, `Aesthetic`, `Optics`), audition each preset's ambient soundscape, and tune every GLSL uniform slider and custom tint color picker in real time, persisted automatically in `localStorage`.
+- **Dedicated Darkroom // 3D Photo Lab (`/darkroom/`)**: A separate, uncluttered offline-ready grading studio accessible from the Burger Menu or any photo in **Tapes**—featuring a multi-pass WebGL2 engine with `33³` 3D Film LUTs (Portra 400, CineStill 800T, Velvia 50, Ilford HP5 + custom `.CUBE` import), interactive `RGB / R / G / B` monotone cubic spline tone curves, separable Gaussian red-orange halation, luminance-weighted analog grain (`ISO 100/400/800T`), Primary Developer controls, live 256-bin RGB/Luma scope, split-screen wipe + Hold RAW compare, all **29 Limina shaders** stackable on top, burn-in camcorder stamp, Contact Sheet filmstrip synced with IndexedDB Tapes, and full-resolution JPG/PNG Share & Save.
 - **Expanded Studio Tools (Burger Menu)**:
-  - **Import Photo / Video ("Tape Deck" Mode)**: Load any existing photo or clip from your phone and run all 29 live WebGL shaders, color pickers, and sliders on it locally before exporting.
   - **Optional Burn-In Camcorder Stamp**: Bake authentic retro OSD (`REC ●`, `SP`, battery, live timecode, and selectable era dates: Real Date, `1996`, `1999`, `2004`, or `ERR // ??`) directly into exported PNGs and MP4/WebM videos.
   - **Live Glitch Kick, Self-Timer (`3s`/`10s`), Torch / Front Screen-Flash, 3×3 Grid & Pinch-to-Zoom**: Trigger 0.5s VHS tracking tears + audio crackle bursts mid-recording, shoot hands-free with countdown timers, and pinch-zoom directly on the viewfinder.
 - **Persistent On-Device Tapes (IndexedDB) & Native Share Sheet**: Recorded clips (`MP4` / `WebM`) and snapshots (`PNG`) persist locally in IndexedDB across reloads and Airplane Mode sessions with a storage readout, native Share Sheet (`navigator.share`), and download fallback.
@@ -43,6 +43,8 @@ Limina/
 ├── LICENSE                 # MIT License for Limina source code
 ├── README.md               # Project & developer documentation
 ├── index.html              # Mobile-first Limina Camera Studio shell
+├── darkroom/
+│   └── index.html          # Dedicated Darkroom // 3D photo grading studio page
 ├── manifest.webmanifest    # PWA manifest for "Add to Home Screen"
 ├── sw.js                   # Offline-first cache-first PWA service worker
 ├── version.json            # Live release version & build manifest for auto-updates
@@ -52,10 +54,12 @@ Limina/
 │   ├── mark.svg            # Crisp vector topbar/drawer brand mark
 │   └── logo.png            # Limina app emblem
 ├── css/
+│   ├── darkroom.css        # Darkroom // 3D tactile industrial studio styles
 │   └── styles.css          # Limina Tape Dark/Fluorescent tokens & studio UI
 ├── js/
 │   ├── audio-fx.js         # Zero-dependency Web Audio DSP & procedural ambient engine
 │   ├── camera.js           # WebGL pipeline, shutter controller, recorder & Tapes
+│   ├── darkroom.js         # WebGL2 3D LUT, spline curve, halation & 29-shader photo engine
 │   ├── dev-lock.js         # Auto-generated obfuscated SHA-256 passcode verifier
 │   ├── filters.js          # GLSL fragment shader & parameter registry
 │   ├── main.js             # Desktop gate, dev lock, theme switcher, tabs & toasts

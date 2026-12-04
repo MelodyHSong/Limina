@@ -3,23 +3,26 @@
 // (including in Airplane Mode / zero-signal locations) without network errors.
 // Strips Cloudflare Pages' /index.html -> / redirect flag so iOS Safari never
 // throws "Response served by service worker has redirections".
-const CACHE_NAME = "limina-shell-2026-12-04.35";
+const CACHE_NAME = "limina-shell-2026-12-04.36";
 
 const PRECACHE_URLS = [
   "./",
+  "./darkroom/",
   "./manifest.webmanifest",
-  "./manifest.webmanifest?v=35",
-  "./css/styles.css?v=35",
-  "./js/dev-lock.js?v=35",
-  "./js/filters.js?v=35",
-  "./js/audio-fx.js?v=35",
-  "./js/tapes-db.js?v=35",
-  "./js/camera.js?v=35",
-  "./js/main.js?v=35",
+  "./manifest.webmanifest?v=36",
+  "./css/styles.css?v=36",
+  "./css/darkroom.css?v=36",
+  "./js/dev-lock.js?v=36",
+  "./js/filters.js?v=36",
+  "./js/audio-fx.js?v=36",
+  "./js/tapes-db.js?v=36",
+  "./js/camera.js?v=36",
+  "./js/main.js?v=36",
+  "./js/darkroom.js?v=36",
   "./assets/favicon.svg",
-  "./assets/favicon.svg?v=35",
+  "./assets/favicon.svg?v=36",
   "./assets/logo.png",
-  "./assets/logo.png?v=35",
+  "./assets/logo.png?v=36",
   "./assets/mark.svg"
 ];
 
@@ -85,19 +88,21 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // App navigation: serve clean non-redirected cached "./" immediately for Airplane Mode & offline launch
+  // App navigation: serve clean non-redirected cached "./" or "./darkroom/" for Airplane Mode launch
   if (event.request.mode === "navigate") {
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE_NAME);
-        const cached = (await cache.match("./")) || (await caches.match("./"));
+        const isDarkroom = url.pathname.includes("/darkroom");
+        const cacheKey = isDarkroom ? "./darkroom/" : "./";
+        const cached = (await cache.match(cacheKey)) || (await caches.match(cacheKey));
         if (cached) return toCleanResponse(cached);
 
         try {
           const networkResp = await fetch(event.request);
           if (networkResp && networkResp.ok) {
             const clean = await toCleanResponse(networkResp);
-            cache.put("./", clean.clone()).catch(() => { });
+            cache.put(cacheKey, clean.clone()).catch(() => { });
             return clean;
           }
           return toCleanResponse(networkResp);
