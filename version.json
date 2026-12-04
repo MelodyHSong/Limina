@@ -1,5 +1,5 @@
 {
   "version": "1.8.0-dev",
-  "build": "2026-12-03.34",
+  "build": "2026-12-04.35",
   "notes": "Expanded Studio Tools in the Burger Menu: Burn-In Camcorder Stamp & Era Dates, Photo/Video Tape Deck Importer, Persistent IndexedDB Tapes, Favorite Shaders & Custom Looks, Pinch-to-Zoom, Live Glitch Kick, Self-Timer, Torch/Screen Flash & Distortion Intensity slider."
 }

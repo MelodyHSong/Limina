@@ -1494,7 +1494,45 @@
       } else {
         const img = new Image();
         img.onload = () => {
-          importedMedia = { kind: "image", el: img, url, name: file.name };
+          // Pre-scale huge phone photos (12MP-48MP) once onto a GPU-friendly canvas
+          // so WebGL uploads & samples fast without texture-cache thrashing.
+          const natW = img.naturalWidth || 1;
+          const natH = img.naturalHeight || 1;
+          const gpuMax = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048;
+          const maxTexEdge = Math.min(2048, gpuMax);
+          let scaledW = natW;
+          let scaledH = natH;
+          if (Math.max(natW, natH) > maxTexEdge) {
+            const ratio = maxTexEdge / Math.max(natW, natH);
+            scaledW = Math.max(2, Math.round((natW * ratio) / 2) * 2);
+            scaledH = Math.max(2, Math.round((natH * ratio) / 2) * 2);
+          }
+
+          let mediaSource = img;
+          let retainedUrl = url;
+          try {
+            const offscreen = document.createElement("canvas");
+            offscreen.width = scaledW;
+            offscreen.height = scaledH;
+            const offCtx = offscreen.getContext("2d");
+            if (offCtx) {
+              offCtx.drawImage(img, 0, 0, scaledW, scaledH);
+              mediaSource = offscreen;
+              URL.revokeObjectURL(url);
+              retainedUrl = null;
+            }
+          } catch {
+            // Fall back to raw Image if canvas draw fails
+          }
+
+          importedMedia = {
+            kind: "image",
+            el: mediaSource,
+            width: scaledW,
+            height: scaledH,
+            url: retainedUrl,
+            name: file.name
+          };
           sourceMode = "import";
           fieldPrimed = false;
           hideOverlay();
@@ -1570,11 +1608,11 @@
     // -----------------------------------------------------------------------
     // Render Loop (Aspect Ratio Center-Crop + Authentic 29.97i / 59.94 Fields)
     // -----------------------------------------------------------------------
-    function computeTargetGeometry(srcW, srcH) {
+    function computeTargetGeometry(srcW, srcH, maxEdgeOverride = 1920) {
       const ratioCfg = ASPECT_RATIOS[appState.aspectRatio] || ASPECT_RATIOS.full;
       if (!ratioCfg.ratio) {
-        // Cap huge imported camera-roll photos at 1920px max edge for smooth mobile WebGL
-        const maxEdge = 1920;
+        // Cap live preview (e.g. 1080px) vs full-res export (1920px) for locked 60fps mobile WebGL
+        const maxEdge = maxEdgeOverride || 1920;
         if (Math.max(srcW, srcH) > maxEdge) {
           const scale = maxEdge / Math.max(srcW, srcH);
           return {
@@ -1598,6 +1636,12 @@
       } else {
         outW = res.base;
         outH = Math.round((outW / targetAspect) / 2) * 2;
+      }
+
+      if (maxEdgeOverride && Math.max(outW, outH) > maxEdgeOverride) {
+        const s = maxEdgeOverride / Math.max(outW, outH);
+        outW = Math.max(2, Math.round((outW * s) / 2) * 2);
+        outH = Math.max(2, Math.round((outH * s) / 2) * 2);
       }
 
       const srcAspect = srcW / Math.max(srcH, 1);
@@ -1624,6 +1668,7 @@
           let sourceElement = null;
           let srcW = 0;
           let srcH = 0;
+          let isStaticImage = false;
 
           if (sourceMode === "camera" && video.readyState >= video.HAVE_CURRENT_DATA && video.videoWidth > 0) {
             sourceElement = video;
@@ -1634,10 +1679,15 @@
             srcW = sourceElement.width;
             srcH = sourceElement.height;
           } else if (sourceMode === "import" && importedMedia) {
-            if (importedMedia.kind === "image" && importedMedia.el.complete && importedMedia.el.naturalWidth > 0) {
-              sourceElement = importedMedia.el;
-              srcW = importedMedia.el.naturalWidth;
-              srcH = importedMedia.el.naturalHeight;
+            if (importedMedia.kind === "image" && importedMedia.el) {
+              const w = importedMedia.width || importedMedia.el.naturalWidth || importedMedia.el.width || 0;
+              const h = importedMedia.height || importedMedia.el.naturalHeight || importedMedia.el.height || 0;
+              if (w > 0 && h > 0) {
+                sourceElement = importedMedia.el;
+                srcW = w;
+                srcH = h;
+                isStaticImage = true;
+              }
             } else if (importedMedia.kind === "video" && importedMedia.el.readyState >= 2 && importedMedia.el.videoWidth > 0) {
               sourceElement = importedMedia.el;
               srcW = importedMedia.el.videoWidth;
@@ -1651,7 +1701,10 @@
               fieldParity = fieldParity === 0 ? 1 : 0;
             }
 
-            const geom = computeTargetGeometry(srcW, srcH);
+            // Static imported photos render interactive preview at crisp 1080px max edge
+            // for locked 60fps shader scrubbing, and render full 1920px on Export PNG!
+            const maxEdge = isStaticImage && !pendingSnapshot && !recording ? 1080 : 1920;
+            const geom = computeTargetGeometry(srcW, srcH, maxEdge);
             if (canvas.width !== geom.outW || canvas.height !== geom.outH) {
               canvas.width = geom.outW;
               canvas.height = geom.outH;
@@ -1674,7 +1727,8 @@
             gl.enableVertexAttribArray(compiled.posLoc);
             gl.vertexAttribPointer(compiled.posLoc, 2, gl.FLOAT, false, 0, 0);
 
-            if (dueForTick || !fieldPrimed) {
+            // Upload static imported photos to GPU ONCE (!fieldPrimed) instead of 60x/sec!
+            if (!fieldPrimed || (dueForTick && !isStaticImage)) {
               gl.activeTexture(gl.TEXTURE0);
               gl.bindTexture(gl.TEXTURE_2D, curTex);
               gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sourceElement);
