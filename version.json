@@ -1,5 +1,5 @@
 {
   "version": "1.9.0-dev",
-  "build": "2026-12-04.37",
+  "build": "2026-12-04.38",
   "notes": "Dedicated Darkroom // 3D photo grading studio page (/darkroom/) with WebGL2 33³ 3D LUTs & .CUBE import, interactive RGB spline tone curves, film halation & grain, live 256-bin histogram scope, all 29 Limina shaders, split-screen compare, burn-in stamp, and full-res Share/Tapes export."
 }

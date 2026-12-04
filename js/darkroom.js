@@ -277,7 +277,9 @@
       if (u_grainAmt > 0.001) {
         float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
         float midtoneWeight = mix(0.35, 1.0, sin(clamp(luma, 0.0, 1.0) * 3.14159265));
-        vec2 grainCoord = (v_uv * u_resolution) / max(0.5, u_grainSize);
+        // Resolution-independent grain normalized to a 900px reference height (true WYSIWYG)
+        float refAspect = u_resolution.x / max(1.0, u_resolution.y);
+        vec2 grainCoord = (v_uv * vec2(refAspect, 1.0) * 900.0) / max(0.5, u_grainSize);
         float tSeed = fract(u_time * 0.13) * 100.0;
         float gLuma = (valueNoise(grainCoord, tSeed) - 0.5) * 2.0;
         vec3 gChroma = (hash33(vec3(floor(grainCoord), tSeed)) - 0.5) * 0.45;
@@ -470,7 +472,9 @@
     fxGl.uniform1i(compiled.uniforms.uTexture, 0);
     fxGl.uniform1i(compiled.uniforms.uPrevTexture, 0);
     fxGl.uniform1f(compiled.uniforms.uTime, timeSec + 10.0);
-    fxGl.uniform2f(compiled.uniforms.uResolution, fxCanvas.width, fxCanvas.height);
+    // Pass a normalized visual reference resolution so bloom/bleed/grain match preview 1:1
+    const refScale = 900.0 / Math.max(1.0, fxCanvas.height);
+    fxGl.uniform2f(compiled.uniforms.uResolution, fxCanvas.width * refScale, 900.0);
     fxGl.uniform1f(compiled.uniforms.uInterlace, 0.0);
     fxGl.uniform1f(compiled.uniforms.uFieldParity, 0.0);
     if (compiled.uniforms.uGlitchKick) fxGl.uniform1f(compiled.uniforms.uGlitchKick, 0.0);
@@ -840,6 +844,7 @@
     uploadSourceToGPU(item.previewSource);
     fitCanvasToStage(item.previewSource.width, item.previewSource.height);
     if (hudResEl) hudResEl.textContent = `${item.width}×${item.height}`;
+    updateExportResReadout();
     renderFilmstrip();
   }
 
@@ -1019,17 +1024,19 @@
     gl.uniform1f(gl.getUniformLocation(progExtract, "u_threshold"), state.halationThresh);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-    // Pass 2B: Separable Gaussian Blur
+    // Pass 2B: Separable Gaussian Blur (normalized to UV space so halation spread matches preview 1:1)
+    const uvStepY = 1.0 / 450.0;
+    const uvStepX = uvStepY * (hh / Math.max(1, hw));
     gl.useProgram(progBlur);
     gl.uniform1i(gl.getUniformLocation(progBlur, "u_tex"), 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, rtHaloB.fbo);
     gl.bindTexture(gl.TEXTURE_2D, rtHaloA.tex);
-    gl.uniform2f(gl.getUniformLocation(progBlur, "u_direction"), 1.0 / hw, 0.0);
+    gl.uniform2f(gl.getUniformLocation(progBlur, "u_direction"), uvStepX, 0.0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, rtHaloA.fbo);
     gl.bindTexture(gl.TEXTURE_2D, rtHaloB.tex);
-    gl.uniform2f(gl.getUniformLocation(progBlur, "u_direction"), 0.0, 1.0 / hh);
+    gl.uniform2f(gl.getUniformLocation(progBlur, "u_direction"), 0.0, uvStepY);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
     // Pass 3: Final Darkroom Composite
@@ -1171,8 +1178,46 @@
   }
 
   // =========================================================================
-  // 7. FULL-RES EXPORT & LIMINA TAPES (INDEXEDDB) SAVE
+  // 7. CONFIGURABLE RESOLUTION EXPORT & LIMINA TAPES (INDEXEDDB) SAVE
   // =========================================================================
+  const exportResSelect = document.getElementById("export-resolution");
+  const exportResValEl = document.getElementById("val-exportRes");
+
+  function computeExportDimensions(item) {
+    if (!item) return { outW: 0, outH: 0, mode: "preview" };
+    const mode = (exportResSelect && exportResSelect.value) || "preview";
+    if (mode === "preview" && displayCanvas.width > 0 && displayCanvas.height > 0) {
+      return { outW: displayCanvas.width, outH: displayCanvas.height, mode };
+    }
+    const maxMap = { "480": 640, "720": 1280, "1080": 1920, original: 2400 };
+    const maxEdge = maxMap[mode] || 2400;
+    const natMax = Math.max(item.width, item.height);
+    if (natMax <= maxEdge) {
+      return { outW: item.width, outH: item.height, mode };
+    }
+    const s = maxEdge / natMax;
+    return {
+      outW: Math.max(2, Math.round((item.width * s) / 2) * 2),
+      outH: Math.max(2, Math.round((item.height * s) / 2) * 2),
+      mode
+    };
+  }
+
+  function updateExportResReadout() {
+    if (!exportResValEl) return;
+    const item = rollItems.find((r) => r.id === activeRollId);
+    if (!item) {
+      exportResValEl.textContent = "--";
+      return;
+    }
+    const dims = computeExportDimensions(item);
+    exportResValEl.textContent = `${dims.outW}×${dims.outH}`;
+  }
+
+  if (exportResSelect) {
+    exportResSelect.addEventListener("change", updateExportResReadout);
+  }
+
   async function renderFullResBlob() {
     const item = rollItems.find((r) => r.id === activeRollId);
     if (!item) return null;
@@ -1182,13 +1227,16 @@
     const baseName = item.name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9_-]+/g, "-");
     const filename = `${baseName}-darkroom.${ext}`;
 
+    const dims = computeExportDimensions(item);
+    const outW = dims.outW;
+    const outH = dims.outH;
+
     const prevW = glCanvas.width;
     const prevH = glCanvas.height;
 
-    // Upload high-res export source, render clean full-res master, then restore preview
-    uploadSourceToGPU(item.exportSource);
-    const outW = item.width;
-    const outH = item.height;
+    // Upload matching source (previewSource for 1:1 WYSIWYG, exportSource for higher-res masters)
+    const srcForRender = dims.mode === "preview" ? item.previewSource : item.exportSource;
+    uploadSourceToGPU(srcForRender);
     glCanvas.width = outW;
     glCanvas.height = outH;
 
@@ -1211,7 +1259,9 @@
   }
 
   async function shareOrDownloadMaster() {
-    showToast("Rendering full-res master...");
+    const item = rollItems.find((r) => r.id === activeRollId);
+    const dims = computeExportDimensions(item);
+    showToast(item ? `Rendering ${dims.outW}×${dims.outH} export...` : "Rendering export...");
     const res = await renderFullResBlob();
     if (!res) {
       showToast("No photo loaded to export.");
@@ -1738,7 +1788,10 @@
 
   window.addEventListener("resize", () => {
     const item = rollItems.find((r) => r.id === activeRollId);
-    if (item) fitCanvasToStage(item.previewSource.width, item.previewSource.height);
+    if (item) {
+      fitCanvasToStage(item.previewSource.width, item.previewSource.height);
+      updateExportResReadout();
+    }
   });
 
   // =========================================================================
