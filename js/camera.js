@@ -118,12 +118,35 @@
     monochrome: ["uGrain"]
   };
 
+  const STAMP_ERAS = [
+    { id: "real", label: "Real Date", chip: "Real" },
+    { id: "1996", label: "1996 VHS", chip: "1996" },
+    { id: "1999", label: "1999 Y2K", chip: "1999" },
+    { id: "2004", label: "2004 MiniDV", chip: "2004" },
+    { id: "glitched", label: "ERR // ??", chip: "ERR" }
+  ];
+
+  const TIMER_OPTIONS = [0, 3, 10];
+  const GLITCH_KICK_MS = 560;
+
   function createDefaultState(filters) {
     const firstId = filters.backrooms ? "backrooms" : Object.keys(filters)[0] || "backrooms";
     return {
       activeFilter: firstId,
       facingMode: "environment",
       audioEnabled: true,
+      audioFxEnabled: false,
+      distortionLevel: 0.7,
+      ambientEnabled: false,
+      ambientLevel: 0.35,
+      burnStamp: false,
+      stampEra: "real",
+      selfTimer: 0,
+      showGrid: false,
+      torchEnabled: false,
+      doubleTapGlitch: false,
+      favorites: [],
+      customLooks: [],
       showHud: true,
       resolution: "1080p",
       aspectRatio: "full",
@@ -151,6 +174,36 @@
         if (!RESOLUTIONS[parsed.resolution]) parsed.resolution = fallback.resolution;
         if (!ASPECT_RATIOS[parsed.aspectRatio]) parsed.aspectRatio = fallback.aspectRatio;
         if (!FRAME_RATES[parsed.frameRate]) parsed.frameRate = fallback.frameRate;
+      }
+      if (typeof parsed.audioFxEnabled !== "boolean") parsed.audioFxEnabled = fallback.audioFxEnabled;
+      if (typeof parsed.distortionLevel !== "number" || Number.isNaN(parsed.distortionLevel)) {
+        parsed.distortionLevel = fallback.distortionLevel;
+      } else {
+        parsed.distortionLevel = Math.max(0, Math.min(1, parsed.distortionLevel));
+      }
+      if (typeof parsed.ambientEnabled !== "boolean") parsed.ambientEnabled = fallback.ambientEnabled;
+      if (typeof parsed.ambientLevel !== "number" || Number.isNaN(parsed.ambientLevel)) {
+        parsed.ambientLevel = fallback.ambientLevel;
+      } else {
+        parsed.ambientLevel = Math.max(0, Math.min(1, parsed.ambientLevel));
+      }
+      if (typeof parsed.burnStamp !== "boolean") parsed.burnStamp = fallback.burnStamp;
+      if (!STAMP_ERAS.some((e) => e.id === parsed.stampEra)) parsed.stampEra = fallback.stampEra;
+      if (!TIMER_OPTIONS.includes(parsed.selfTimer)) parsed.selfTimer = fallback.selfTimer;
+      if (typeof parsed.showGrid !== "boolean") parsed.showGrid = fallback.showGrid;
+      if (typeof parsed.torchEnabled !== "boolean") parsed.torchEnabled = fallback.torchEnabled;
+      if (typeof parsed.doubleTapGlitch !== "boolean") parsed.doubleTapGlitch = fallback.doubleTapGlitch;
+      if (!Array.isArray(parsed.favorites)) {
+        parsed.favorites = [];
+      } else {
+        parsed.favorites = parsed.favorites.filter((id) => Boolean(filters[id]));
+      }
+      if (!Array.isArray(parsed.customLooks)) {
+        parsed.customLooks = [];
+      } else {
+        parsed.customLooks = parsed.customLooks.filter(
+          (look) => look && look.id && look.name && filters[look.filterId] && look.values
+        );
       }
       parsed.values = parsed.values || {};
       if (savedVer < 4) {
@@ -330,14 +383,29 @@
 
     // Recorder & Shutter Hold state
     let mediaRecorder = null;
+    let activeRecAudioFx = null;
+    let recordingUsesStamp = false;
     let recordedChunks = [];
     let recStartTime = 0;
     let recTimerInterval = null;
     let recPosterUrl = null;
+    let recPosterBlob = null;
     let holdTimer = null;
     let activePointerId = null;
     let holdTriggeredRecording = false;
     let startedFromPhotoHold = false;
+
+    // Self-timer, Glitch Kick, Pinch-to-Zoom & Media Import state
+    let selfTimerInterval = null;
+    let glitchKickUntil = 0;
+    let importedMedia = null; // { kind: "image" | "video", el, url, name }
+    let pinchStartDist = 0;
+    let pinchStartZoom = 1.0;
+    let lastCanvasTapAt = 0;
+
+    // Offscreen 2D canvas used only when Burn-In Camcorder Stamp is enabled
+    const stampCanvas = document.createElement("canvas");
+    const stampCtx = stampCanvas.getContext("2d");
 
     let saveBadgeTimer = null;
     let pendingSnapshot = null;
@@ -372,10 +440,17 @@
     const quickFilterChipsEl = document.getElementById("quick-filter-chips");
     const fxCategoryPillsEl = document.getElementById("fx-category-pills");
     const fxFilterCardsEl = document.getElementById("fx-filter-cards");
+    const fxSavedLooksWrapEl = document.getElementById("fx-saved-looks");
+    const fxSavedLooksListEl = document.getElementById("fx-saved-looks-list");
     const fxActiveNameEl = document.getElementById("fx-active-name");
     const fxActiveDescEl = document.getElementById("fx-active-desc");
+    const fxAudioProfileNameEl = document.getElementById("fx-audio-profile-name");
+    const fxPreviewAmbientBtn = document.getElementById("fx-preview-ambient-btn");
     const dynamicControlsEl = document.getElementById("dynamicControls");
     const savedBadgeEl = document.getElementById("savedBadge");
+    const saveLookBtn = document.getElementById("saveLookBtn");
+    const saveLookForm = document.getElementById("save-look-form");
+    const saveLookNameInput = document.getElementById("save-look-name");
     const resetFilterBtn = document.getElementById("resetBtn");
     const resetAllBtn = document.getElementById("resetAllFiltersBtn");
 
@@ -386,6 +461,8 @@
     const railMicBtn = document.getElementById("rail-mic-btn");
     const railMicIcon = document.getElementById("rail-mic-icon");
     const railMicLabel = document.getElementById("rail-mic-label");
+    const railAudioFxBtn = document.getElementById("rail-audiofx-btn");
+    const railAudioFxLabel = document.getElementById("rail-audiofx-label");
 
     const shutterBtn = document.getElementById("shutterBtn");
     const shutterHintEl = document.getElementById("shutter-hint");
@@ -399,9 +476,38 @@
     const zoomBarFillEl = document.getElementById("zoom-bar-fill");
     const zoomResetBtn = document.getElementById("zoom-reset-btn");
 
+    // Expanded Studio Tools (Overlays, Burger Menu & Settings)
+    const viewfinderGridEl = document.getElementById("viewfinder-grid");
+    const timerCountdownEl = document.getElementById("timer-countdown");
+    const timerCountdownNumEl = document.getElementById("timer-countdown-num");
+    const glitchKickBtn = document.getElementById("glitch-kick-btn");
+
+    const drawerStampBtn = document.getElementById("drawer-stamp-btn");
+    const drawerStampChip = document.getElementById("drawer-stamp-chip");
+    const drawerEraBtn = document.getElementById("drawer-era-btn");
+    const drawerEraChip = document.getElementById("drawer-era-chip");
+    const drawerTimerBtn = document.getElementById("drawer-timer-btn");
+    const drawerTimerChip = document.getElementById("drawer-timer-chip");
+    const drawerTorchBtn = document.getElementById("drawer-torch-btn");
+    const drawerTorchChip = document.getElementById("drawer-torch-chip");
+    const drawerGridBtn = document.getElementById("drawer-grid-btn");
+    const drawerGridChip = document.getElementById("drawer-grid-chip");
+    const drawerGlitchBtn = document.getElementById("drawer-glitch-btn");
+    const drawerDblGlitchBtn = document.getElementById("drawer-dblglitch-btn");
+    const drawerDblGlitchChip = document.getElementById("drawer-dblglitch-chip");
+
     // Settings preferences
     const prefHudBtn = document.getElementById("pref-hud-btn");
     const prefAudioBtn = document.getElementById("pref-audio-btn");
+    const prefAudioFxBtn = document.getElementById("pref-audiofx-btn");
+    const prefDistortionSlider = document.getElementById("pref-distortion-level");
+    const prefDistortionVal = document.getElementById("pref-distortion-level-val");
+    const prefAmbientBtn = document.getElementById("pref-ambient-btn");
+    const prefAmbientLevelSlider = document.getElementById("pref-ambient-level");
+    const prefAmbientLevelVal = document.getElementById("pref-ambient-level-val");
+    const prefBurnStampBtn = document.getElementById("pref-burn-stamp-btn");
+    const prefStampEraSelect = document.getElementById("pref-stamp-era-select");
+    const prefTimerSelect = document.getElementById("pref-timer-select");
     const prefRatioSelect = document.getElementById("pref-ratio-select");
     const prefFpsSelect = document.getElementById("pref-fps-select");
     const prefResSelect = document.getElementById("pref-resolution-select");
@@ -411,6 +517,7 @@
     const tapesListEl = document.getElementById("tapes-list");
     const tapesEmptyEl = document.getElementById("tapes-empty");
     const tapesBadgeEl = document.getElementById("tapes-count-badge");
+    const tapesStorageMetaEl = document.getElementById("tapes-storage-meta");
     const clearTapesBtn = document.getElementById("clear-tapes-btn");
 
     function isRecordingNow() {
@@ -499,6 +606,7 @@
         uCoverScale: gl.getUniformLocation(program, "uCoverScale"),
         uInterlace: gl.getUniformLocation(program, "uInterlace"),
         uFieldParity: gl.getUniformLocation(program, "uFieldParity"),
+        uGlitchKick: gl.getUniformLocation(program, "uGlitchKick"),
         uResolution: gl.getUniformLocation(program, "uResolution")
       };
       for (const ctrl of def.controls) {
@@ -540,6 +648,15 @@
       if (overlayEl) overlayEl.hidden = true;
     }
 
+    function getFormattedEraDate(era) {
+      if (era === "glitched") return "ERR // ?? ?? ????";
+      const now = new Date();
+      const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+      const dd = String(now.getDate()).padStart(2, "0");
+      const yyyy = era === "real" ? now.getFullYear() : era;
+      return `${months[now.getMonth()]} ${dd} ${yyyy}`;
+    }
+
     function updateHudDisplay() {
       const def = filters[appState.activeFilter];
       if (stageEl) {
@@ -548,20 +665,26 @@
       if (hudOverlayEl) {
         hudOverlayEl.classList.toggle("is-minimal", !appState.showHud);
       }
+      if (viewfinderGridEl) {
+        viewfinderGridEl.hidden = !appState.showGrid;
+      }
       if (hudFilterEl && def) {
-        const suffix = sourceMode === "signal" ? " // TEST" : "";
+        const suffix =
+          sourceMode === "signal"
+            ? " // TEST"
+            : sourceMode === "import"
+              ? " // DECK"
+              : "";
         hudFilterEl.textContent = `${def.code} · ${def.name.toUpperCase()}${suffix}`;
       }
       if (hudDateEl) {
-        const now = new Date();
-        const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-        const dd = String(now.getDate()).padStart(2, "0");
-        hudDateEl.textContent = `${months[now.getMonth()]} ${dd} ${now.getFullYear()}`;
+        hudDateEl.textContent = getFormattedEraDate(appState.stampEra);
       }
       if (hudFormatEl) {
         const ratioCfg = ASPECT_RATIOS[appState.aspectRatio] || ASPECT_RATIOS.full;
         const fpsCfg = FRAME_RATES[appState.frameRate] || FRAME_RATES["60p"];
-        hudFormatEl.textContent = `${ratioCfg.hud} · ${fpsCfg.hud}`;
+        const stampTag = appState.burnStamp ? " · OSD" : "";
+        hudFormatEl.textContent = `${ratioCfg.hud} · ${fpsCfg.hud}${stampTag}`;
       }
     }
 
@@ -618,6 +741,85 @@
       if (railMicLabel) {
         railMicLabel.textContent = appState.audioEnabled ? "Mic On" : "Muted";
       }
+
+      const fxOn = Boolean(appState.audioFxEnabled);
+      const ambOn = Boolean(appState.ambientEnabled);
+      const anyAudioFx = fxOn || ambOn;
+      if (railAudioFxBtn) {
+        railAudioFxBtn.classList.toggle("is-active", anyAudioFx);
+        railAudioFxBtn.classList.toggle("is-off", !anyAudioFx);
+        railAudioFxBtn.setAttribute("aria-pressed", String(anyAudioFx));
+      }
+      if (railAudioFxLabel) {
+        railAudioFxLabel.textContent =
+          fxOn && ambOn ? "FX + Amb" : fxOn ? "Distort" : ambOn ? "Ambient" : "FX Off";
+      }
+      if (prefAudioFxBtn) {
+        prefAudioFxBtn.textContent = fxOn ? "On" : "Off";
+        prefAudioFxBtn.classList.toggle("btn--primary", fxOn);
+        prefAudioFxBtn.setAttribute("aria-pressed", String(fxOn));
+      }
+      if (prefDistortionSlider) {
+        prefDistortionSlider.value = String(Math.round((appState.distortionLevel || 0) * 100));
+      }
+      if (prefDistortionVal) {
+        prefDistortionVal.textContent = `${Math.round((appState.distortionLevel || 0) * 100)}%`;
+      }
+      if (prefAmbientBtn) {
+        prefAmbientBtn.textContent = ambOn ? "On" : "Off";
+        prefAmbientBtn.classList.toggle("btn--primary", ambOn);
+        prefAmbientBtn.setAttribute("aria-pressed", String(ambOn));
+      }
+      if (prefAmbientLevelSlider) {
+        prefAmbientLevelSlider.value = String(Math.round((appState.ambientLevel || 0) * 100));
+      }
+      if (prefAmbientLevelVal) {
+        prefAmbientLevelVal.textContent = `${Math.round((appState.ambientLevel || 0) * 100)}%`;
+      }
+
+      // Burn-in stamp, era date, self-timer, torch, grid & double-tap glitch sync
+      const eraMeta = STAMP_ERAS.find((e) => e.id === appState.stampEra) || STAMP_ERAS[0];
+      if (prefBurnStampBtn) {
+        prefBurnStampBtn.textContent = appState.burnStamp ? "On" : "Off";
+        prefBurnStampBtn.classList.toggle("btn--primary", appState.burnStamp);
+        prefBurnStampBtn.setAttribute("aria-pressed", String(appState.burnStamp));
+      }
+      if (prefStampEraSelect) {
+        prefStampEraSelect.value = appState.stampEra;
+      }
+      if (prefTimerSelect) {
+        prefTimerSelect.value = String(appState.selfTimer || 0);
+      }
+
+      if (drawerStampChip) {
+        drawerStampChip.textContent = appState.burnStamp ? "On" : "Off";
+        drawerStampChip.classList.toggle("is-on", appState.burnStamp);
+      }
+      if (drawerEraChip) {
+        drawerEraChip.textContent = eraMeta.chip;
+      }
+      if (drawerTimerChip) {
+        drawerTimerChip.textContent = appState.selfTimer ? `${appState.selfTimer}s` : "Off";
+        drawerTimerChip.classList.toggle("is-on", appState.selfTimer > 0);
+      }
+      if (drawerTorchChip) {
+        drawerTorchChip.textContent = appState.torchEnabled
+          ? appState.facingMode === "user"
+            ? "Screen"
+            : "On"
+          : "Off";
+        drawerTorchChip.classList.toggle("is-on", appState.torchEnabled);
+      }
+      if (drawerGridChip) {
+        drawerGridChip.textContent = appState.showGrid ? "3×3" : "Off";
+        drawerGridChip.classList.toggle("is-on", appState.showGrid);
+      }
+      if (drawerDblGlitchChip) {
+        drawerDblGlitchChip.textContent = appState.doubleTapGlitch ? "On" : "Off";
+        drawerDblGlitchChip.classList.toggle("is-on", appState.doubleTapGlitch);
+      }
+
+      updateAudioProfileUI();
 
       if (prefResSelect) {
         prefResSelect.value = appState.resolution;
@@ -676,6 +878,9 @@
       if (!recording && hudRecTimeEl) {
         hudRecTimeEl.textContent = captureMode === "photo" ? "PHOTO" : "STBY";
       }
+      if (glitchKickBtn) {
+        glitchKickBtn.hidden = !recording;
+      }
     }
 
     function setCaptureMode(mode) {
@@ -685,8 +890,66 @@
     }
 
     // -----------------------------------------------------------------------
-    // Filter Selectors & Dynamic Sliders UI
+    // Filter Selectors, Favorites, Custom Looks & Dynamic Sliders UI
     // -----------------------------------------------------------------------
+    function isFavoriteFilter(id) {
+      return Array.isArray(appState.favorites) && appState.favorites.includes(id);
+    }
+
+    function toggleFavoriteFilter(id) {
+      if (!filters[id]) return;
+      const idx = appState.favorites.indexOf(id);
+      if (idx === -1) {
+        appState.favorites.push(id);
+        notify(`Starred ${filters[id].name}`, "info", 1500);
+      } else {
+        appState.favorites.splice(idx, 1);
+      }
+      saveState();
+      renderCategoryPills();
+      renderFilterSelectors();
+    }
+
+    function renderSavedLooks() {
+      if (!fxSavedLooksWrapEl || !fxSavedLooksListEl) return;
+      const looks = Array.isArray(appState.customLooks) ? appState.customLooks : [];
+      fxSavedLooksWrapEl.hidden = looks.length === 0;
+      fxSavedLooksListEl.innerHTML = "";
+
+      for (const look of looks) {
+        const def = filters[look.filterId];
+        if (!def) continue;
+
+        const row = document.createElement("div");
+        row.className = "saved-look-pill";
+
+        const applyBtn = document.createElement("button");
+        applyBtn.type = "button";
+        applyBtn.className = "saved-look-pill__apply";
+        applyBtn.innerHTML = `<span class="saved-look-pill__name">${look.name}</span><span class="saved-look-pill__base">${def.code} · ${def.shortName || def.name}</span>`;
+        applyBtn.addEventListener("click", () => {
+          appState.values[look.filterId] = { ...appState.values[look.filterId], ...look.values };
+          selectFilter(look.filterId);
+          notify(`Loaded look "${look.name}"`, "success", 1800);
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "saved-look-pill__del";
+        delBtn.setAttribute("aria-label", `Delete saved look ${look.name}`);
+        delBtn.textContent = "×";
+        delBtn.addEventListener("click", () => {
+          appState.customLooks = appState.customLooks.filter((item) => item.id !== look.id);
+          saveState();
+          renderSavedLooks();
+          notify(`Removed "${look.name}"`, "info", 1600);
+        });
+
+        row.append(applyBtn, delBtn);
+        fxSavedLooksListEl.appendChild(row);
+      }
+    }
+
     function renderCategoryPills() {
       if (!fxCategoryPillsEl) return;
       const categories = Array.isArray(window.LIMINA_FILTER_CATEGORIES)
@@ -699,7 +962,9 @@
         const count =
           cat.id === "all"
             ? entries.length
-            : entries.filter((def) => def.category === cat.id).length;
+            : cat.id === "favorites"
+              ? appState.favorites.length
+              : entries.filter((def) => def.category === cat.id).length;
         const isActive = cat.id === activeCategory;
         const btn = document.createElement("button");
         btn.type = "button";
@@ -721,12 +986,19 @@
     function renderFilterSelectors() {
       if (quickFilterChipsEl) {
         quickFilterChipsEl.innerHTML = "";
-        for (const [id, def] of Object.entries(filters)) {
+        const orderedEntries = Object.entries(filters).sort(([aId], [bId]) => {
+          const aFav = isFavoriteFilter(aId) ? 0 : 1;
+          const bFav = isFavoriteFilter(bId) ? 0 : 1;
+          return aFav - bFav;
+        });
+
+        for (const [id, def] of orderedEntries) {
+          const fav = isFavoriteFilter(id);
           const btn = document.createElement("button");
           btn.type = "button";
-          btn.className = `filter-chip${id === appState.activeFilter ? " is-active" : ""}`;
+          btn.className = `filter-chip${id === appState.activeFilter ? " is-active" : ""}${fav ? " is-fav" : ""}`;
           btn.dataset.filterId = id;
-          btn.textContent = def.name;
+          btn.textContent = fav ? `★ ${def.name}` : def.name;
           btn.setAttribute("aria-pressed", String(id === appState.activeFilter));
           btn.addEventListener("click", () => selectFilter(id));
           quickFilterChipsEl.appendChild(btn);
@@ -735,16 +1007,50 @@
 
       if (fxFilterCardsEl) {
         fxFilterCardsEl.innerHTML = "";
-        for (const [id, def] of Object.entries(filters)) {
-          if (activeCategory !== "all" && def.category !== activeCategory) continue;
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = `fx-preset-card${id === appState.activeFilter ? " is-active" : ""}`;
-          btn.dataset.filterId = id;
-          btn.innerHTML = `<span class="fx-preset-card__code">${def.code}</span><span class="fx-preset-card__name">${def.name}</span>`;
-          btn.setAttribute("aria-pressed", String(id === appState.activeFilter));
-          btn.addEventListener("click", () => selectFilter(id));
-          fxFilterCardsEl.appendChild(btn);
+        const matching = Object.entries(filters).filter(([id, def]) => {
+          if (activeCategory === "all") return true;
+          if (activeCategory === "favorites") return isFavoriteFilter(id);
+          return def.category === activeCategory;
+        });
+
+        if (matching.length === 0 && activeCategory === "favorites") {
+          const emptyNote = document.createElement("p");
+          emptyNote.className = "text-muted fx-empty-note";
+          emptyNote.textContent = "Tap the ★ star on any preset to pin your favorite looks here and at the front of the Camera Effects tray.";
+          fxFilterCardsEl.appendChild(emptyNote);
+          return;
+        }
+
+        for (const [id, def] of matching) {
+          const fav = isFavoriteFilter(id);
+          const card = document.createElement("div");
+          card.className = `fx-preset-card${id === appState.activeFilter ? " is-active" : ""}`;
+          card.dataset.filterId = id;
+          card.setAttribute("role", "button");
+          card.tabIndex = 0;
+          card.setAttribute("aria-pressed", String(id === appState.activeFilter));
+          card.innerHTML = `<span class="fx-preset-card__code">${def.code}</span><span class="fx-preset-card__name">${def.name}</span>`;
+
+          const starBtn = document.createElement("button");
+          starBtn.type = "button";
+          starBtn.className = `fx-fav-btn${fav ? " is-fav" : ""}`;
+          starBtn.setAttribute("aria-label", fav ? `Remove ${def.name} from favorites` : `Favorite ${def.name}`);
+          starBtn.setAttribute("aria-pressed", String(fav));
+          starBtn.textContent = fav ? "★" : "☆";
+          starBtn.addEventListener("click", (event) => {
+            event.stopPropagation();
+            toggleFavoriteFilter(id);
+          });
+
+          card.appendChild(starBtn);
+          card.addEventListener("click", () => selectFilter(id));
+          card.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              selectFilter(id);
+            }
+          });
+          fxFilterCardsEl.appendChild(card);
         }
       }
     }
@@ -878,12 +1184,42 @@
       bar.append(title, right);
     }
 
+    function updateAudioProfileUI() {
+      const audioFx = window.LiminaAudioFX;
+      const profile = audioFx ? audioFx.getProfile(appState.activeFilter) : null;
+      if (fxAudioProfileNameEl) {
+        fxAudioProfileNameEl.textContent = profile ? profile.name : "Clean Unprocessed Audio";
+      }
+      if (fxPreviewAmbientBtn) {
+        const hasAmb = Boolean(profile && !profile.isBypass && profile.ambient);
+        const playing = Boolean(audioFx && audioFx.isPreviewing(appState.activeFilter));
+        fxPreviewAmbientBtn.disabled = !hasAmb;
+        fxPreviewAmbientBtn.classList.toggle("btn--primary", playing);
+        fxPreviewAmbientBtn.setAttribute("aria-pressed", String(playing));
+        fxPreviewAmbientBtn.textContent = !hasAmb
+          ? "No Ambient"
+          : playing
+            ? "Stop Preview"
+            : "Preview Sound";
+      }
+    }
+
     function selectFilter(filterId) {
       if (!filters[filterId]) return;
+      const audioFx = window.LiminaAudioFX;
+      const wasPreviewing = Boolean(audioFx && audioFx.isPreviewing());
       appState.activeFilter = filterId;
       renderFilterSelectors();
       renderFilterSliders();
       updateHudDisplay();
+      if (wasPreviewing && audioFx) {
+        audioFx.stopPreview();
+        const nextProf = audioFx.getProfile(filterId);
+        if (nextProf && !nextProf.isBypass && nextProf.ambient) {
+          audioFx.togglePreviewAmbient(filterId, appState.ambientLevel);
+        }
+      }
+      updateAudioProfileUI();
       saveState();
     }
 
@@ -971,7 +1307,11 @@
         await video.play();
         sourceMode = "camera";
         hideOverlay();
-        updatePreferenceControls();
+        if (appState.torchEnabled && appState.facingMode === "environment") {
+          applyTorchState(true, false);
+        } else {
+          updatePreferenceControls();
+        }
         return true;
       } catch (playErr) {
         sourceMode = "idle";
@@ -982,11 +1322,298 @@
     }
 
     // -----------------------------------------------------------------------
+    // Burn-In Camcorder Stamp Compositor & Imported Media Deck
+    // -----------------------------------------------------------------------
+    function drawStampedFrame(nowMs) {
+      if (!stampCtx || canvas.width <= 0 || canvas.height <= 0) return canvas;
+      if (stampCanvas.width !== canvas.width || stampCanvas.height !== canvas.height) {
+        stampCanvas.width = canvas.width;
+        stampCanvas.height = canvas.height;
+      }
+
+      const w = stampCanvas.width;
+      const h = stampCanvas.height;
+      stampCtx.drawImage(canvas, 0, 0, w, h);
+
+      const minDim = Math.min(w, h);
+      const fs = Math.max(15, Math.round(minDim * 0.036));
+      const padX = Math.round(w * 0.045);
+      const padY = Math.round(h * 0.045);
+      const def = filters[appState.activeFilter];
+      const recording = isRecordingNow();
+
+      stampCtx.save();
+      stampCtx.font = `700 ${fs}px "SFMono-Regular", Consolas, Menlo, monospace`;
+      stampCtx.textBaseline = "top";
+      stampCtx.lineJoin = "round";
+      stampCtx.lineWidth = Math.max(2.5, fs * 0.14);
+      stampCtx.strokeStyle = "rgba(8, 10, 14, 0.88)";
+      stampCtx.fillStyle = "rgba(245, 242, 220, 0.94)";
+
+      const drawText = (txt, x, y, fill = "rgba(245, 242, 220, 0.94)") => {
+        stampCtx.fillStyle = fill;
+        stampCtx.strokeText(txt, x, y);
+        stampCtx.fillText(txt, x, y);
+      };
+
+      // Top-left: REC / PLAY + Channel Code
+      const topLeftText = recording
+        ? `REC  ${def ? def.code : "CH-00"}`
+        : `PLAY ►  ${def ? def.code : "CH-00"}`;
+      if (recording) {
+        const dotR = Math.max(4, fs * 0.28);
+        const blinkOn = Math.floor(nowMs / 480) % 2 === 0;
+        if (blinkOn) {
+          stampCtx.fillStyle = "#e6392e";
+          stampCtx.beginPath();
+          stampCtx.arc(padX + dotR, padY + fs * 0.5, dotR, 0, Math.PI * 2);
+          stampCtx.fill();
+        }
+        drawText(topLeftText, padX + dotR * 2.8, padY);
+      } else {
+        drawText(topLeftText, padX, padY);
+      }
+
+      // Top-right: SP + Battery icon
+      const ratioCfg = ASPECT_RATIOS[appState.aspectRatio] || ASPECT_RATIOS.full;
+      const topRightText = `SP  ${ratioCfg.hud}`;
+      const trW = stampCtx.measureText(topRightText).width;
+      const batW = Math.round(fs * 1.35);
+      const batH = Math.round(fs * 0.68);
+      const batX = w - padX - batW;
+      const batY = padY + Math.round((fs - batH) * 0.5);
+      drawText(topRightText, batX - trW - fs * 0.6, padY);
+
+      stampCtx.strokeStyle = "rgba(245, 242, 220, 0.9)";
+      stampCtx.lineWidth = Math.max(1.5, fs * 0.09);
+      stampCtx.strokeRect(batX, batY, batW, batH);
+      stampCtx.fillStyle = "rgba(245, 242, 220, 0.9)";
+      stampCtx.fillRect(batX + batW, batY + batH * 0.25, Math.max(2, fs * 0.14), batH * 0.5);
+      stampCtx.fillRect(batX + 3, batY + 3, (batW - 6) * 0.72, batH - 6);
+
+      // Bottom-left: Era Date + Live Time / Recording Timecode
+      const dateStr = getFormattedEraDate(appState.stampEra);
+      let timeStr = "";
+      if (recording) {
+        const elapsed = Math.max(0, Date.now() - recStartTime);
+        const hh = String(Math.floor(elapsed / 3600000)).padStart(2, "0");
+        const mm = String(Math.floor((elapsed % 3600000) / 60000)).padStart(2, "0");
+        const ss = String(Math.floor((elapsed % 60000) / 1000)).padStart(2, "0");
+        const ff = String(Math.floor(((elapsed % 1000) / 1000) * 30)).padStart(2, "0");
+        timeStr = `${hh}:${mm}:${ss}:${ff}`;
+      } else {
+        const d = new Date();
+        timeStr = d.toTimeString().slice(0, 8);
+      }
+
+      stampCtx.textBaseline = "bottom";
+      drawText(timeStr, padX, h - padY - fs * 1.25);
+      drawText(dateStr, padX, h - padY);
+      stampCtx.restore();
+
+      return stampCanvas;
+    }
+
+    function clearImportedMedia() {
+      if (!importedMedia) return;
+      if (importedMedia.kind === "video" && importedMedia.el) {
+        try {
+          importedMedia.el.pause();
+          importedMedia.el.src = "";
+        } catch {
+          // Ignore cleanup errors
+        }
+      }
+      if (importedMedia.url) {
+        URL.revokeObjectURL(importedMedia.url);
+      }
+      importedMedia = null;
+    }
+
+    function exitImportMode(restartCamera = true) {
+      if (isRecordingNow()) stopRecording();
+      clearImportedMedia();
+      if (restartCamera) {
+        startCamera();
+      }
+      updateHudDisplay();
+    }
+
+    function loadImportedMedia(file) {
+      if (!file) return;
+      if (isRecordingNow()) stopRecording();
+      stopCameraTracks();
+      clearImportedMedia();
+
+      const url = URL.createObjectURL(file);
+      const isVideo = file.type && file.type.startsWith("video/");
+
+      if (isVideo) {
+        const vid = document.createElement("video");
+        vid.src = url;
+        vid.playsInline = true;
+        vid.loop = true;
+        vid.muted = true;
+        vid.crossOrigin = "anonymous";
+        vid.addEventListener(
+          "loadeddata",
+          () => {
+            importedMedia = { kind: "video", el: vid, url, name: file.name };
+            sourceMode = "import";
+            fieldPrimed = false;
+            hideOverlay();
+            vid.play().catch(() => {});
+            if (importBannerEl) importBannerEl.hidden = false;
+            if (importBannerLabelEl) importBannerLabelEl.textContent = `DECK VIDEO · ${file.name}`;
+            if (importSaveBtn) importSaveBtn.textContent = "Record Filtered";
+            setCaptureMode("video");
+            if (window.Limina && typeof window.Limina.setTab === "function") {
+              window.Limina.setTab("camera");
+            }
+            updatePreferenceControls();
+            notify("Video loaded into Tape Deck — pick any shader & tap Record!", "success", 3200);
+          },
+          { once: true }
+        );
+        vid.addEventListener(
+          "error",
+          () => {
+            URL.revokeObjectURL(url);
+            notify("Could not load that video file.", "danger");
+          },
+          { once: true }
+        );
+      } else {
+        const img = new Image();
+        img.onload = () => {
+          // Pre-scale huge phone photos (12MP-48MP) once onto a GPU-friendly canvas
+          // so WebGL uploads & samples fast without texture-cache thrashing.
+          const natW = img.naturalWidth || 1;
+          const natH = img.naturalHeight || 1;
+          const gpuMax = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048;
+          const maxTexEdge = Math.min(2048, gpuMax);
+          let scaledW = natW;
+          let scaledH = natH;
+          if (Math.max(natW, natH) > maxTexEdge) {
+            const ratio = maxTexEdge / Math.max(natW, natH);
+            scaledW = Math.max(2, Math.round((natW * ratio) / 2) * 2);
+            scaledH = Math.max(2, Math.round((natH * ratio) / 2) * 2);
+          }
+
+          let mediaSource = img;
+          let retainedUrl = url;
+          try {
+            const offscreen = document.createElement("canvas");
+            offscreen.width = scaledW;
+            offscreen.height = scaledH;
+            const offCtx = offscreen.getContext("2d");
+            if (offCtx) {
+              offCtx.drawImage(img, 0, 0, scaledW, scaledH);
+              mediaSource = offscreen;
+              URL.revokeObjectURL(url);
+              retainedUrl = null;
+            }
+          } catch {
+            // Fall back to raw Image if canvas draw fails
+          }
+
+          importedMedia = {
+            kind: "image",
+            el: mediaSource,
+            width: scaledW,
+            height: scaledH,
+            url: retainedUrl,
+            name: file.name
+          };
+          sourceMode = "import";
+          fieldPrimed = false;
+          hideOverlay();
+          if (importBannerEl) importBannerEl.hidden = false;
+          if (importBannerLabelEl) importBannerLabelEl.textContent = `DECK PHOTO · ${file.name}`;
+          if (importSaveBtn) importSaveBtn.textContent = "Export PNG";
+          setCaptureMode("photo");
+          if (window.Limina && typeof window.Limina.setTab === "function") {
+            window.Limina.setTab("camera");
+          }
+          updatePreferenceControls();
+          notify("Photo loaded into Tape Deck — browse any shader & tap Export!", "success", 3200);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          notify("Could not load that image file.", "danger");
+        };
+        img.src = url;
+      }
+    }
+
+    function triggerGlitchKick(announce = false) {
+      glitchKickUntil = performance.now() + GLITCH_KICK_MS;
+      if (activeRecAudioFx && typeof activeRecAudioFx.triggerGlitchBurst === "function") {
+        activeRecAudioFx.triggerGlitchBurst();
+      }
+      if (glitchKickBtn) {
+        glitchKickBtn.classList.remove("is-kicking");
+        void glitchKickBtn.offsetWidth;
+        glitchKickBtn.classList.add("is-kicking");
+      }
+      if (announce) {
+        notify("Glitch kick triggered!", "info", 1100);
+      }
+    }
+
+    async function applyTorchState(enabled, announce = false) {
+      appState.torchEnabled = Boolean(enabled);
+      saveState();
+
+      if (sourceMode === "camera" && appState.facingMode === "environment" && currentStream) {
+        const videoTrack = currentStream.getVideoTracks()[0];
+        const caps =
+          videoTrack && typeof videoTrack.getCapabilities === "function"
+            ? videoTrack.getCapabilities()
+            : null;
+        if (caps && caps.torch) {
+          try {
+            await videoTrack.applyConstraints({ advanced: [{ torch: appState.torchEnabled }] });
+            if (announce) {
+              notify(appState.torchEnabled ? "Rear camera torch ON." : "Rear camera torch OFF.", "info", 1800);
+            }
+          } catch {
+            appState.torchEnabled = false;
+            saveState();
+            if (announce) notify("Could not toggle hardware torch on this lens.", "warning", 2400);
+          }
+        } else if (appState.torchEnabled && announce) {
+          notify("Hardware torch isn't exposed by Safari here — Front Screen Flash still works for selfies.", "info", 3200);
+        }
+      } else if (announce) {
+        notify(
+          appState.torchEnabled
+            ? "Front Screen Flash ON — illuminates screen when taking photos."
+            : "Flash / Torch OFF.",
+          "info",
+          2000
+        );
+      }
+      updatePreferenceControls();
+    }
+
+    // -----------------------------------------------------------------------
     // Render Loop (Aspect Ratio Center-Crop + Authentic 29.97i / 59.94 Fields)
     // -----------------------------------------------------------------------
-    function computeTargetGeometry(srcW, srcH) {
+    function computeTargetGeometry(srcW, srcH, maxEdgeOverride = 1920) {
       const ratioCfg = ASPECT_RATIOS[appState.aspectRatio] || ASPECT_RATIOS.full;
       if (!ratioCfg.ratio) {
+        // Cap live preview (e.g. 1080px) vs full-res export (1920px) for locked 60fps mobile WebGL
+        const maxEdge = maxEdgeOverride || 1920;
+        if (Math.max(srcW, srcH) > maxEdge) {
+          const scale = maxEdge / Math.max(srcW, srcH);
+          return {
+            outW: Math.round((srcW * scale) / 2) * 2,
+            outH: Math.round((srcH * scale) / 2) * 2,
+            coverX: 1.0,
+            coverY: 1.0
+          };
+        }
         return { outW: srcW, outH: srcH, coverX: 1.0, coverY: 1.0 };
       }
 
@@ -1001,6 +1628,12 @@
       } else {
         outW = res.base;
         outH = Math.round((outW / targetAspect) / 2) * 2;
+      }
+
+      if (maxEdgeOverride && Math.max(outW, outH) > maxEdgeOverride) {
+        const s = maxEdgeOverride / Math.max(outW, outH);
+        outW = Math.max(2, Math.round((outW * s) / 2) * 2);
+        outH = Math.max(2, Math.round((outH * s) / 2) * 2);
       }
 
       const srcAspect = srcW / Math.max(srcH, 1);
@@ -1027,6 +1660,7 @@
           let sourceElement = null;
           let srcW = 0;
           let srcH = 0;
+          let isStaticImage = false;
 
           if (sourceMode === "camera" && video.readyState >= video.HAVE_CURRENT_DATA && video.videoWidth > 0) {
             sourceElement = video;
@@ -1036,6 +1670,21 @@
             sourceElement = testSignal.draw(now);
             srcW = sourceElement.width;
             srcH = sourceElement.height;
+          } else if (sourceMode === "import" && importedMedia) {
+            if (importedMedia.kind === "image" && importedMedia.el) {
+              const w = importedMedia.width || importedMedia.el.naturalWidth || importedMedia.el.width || 0;
+              const h = importedMedia.height || importedMedia.el.naturalHeight || importedMedia.el.height || 0;
+              if (w > 0 && h > 0) {
+                sourceElement = importedMedia.el;
+                srcW = w;
+                srcH = h;
+                isStaticImage = true;
+              }
+            } else if (importedMedia.kind === "video" && importedMedia.el.readyState >= 2 && importedMedia.el.videoWidth > 0) {
+              sourceElement = importedMedia.el;
+              srcW = importedMedia.el.videoWidth;
+              srcH = importedMedia.el.videoHeight;
+            }
           }
 
           if (sourceElement) {
@@ -1044,7 +1693,10 @@
               fieldParity = fieldParity === 0 ? 1 : 0;
             }
 
-            const geom = computeTargetGeometry(srcW, srcH);
+            // Static imported photos render interactive preview at crisp 1080px max edge
+            // for locked 60fps shader scrubbing, and render full 1920px on Export PNG!
+            const maxEdge = isStaticImage && !pendingSnapshot && !recording ? 1080 : 1920;
+            const geom = computeTargetGeometry(srcW, srcH, maxEdge);
             if (canvas.width !== geom.outW || canvas.height !== geom.outH) {
               canvas.width = geom.outW;
               canvas.height = geom.outH;
@@ -1067,7 +1719,8 @@
             gl.enableVertexAttribArray(compiled.posLoc);
             gl.vertexAttribPointer(compiled.posLoc, 2, gl.FLOAT, false, 0, 0);
 
-            if (dueForTick || !fieldPrimed) {
+            // Upload static imported photos to GPU ONCE (!fieldPrimed) instead of 60x/sec!
+            if (!fieldPrimed || (dueForTick && !isStaticImage)) {
               gl.activeTexture(gl.TEXTURE0);
               gl.bindTexture(gl.TEXTURE_2D, curTex);
               gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sourceElement);
@@ -1088,6 +1741,11 @@
             gl.bindTexture(gl.TEXTURE_2D, prevTex);
             gl.uniform1i(compiled.uniforms.uPrevTexture, 1);
 
+            const glitchStrength =
+              glitchKickUntil > now
+                ? Math.max(0, Math.min(1, (glitchKickUntil - now) / GLITCH_KICK_MS))
+                : 0.0;
+
             gl.uniform1f(compiled.uniforms.uTime, now * 0.001 + 10.0);
             gl.uniform1f(
               compiled.uniforms.uMirror,
@@ -1100,6 +1758,9 @@
             gl.uniform2f(compiled.uniforms.uCoverScale, geom.coverX, geom.coverY);
             gl.uniform1f(compiled.uniforms.uInterlace, fpsCfg.interlace ? 1.0 : 0.0);
             gl.uniform1f(compiled.uniforms.uFieldParity, fieldParity);
+            if (compiled.uniforms.uGlitchKick) {
+              gl.uniform1f(compiled.uniforms.uGlitchKick, glitchStrength);
+            }
             gl.uniform2f(compiled.uniforms.uResolution, canvas.width, canvas.height);
 
             for (const ctrl of filters[filterId].controls) {
@@ -1115,10 +1776,15 @@
 
             gl.drawArrays(gl.TRIANGLES, 0, 6);
 
+            if (recording && recordingUsesStamp) {
+              drawStampedFrame(now);
+            }
+
             if (pendingSnapshot) {
               const cb = pendingSnapshot;
               pendingSnapshot = null;
-              canvas.toBlob((blob) => cb(blob), "image/png");
+              const targetCanvas = appState.burnStamp ? drawStampedFrame(now) : canvas;
+              targetCanvas.toBlob((blob) => cb(blob), "image/png");
             }
           }
         }
@@ -1180,6 +1846,20 @@
       // Tapes tab in bottom nav displays the session count badge directly.
     }
 
+    function updateTapesStorageMeta() {
+      if (!tapesStorageMetaEl) return;
+      const totalBytes = sessionTapes.reduce((sum, item) => sum + ((item.blob && item.blob.size) || 0), 0);
+      const db = window.LiminaTapesDB;
+      const formatted = db ? db.formatBytes(totalBytes) : `${(totalBytes / (1024 * 1024)).toFixed(1)} MB`;
+      if (sessionTapes.length === 0) {
+        tapesStorageMetaEl.textContent = db && db.isSupported()
+          ? "Saved locally on device (IndexedDB)"
+          : "Stored in active session memory";
+      } else {
+        tapesStorageMetaEl.textContent = `${sessionTapes.length} tape${sessionTapes.length === 1 ? "" : "s"} · ${formatted} saved locally`;
+      }
+    }
+
     function renderTapesGallery() {
       if (tapesBadgeEl) {
         tapesBadgeEl.textContent = String(sessionTapes.length);
@@ -1188,6 +1868,7 @@
       if (clearTapesBtn) {
         clearTapesBtn.hidden = sessionTapes.length === 0;
       }
+      updateTapesStorageMeta();
       updateLatestThumb(false);
 
       if (!tapesListEl || !tapesEmptyEl) return;
@@ -1219,11 +1900,15 @@
 
         const meta = document.createElement("div");
         meta.className = "tape-card__meta";
+        const sizeStr =
+          window.LiminaTapesDB && item.blob
+            ? ` &bull; ${window.LiminaTapesDB.formatBytes(item.blob.size)}`
+            : "";
         meta.innerHTML = `
           <div>
             <span class="tag-badge" style="margin-bottom: 0.25rem;">${item.filterName}</span>
             <div class="tape-card__title">${item.filename}</div>
-            <div class="tape-card__sub">${item.kind === "video" ? item.duration : "PNG Photo"} &bull; ${item.timestamp}</div>
+            <div class="tape-card__sub">${item.kind === "video" ? item.duration : "PNG Photo"} &bull; ${item.timestamp}${sizeStr}</div>
           </div>
         `;
 
@@ -1251,38 +1936,80 @@
             URL.revokeObjectURL(sessionTapes[idx].url);
             if (sessionTapes[idx].posterUrl) URL.revokeObjectURL(sessionTapes[idx].posterUrl);
             sessionTapes.splice(idx, 1);
+            if (window.LiminaTapesDB) window.LiminaTapesDB.deleteTape(item.id);
             renderTapesGallery();
           }
         });
 
-        actions.append(saveBtn, delBtn);
+        if (item.kind === "photo") {
+          const editLink = document.createElement("a");
+          editLink.href = `./darkroom/?tape=${encodeURIComponent(item.id)}`;
+          editLink.className = "btn";
+          editLink.textContent = "Darkroom";
+          actions.append(saveBtn, editLink, delBtn);
+        } else {
+          actions.append(saveBtn, delBtn);
+        }
         meta.appendChild(actions);
         card.append(mediaWrap, meta);
         tapesListEl.appendChild(card);
       }
     }
 
-    function addSessionTape({ kind, blob, filename, mimeType, duration, posterUrl = null }) {
+    function addSessionTape({ kind, blob, filename, mimeType, duration, posterUrl = null, posterBlob = null }) {
       const def = filters[appState.activeFilter];
       const url = URL.createObjectURL(blob);
       const now = new Date();
       const timestamp = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-
-      sessionTapes.unshift({
+      const record = {
         id: `${Date.now()}-${Math.random().toString(16).slice(2, 7)}`,
         kind,
         blob,
+        posterBlob,
         url,
         posterUrl,
         filename,
         mimeType,
         duration,
         timestamp,
-        filterName: def ? def.name : appState.activeFilter
-      });
+        filterName: def ? def.name : appState.activeFilter,
+        createdAt: Date.now()
+      };
+
+      sessionTapes.unshift(record);
+      if (window.LiminaTapesDB) {
+        window.LiminaTapesDB.saveTape(record);
+      }
 
       renderTapesGallery();
       updateLatestThumb(true);
+    }
+
+    async function hydrateTapesFromDB() {
+      if (!window.LiminaTapesDB) return;
+      const saved = await window.LiminaTapesDB.loadTapes();
+      if (!saved || saved.length === 0) return;
+
+      for (const row of saved) {
+        if (!row || !row.blob) continue;
+        if (sessionTapes.some((t) => t.id === row.id)) continue;
+        sessionTapes.push({
+          id: row.id,
+          kind: row.kind,
+          blob: row.blob,
+          posterBlob: row.posterBlob || null,
+          url: URL.createObjectURL(row.blob),
+          posterUrl: row.posterBlob ? URL.createObjectURL(row.posterBlob) : null,
+          filename: row.filename,
+          mimeType: row.mimeType,
+          duration: row.duration || "00:00",
+          timestamp: row.timestamp || "",
+          filterName: row.filterName || "Limina",
+          createdAt: row.createdAt || 0
+        });
+      }
+      sessionTapes.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      renderTapesGallery();
     }
 
     // -----------------------------------------------------------------------
@@ -1303,6 +2030,17 @@
       return "";
     }
 
+    function stopRecordingAudioFx() {
+      if (activeRecAudioFx) {
+        try {
+          activeRecAudioFx.stop();
+        } catch {
+          // Ignore cleanup errors
+        }
+        activeRecAudioFx = null;
+      }
+    }
+
     function startRecording(fromPhotoHold = false) {
       if (isRecordingNow()) return;
 
@@ -1316,9 +2054,39 @@
         return;
       }
 
+      stopRecordingAudioFx();
+
       const fpsCfg = FRAME_RATES[appState.frameRate] || FRAME_RATES["60p"];
-      const canvasStream = canvas.captureStream(fpsCfg.captureFps);
-      if (currentStream && appState.audioEnabled) {
+      recordingUsesStamp = Boolean(appState.burnStamp);
+      let captureSourceCanvas = canvas;
+      if (recordingUsesStamp) {
+        drawStampedFrame(performance.now());
+        captureSourceCanvas = stampCanvas;
+      }
+      const canvasStream = captureSourceCanvas.captureStream(fpsCfg.captureFps);
+      const audioFx = window.LiminaAudioFX;
+      const wantsProcessedAudio = Boolean(
+        audioFx && (appState.audioFxEnabled || appState.ambientEnabled)
+      );
+
+      if (wantsProcessedAudio) {
+        try {
+          activeRecAudioFx = audioFx.createRecordingAudio(currentStream, appState.activeFilter, {
+            micEnabled: appState.audioEnabled && sourceMode === "camera",
+            fxEnabled: appState.audioFxEnabled,
+            distortionLevel: appState.distortionLevel,
+            ambientEnabled: appState.ambientEnabled,
+            ambientLevel: appState.ambientLevel
+          });
+        } catch {
+          activeRecAudioFx = null;
+        }
+        updateAudioProfileUI();
+      }
+
+      if (activeRecAudioFx && activeRecAudioFx.track) {
+        canvasStream.addTrack(activeRecAudioFx.track);
+      } else if (currentStream && appState.audioEnabled) {
         currentStream.getAudioTracks().forEach((track) => canvasStream.addTrack(track));
       }
 
@@ -1326,19 +2094,25 @@
       const ext = mimeType.includes("mp4") ? "mp4" : "webm";
       recordedChunks = [];
       recPosterUrl = null;
+      recPosterBlob = null;
 
       try {
         mediaRecorder = mimeType
           ? new MediaRecorder(canvasStream, { mimeType })
           : new MediaRecorder(canvasStream);
       } catch (err) {
+        recordingUsesStamp = false;
+        stopRecordingAudioFx();
         notify(`Could not start recorder: ${err.message}`, "danger");
         return;
       }
 
       // Grab a poster frame for the thumbnail preview on the next rendered WebGL frame
       pendingSnapshot = (blob) => {
-        if (blob) recPosterUrl = URL.createObjectURL(blob);
+        if (blob) {
+          recPosterBlob = blob;
+          recPosterUrl = URL.createObjectURL(blob);
+        }
       };
 
       startedFromPhotoHold = fromPhotoHold;
@@ -1352,12 +2126,16 @@
       };
 
       mediaRecorder.onstop = async () => {
+        recordingUsesStamp = false;
+        stopRecordingAudioFx();
         const finalMime = mimeType || (mediaRecorder && mediaRecorder.mimeType) || "video/webm";
         const blob = new Blob(recordedChunks, { type: finalMime });
         const filename = `limina-${appState.activeFilter}-${Date.now()}.${ext}`;
         const duration = formatDuration(Date.now() - startedAt);
         const poster = recPosterUrl;
+        const posterBlob = recPosterBlob;
         recPosterUrl = null;
+        recPosterBlob = null;
 
         addSessionTape({
           kind: "video",
@@ -1365,7 +2143,8 @@
           filename,
           mimeType: finalMime,
           duration,
-          posterUrl: poster
+          posterUrl: poster,
+          posterBlob
         });
 
         if (startedFromPhotoHold) {
@@ -1411,16 +2190,46 @@
     }
 
     // -----------------------------------------------------------------------
-    // Photo Snapshot (Default quick-tap shutter action)
+    // Self-Timer & Photo Snapshot (Default quick-tap shutter action)
     // -----------------------------------------------------------------------
-    function captureSnapshot() {
-      if (sourceMode === "idle") {
-        notify("Start the camera or enable Test Signal first.", "warning");
+    function cancelSelfTimer() {
+      if (selfTimerInterval) {
+        window.clearInterval(selfTimerInterval);
+        selfTimerInterval = null;
+      }
+      if (timerCountdownEl) timerCountdownEl.hidden = true;
+    }
+
+    function runWithSelfTimer(actionFn) {
+      if (selfTimerInterval) {
+        cancelSelfTimer();
+        notify("Self-timer cancelled.", "info", 1400);
+        return;
+      }
+      const secs = Number(appState.selfTimer) || 0;
+      if (secs <= 0 || isRecordingNow()) {
+        actionFn();
         return;
       }
 
+      let remaining = secs;
+      if (timerCountdownNumEl) timerCountdownNumEl.textContent = String(remaining);
+      if (timerCountdownEl) timerCountdownEl.hidden = false;
+
+      selfTimerInterval = window.setInterval(() => {
+        remaining -= 1;
+        if (remaining <= 0) {
+          cancelSelfTimer();
+          actionFn();
+        } else if (timerCountdownNumEl) {
+          timerCountdownNumEl.textContent = String(remaining);
+        }
+      }, 1000);
+    }
+
+    function performSnapshotCapture() {
       if (flashEl) {
-        flashEl.classList.remove("is-flashing");
+        flashEl.classList.remove("is-flashing", "is-screen-flash");
         void flashEl.offsetWidth;
         flashEl.classList.add("is-flashing");
       }
@@ -1450,6 +2259,25 @@
       };
     }
 
+    function captureSnapshot() {
+      if (sourceMode === "idle") {
+        notify("Start the camera or enable Test Signal first.", "warning");
+        return;
+      }
+
+      // Front camera screen-flash illuminates the face briefly before grabbing the frame
+      if (sourceMode === "camera" && appState.facingMode === "user" && appState.torchEnabled && flashEl) {
+        flashEl.classList.remove("is-flashing");
+        flashEl.classList.add("is-screen-flash");
+        window.setTimeout(() => {
+          performSnapshotCapture();
+        }, 260);
+        return;
+      }
+
+      performSnapshotCapture();
+    }
+
     // -----------------------------------------------------------------------
     // Mobile Shutter Interaction:
     // - Default (Photo mode): Quick tap -> Take photo
@@ -1471,6 +2299,10 @@
       shutterBtn.addEventListener("pointerdown", (event) => {
         if (event.button !== undefined && event.button !== 0) return;
         event.preventDefault();
+        // Unlock Web Audio synchronously inside user gesture for iOS Safari
+        if (window.LiminaAudioFX && (appState.audioFxEnabled || appState.ambientEnabled)) {
+          window.LiminaAudioFX.unlock();
+        }
         activePointerId = event.pointerId;
         holdTriggeredRecording = false;
 
@@ -1521,9 +2353,9 @@
         // Released before hold threshold -> Quick tap!
         clearHoldTimer();
         if (captureMode === "photo") {
-          captureSnapshot();
+          runWithSelfTimer(captureSnapshot);
         } else {
-          startRecording(false);
+          runWithSelfTimer(() => startRecording(false));
         }
       });
 
@@ -1540,9 +2372,9 @@
         if (isRecordingNow()) {
           stopRecording();
         } else if (captureMode === "photo") {
-          captureSnapshot();
+          runWithSelfTimer(captureSnapshot);
         } else {
-          startRecording(false);
+          runWithSelfTimer(() => startRecording(false));
         }
       });
     }
@@ -1733,10 +2565,72 @@
       });
     }
 
-    // Tap directly on the video canvas to dismiss an open Effects/Format tray
+    // Tap directly on the video canvas to dismiss an open tray, or double-tap for Glitch Kick
     canvas.addEventListener("click", () => {
-      if (openTray) setOpenTray(null);
+      if (openTray) {
+        setOpenTray(null);
+        return;
+      }
+      if (appState.doubleTapGlitch) {
+        const now = Date.now();
+        if (now - lastCanvasTapAt < 340) {
+          lastCanvasTapAt = 0;
+          triggerGlitchKick(false);
+        } else {
+          lastCanvasTapAt = now;
+        }
+      }
     });
+
+    // Two-finger Pinch-to-Zoom on the live viewfinder canvas
+    canvas.addEventListener(
+      "touchstart",
+      (event) => {
+        if (event.touches.length === 2) {
+          const dx = event.touches[0].clientX - event.touches[1].clientX;
+          const dy = event.touches[0].clientY - event.touches[1].clientY;
+          pinchStartDist = Math.hypot(dx, dy);
+          pinchStartZoom = zoomLevel;
+        }
+      },
+      { passive: true }
+    );
+
+    canvas.addEventListener(
+      "touchmove",
+      (event) => {
+        if (event.touches.length === 2 && pinchStartDist > 12) {
+          event.preventDefault();
+          const dx = event.touches[0].clientX - event.touches[1].clientX;
+          const dy = event.touches[0].clientY - event.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          const ratio = dist / pinchStartDist;
+          applyZoomLevel(pinchStartZoom * ratio, true);
+        }
+      },
+      { passive: false }
+    );
+
+    canvas.addEventListener(
+      "touchend",
+      (event) => {
+        if (event.touches.length < 2) {
+          pinchStartDist = 0;
+        }
+      },
+      { passive: true }
+    );
+
+    if (timerCountdownEl) {
+      timerCountdownEl.addEventListener("click", () => {
+        cancelSelfTimer();
+        notify("Self-timer cancelled.", "info", 1400);
+      });
+    }
+
+    if (glitchKickBtn) {
+      glitchKickBtn.addEventListener("click", () => triggerGlitchKick(false));
+    }
 
     function applyAspectRatio(ratioKey, announce = true) {
       if (!ASPECT_RATIOS[ratioKey]) return;
@@ -1785,11 +2679,247 @@
       if (sourceMode === "camera") startCamera();
     }
 
+    function cycleAudioFxMode() {
+      if (window.LiminaAudioFX) window.LiminaAudioFX.unlock();
+      const fx = Boolean(appState.audioFxEnabled);
+      const amb = Boolean(appState.ambientEnabled);
+      if (!fx && !amb) {
+        appState.audioFxEnabled = true;
+        appState.ambientEnabled = false;
+      } else if (fx && !amb) {
+        appState.audioFxEnabled = false;
+        appState.ambientEnabled = true;
+      } else if (!fx && amb) {
+        appState.audioFxEnabled = true;
+        appState.ambientEnabled = true;
+      } else {
+        appState.audioFxEnabled = false;
+        appState.ambientEnabled = false;
+      }
+      saveState();
+      updatePreferenceControls();
+
+      const prof = window.LiminaAudioFX ? window.LiminaAudioFX.getProfile(appState.activeFilter) : null;
+      const modeLabel =
+        appState.audioFxEnabled && appState.ambientEnabled
+          ? `Audio FX + Ambient (${prof ? prof.name : "Preset"})`
+          : appState.audioFxEnabled
+            ? `Voice Distortion On (${prof ? prof.name : "Preset"})`
+            : appState.ambientEnabled
+              ? `Preset Ambient On (${prof ? prof.name : "Preset"})`
+              : "Recorded Audio FX Off (Clean Mic)";
+      notify(modeLabel, "info", 2200);
+    }
+
     if (railHudBtn) railHudBtn.addEventListener("click", toggleHud);
     if (prefHudBtn) prefHudBtn.addEventListener("click", toggleHud);
 
     if (railMicBtn) railMicBtn.addEventListener("click", toggleAudio);
     if (prefAudioBtn) prefAudioBtn.addEventListener("click", toggleAudio);
+
+    if (railAudioFxBtn) railAudioFxBtn.addEventListener("click", cycleAudioFxMode);
+
+    if (prefAudioFxBtn) {
+      prefAudioFxBtn.addEventListener("click", () => {
+        if (window.LiminaAudioFX) window.LiminaAudioFX.unlock();
+        appState.audioFxEnabled = !appState.audioFxEnabled;
+        saveState();
+        updatePreferenceControls();
+        notify(
+          appState.audioFxEnabled ? "Preset voice distortion enabled for video." : "Preset voice distortion disabled.",
+          "info",
+          2000
+        );
+      });
+    }
+
+    if (prefAmbientBtn) {
+      prefAmbientBtn.addEventListener("click", () => {
+        if (window.LiminaAudioFX) window.LiminaAudioFX.unlock();
+        appState.ambientEnabled = !appState.ambientEnabled;
+        saveState();
+        updatePreferenceControls();
+        notify(
+          appState.ambientEnabled ? "Preset background ambient enabled for video." : "Preset background ambient disabled.",
+          "info",
+          2000
+        );
+      });
+    }
+
+    if (prefDistortionSlider) {
+      prefDistortionSlider.addEventListener("input", () => {
+        const pct = Math.max(0, Math.min(100, parseInt(prefDistortionSlider.value, 10) || 0));
+        appState.distortionLevel = pct / 100;
+        if (prefDistortionVal) prefDistortionVal.textContent = `${pct}%`;
+        saveState();
+      });
+    }
+
+    if (prefAmbientLevelSlider) {
+      prefAmbientLevelSlider.addEventListener("input", () => {
+        const pct = Math.max(0, Math.min(100, parseInt(prefAmbientLevelSlider.value, 10) || 0));
+        appState.ambientLevel = pct / 100;
+        if (prefAmbientLevelVal) prefAmbientLevelVal.textContent = `${pct}%`;
+        if (window.LiminaAudioFX) window.LiminaAudioFX.updatePreviewLevel(appState.ambientLevel);
+        saveState();
+      });
+    }
+
+    // Expanded Studio Tools (Burger Menu, Settings, Media Import & Custom Looks)
+    function closeNavDrawerIfOpen() {
+      const closeBtn = document.getElementById("drawer-close-btn");
+      const drawer = document.getElementById("nav-drawer");
+      if (drawer && drawer.classList.contains("is-open") && closeBtn) {
+        closeBtn.click();
+      }
+    }
+
+    function toggleBurnStamp() {
+      appState.burnStamp = !appState.burnStamp;
+      saveState();
+      updatePreferenceControls();
+      notify(
+        appState.burnStamp
+          ? `Burn-In Camcorder Stamp ON (${getFormattedEraDate(appState.stampEra)})`
+          : "Burn-In Camcorder Stamp OFF",
+        "info",
+        2000
+      );
+    }
+
+    function setStampEra(eraId, announce = true) {
+      if (!STAMP_ERAS.some((e) => e.id === eraId)) return;
+      appState.stampEra = eraId;
+      saveState();
+      updatePreferenceControls();
+      if (announce) {
+        const meta = STAMP_ERAS.find((e) => e.id === eraId);
+        notify(`Stamp Era: ${meta ? meta.label : eraId}`, "info", 1800);
+      }
+    }
+
+    function setSelfTimer(secs, announce = true) {
+      const num = TIMER_OPTIONS.includes(Number(secs)) ? Number(secs) : 0;
+      appState.selfTimer = num;
+      saveState();
+      updatePreferenceControls();
+      if (announce) {
+        notify(num ? `Self-Timer set to ${num}s.` : "Self-Timer OFF.", "info", 1700);
+      }
+    }
+
+    if (prefBurnStampBtn) prefBurnStampBtn.addEventListener("click", toggleBurnStamp);
+    if (drawerStampBtn) drawerStampBtn.addEventListener("click", toggleBurnStamp);
+
+    if (prefStampEraSelect) {
+      prefStampEraSelect.addEventListener("change", () => setStampEra(prefStampEraSelect.value, true));
+    }
+    if (drawerEraBtn) {
+      drawerEraBtn.addEventListener("click", () => {
+        const idx = STAMP_ERAS.findIndex((e) => e.id === appState.stampEra);
+        const next = STAMP_ERAS[(idx + 1) % STAMP_ERAS.length];
+        setStampEra(next.id, true);
+      });
+    }
+
+    if (prefTimerSelect) {
+      prefTimerSelect.addEventListener("change", () => setSelfTimer(parseInt(prefTimerSelect.value, 10), true));
+    }
+    if (drawerTimerBtn) {
+      drawerTimerBtn.addEventListener("click", () => {
+        const idx = TIMER_OPTIONS.indexOf(appState.selfTimer);
+        const next = TIMER_OPTIONS[(idx + 1) % TIMER_OPTIONS.length];
+        setSelfTimer(next, true);
+      });
+    }
+
+    if (drawerTorchBtn) {
+      drawerTorchBtn.addEventListener("click", () => applyTorchState(!appState.torchEnabled, true));
+    }
+
+    if (drawerGridBtn) {
+      drawerGridBtn.addEventListener("click", () => {
+        appState.showGrid = !appState.showGrid;
+        saveState();
+        updatePreferenceControls();
+        notify(appState.showGrid ? "Viewfinder 3×3 Grid ON." : "Viewfinder Grid OFF.", "info", 1600);
+      });
+    }
+
+    if (drawerGlitchBtn) {
+      drawerGlitchBtn.addEventListener("click", () => {
+        closeNavDrawerIfOpen();
+        if (window.Limina && typeof window.Limina.setTab === "function") {
+          window.Limina.setTab("camera");
+        }
+        window.setTimeout(() => triggerGlitchKick(false), 180);
+      });
+    }
+
+    if (drawerDblGlitchBtn) {
+      drawerDblGlitchBtn.addEventListener("click", () => {
+        appState.doubleTapGlitch = !appState.doubleTapGlitch;
+        saveState();
+        updatePreferenceControls();
+        notify(
+          appState.doubleTapGlitch
+            ? "Double-tap viewfinder to fire Glitch Kick ON."
+            : "Double-tap Glitch Kick OFF.",
+          "info",
+          2000
+        );
+      });
+    }
+
+    // Save Custom Look modal inside FX Lab
+    if (saveLookBtn) {
+      saveLookBtn.addEventListener("click", () => {
+        if (saveLookNameInput) {
+          const def = filters[appState.activeFilter];
+          saveLookNameInput.value = `My ${def ? def.shortName || def.name : "Look"}`;
+        }
+        if (window.Limina && window.Limina.modal) {
+          window.Limina.modal.open("save-look-modal");
+          window.setTimeout(() => {
+            if (saveLookNameInput) {
+              saveLookNameInput.focus();
+              saveLookNameInput.select();
+            }
+          }, 40);
+        }
+      });
+    }
+
+    if (saveLookForm) {
+      saveLookForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const rawName = saveLookNameInput ? saveLookNameInput.value.trim() : "";
+        const name = rawName || `${filters[appState.activeFilter].name} Custom`;
+        appState.customLooks.unshift({
+          id: `look-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
+          name: name.slice(0, 32),
+          filterId: appState.activeFilter,
+          values: { ...appState.values[appState.activeFilter] }
+        });
+        saveState();
+        renderSavedLooks();
+        if (window.Limina && window.Limina.modal) {
+          window.Limina.modal.close("save-look-modal");
+        }
+        notify(`Saved custom look "${name.slice(0, 32)}"!`, "success", 2200);
+      });
+    }
+
+    if (fxPreviewAmbientBtn) {
+      fxPreviewAmbientBtn.addEventListener("click", () => {
+        const audioFx = window.LiminaAudioFX;
+        if (!audioFx) return;
+        audioFx.unlock();
+        audioFx.togglePreviewAmbient(appState.activeFilter, appState.ambientLevel);
+        updateAudioProfileUI();
+      });
+    }
 
     if (resetFilterBtn) {
       resetFilterBtn.addEventListener("click", () => {
@@ -1846,8 +2976,9 @@
           if (t.posterUrl) URL.revokeObjectURL(t.posterUrl);
         });
         sessionTapes.length = 0;
+        if (window.LiminaTapesDB) window.LiminaTapesDB.clearAll();
         renderTapesGallery();
-        notify("Cleared session tapes.", "info", 1800);
+        notify("Cleared saved tapes.", "info", 1800);
       });
     }
 
@@ -1860,6 +2991,10 @@
       stageEl.hidden = !showStage;
       stageEl.classList.toggle("is-compact", tabId === "fx");
       renderActive = showStage;
+      if (tabId !== "fx" && window.LiminaAudioFX && window.LiminaAudioFX.isPreviewing()) {
+        window.LiminaAudioFX.stopPreview();
+        updateAudioProfileUI();
+      }
     }
 
     function ensureStarted() {
@@ -1868,11 +3003,13 @@
       }
     }
 
-    // Initial UI render + kick off animation loop
+    // Initial UI render + load IndexedDB Tapes + kick off animation loop
     renderCategoryPills();
     renderFilterSelectors();
+    renderSavedLooks();
     renderFilterSliders();
     renderTapesGallery();
+    hydrateTapesFromDB();
     updatePreferenceControls();
     updateCaptureModeUI();
     window.requestAnimationFrame(render);
@@ -1881,6 +3018,10 @@
       startCamera,
       stopCamera: () => {
         renderActive = false;
+        cancelSelfTimer();
+        stopRecordingAudioFx();
+        if (window.LiminaAudioFX) window.LiminaAudioFX.stopPreview();
+        clearImportedMedia();
         stopCameraTracks();
       },
       ensureStarted,
@@ -1888,6 +3029,7 @@
       selectFilter,
       setCaptureMode,
       setZoom: (z) => applyZoomLevel(z, true),
+      triggerGlitchKick,
       toggleRecording,
       captureSnapshot,
       setStageMode,

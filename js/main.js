@@ -17,8 +17,8 @@
   // ☆ 1. App Configuration
   // =========================================================================
   const APP_CONFIG = {
-    version: "1.6.0",             // Must match version.json "version"
-    build: "2026-12-03.32",       // Must match version.json "build"
+    version: "1.9.0",             // Must match version.json "version"
+    build: "2026-12-04.40",       // Must match version.json "build"
     enforceMobileOnly: true,      // Display warning gate on desktop browsers
     desktopMinWidth: 900,         // Width threshold (px) for desktop screens
     allowDesktopOverride: true,   // Set to false in production to hide preview button
@@ -1096,14 +1096,14 @@
       if (hasNewVersion) {
         // Quietly precache the new offline shell into waiting SW (never forces takeover)
         if (swRegistration && typeof swRegistration.update === "function") {
-          swRegistration.update().catch(() => {});
+          swRegistration.update().catch(() => { });
         }
         flagUpdateAvailable(remote, manual);
         return true;
       }
 
       if (manual && swRegistration && typeof swRegistration.update === "function") {
-        swRegistration.update().catch(() => {});
+        swRegistration.update().catch(() => { });
       }
 
       pendingUpdateInfo = null;
@@ -1216,7 +1216,7 @@
             await Promise.all(keys.map((k) => window.caches.delete(k)));
           }
           await fetch("./", { cache: "reload" });
-        })().catch(() => {});
+        })().catch(() => { });
         await Promise.race([fallbackPrep, new Promise((r) => window.setTimeout(r, 1500))]);
       }
     } catch {
@@ -1298,7 +1298,7 @@
     try {
       if (state.lockUIOrientation && typeof window.screen.orientation.lock === "function") {
         const res = window.screen.orientation.lock("portrait-primary");
-        if (res && typeof res.catch === "function") res.catch(() => {});
+        if (res && typeof res.catch === "function") res.catch(() => { });
       } else if (!state.lockUIOrientation && typeof window.screen.orientation.unlock === "function") {
         window.screen.orientation.unlock();
       }

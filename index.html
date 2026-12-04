@@ -24,10 +24,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>LIMINA — Found Footage Camera Studio</title>
 
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=32">
-  <link rel="apple-touch-icon" href="assets/logo.png?v=32">
-  <link rel="manifest" href="manifest.webmanifest?v=32">
-  <link rel="stylesheet" href="css/styles.css?v=32">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=40">
+  <link rel="apple-touch-icon" href="assets/logo.png?v=40">
+  <link rel="manifest" href="manifest.webmanifest?v=40">
+  <link rel="stylesheet" href="css/styles.css?v=40">
 </head>
 <body class="tab-camera">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -121,7 +121,8 @@
         </button>
       </div>
 
-      <ul class="nav-drawer__links">
+      <div class="nav-drawer__scroll">
+        <ul class="nav-drawer__links">
         <li>
           <a href="#camera" data-tab-link="camera" class="is-active">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -178,6 +179,104 @@
           </a>
         </li>
       </ul>
+
+        <div class="drawer-section-label">Studio Tools</div>
+        <div class="drawer-tools" role="group" aria-label="Expanded Camera Studio Tools">
+          <a href="./darkroom/" class="drawer-tool-btn drawer-tool-btn--accent" id="drawer-darkroom-link">
+            <span class="drawer-tool-btn__left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                <circle cx="12" cy="12" r="4"></circle>
+                <line x1="12" y1="3" x2="12" y2="8"></line>
+                <line x1="12" y1="16" x2="12" y2="21"></line>
+              </svg>
+              <span>Darkroom Photo Lab</span>
+            </span>
+            <span class="drawer-tool-chip is-on">3D Lab</span>
+          </a>
+
+          <button type="button" class="drawer-tool-btn" id="drawer-stamp-btn">
+            <span class="drawer-tool-btn__left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                <line x1="6" y1="15" x2="14" y2="15"></line>
+              </svg>
+              <span>Burn-In Stamp</span>
+            </span>
+            <span class="drawer-tool-chip" id="drawer-stamp-chip">Off</span>
+          </button>
+
+          <button type="button" class="drawer-tool-btn" id="drawer-era-btn">
+            <span class="drawer-tool-btn__left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              <span>Stamp Date Era</span>
+            </span>
+            <span class="drawer-tool-chip" id="drawer-era-chip">Real</span>
+          </button>
+
+          <button type="button" class="drawer-tool-btn" id="drawer-timer-btn">
+            <span class="drawer-tool-btn__left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="13" r="8"></circle>
+                <polyline points="12 9 12 13 15 15"></polyline>
+                <line x1="9" y1="2" x2="15" y2="2"></line>
+              </svg>
+              <span>Self-Timer</span>
+            </span>
+            <span class="drawer-tool-chip" id="drawer-timer-chip">Off</span>
+          </button>
+
+          <button type="button" class="drawer-tool-btn" id="drawer-torch-btn">
+            <span class="drawer-tool-btn__left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+              <span>Torch / Screen Flash</span>
+            </span>
+            <span class="drawer-tool-chip" id="drawer-torch-chip">Off</span>
+          </button>
+
+          <button type="button" class="drawer-tool-btn" id="drawer-grid-btn">
+            <span class="drawer-tool-btn__left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="1"></rect>
+                <line x1="9" y1="3" x2="9" y2="21"></line>
+                <line x1="15" y1="3" x2="15" y2="21"></line>
+                <line x1="3" y1="9" x2="21" y2="9"></line>
+                <line x1="3" y1="15" x2="21" y2="15"></line>
+              </svg>
+              <span>Viewfinder Grid</span>
+            </span>
+            <span class="drawer-tool-chip" id="drawer-grid-chip">Off</span>
+          </button>
+
+          <button type="button" class="drawer-tool-btn" id="drawer-glitch-btn">
+            <span class="drawer-tool-btn__left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+              </svg>
+              <span>Trigger Glitch Kick</span>
+            </span>
+            <span class="drawer-tool-chip">Pulse</span>
+          </button>
+
+          <button type="button" class="drawer-tool-btn" id="drawer-dblglitch-btn">
+            <span class="drawer-tool-btn__left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              <span>2× Tap Glitch Kick</span>
+            </span>
+            <span class="drawer-tool-chip" id="drawer-dblglitch-chip">Off</span>
+          </button>
+        </div>
+      </div>
 
       <div class="nav-drawer__footer">
         <button type="button" class="btn dev-drawer-btn" id="drawer-dev-btn" data-dev-unlock="panel">
@@ -243,6 +342,19 @@
         <video id="camera-video" playsinline muted autoplay hidden></video>
         <canvas id="glcanvas" aria-label="Filtered live camera feed"></canvas>
         <div id="camera-flash" class="camera-flash" aria-hidden="true"></div>
+        <div id="viewfinder-grid" class="viewfinder-grid" hidden aria-hidden="true"></div>
+
+        <!-- Self-Timer Countdown Overlay -->
+        <div id="timer-countdown" class="timer-countdown" hidden role="status" aria-live="assertive">
+          <span id="timer-countdown-num">3</span>
+          <small>Tap to cancel</small>
+        </div>
+
+
+        <!-- Floating Live Glitch Kick Trigger (Appears while recording) -->
+        <button type="button" class="glitch-kick-btn" id="glitch-kick-btn" hidden aria-label="Trigger live VHS tracking glitch burst">
+          ⚡ Glitch
+        </button>
 
         <!-- Camcorder HUD Overlay (Top status + subtle corner brackets) -->
         <div id="viewfinder-hud" class="viewfinder-hud viewfinder-frame" aria-hidden="true">
@@ -314,6 +426,19 @@
               </svg>
             </span>
             <span class="rail-btn__label" id="rail-mic-label">Mic On</span>
+          </button>
+
+          <button type="button" class="rail-btn rail-btn--hud-hide is-off" id="rail-audiofx-btn" aria-label="Cycle recorded video audio distortion and preset ambient mode" aria-pressed="false">
+            <span class="rail-btn__circle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" y1="10" x2="4" y2="14"></line>
+                <line x1="8" y1="6" x2="8" y2="18"></line>
+                <line x1="12" y1="3" x2="12" y2="21"></line>
+                <line x1="16" y1="7" x2="16" y2="17"></line>
+                <line x1="20" y1="10" x2="20" y2="14"></line>
+              </svg>
+            </span>
+            <span class="rail-btn__label" id="rail-audiofx-label">FX Off</span>
           </button>
         </div>
 
@@ -449,6 +574,11 @@
             <span class="saved-badge" id="savedBadge">Saved</span>
           </div>
 
+          <div id="fx-saved-looks" class="fx-saved-looks" hidden>
+            <span class="fx-saved-looks__label">Saved Custom Looks</span>
+            <div id="fx-saved-looks-list" class="fx-saved-looks__list"></div>
+          </div>
+
           <div id="fx-category-pills" class="fx-category-strip" role="tablist" aria-label="Filter Categories"></div>
 
           <div id="fx-filter-cards" class="fx-preset-grid" role="group" aria-label="Camera Filter Presets"></div>
@@ -464,8 +594,19 @@
 
           <div id="dynamicControls" class="fx-controls-stack"></div>
 
+          <div class="fx-audio-bar" aria-label="Preset Audio Profile">
+            <div class="fx-audio-bar__info">
+              <span class="fx-audio-bar__eyebrow">Preset Audio Profile</span>
+              <span class="fx-audio-bar__name" id="fx-audio-profile-name">Fluorescent Hum + VHS Tape</span>
+            </div>
+            <button type="button" class="btn" id="fx-preview-ambient-btn" aria-pressed="false" style="min-height: 36px; padding: 0.3rem 0.72rem; font-size: 0.76rem; flex-shrink: 0;">
+              Preview Sound
+            </button>
+          </div>
+
           <div class="btn-group" style="margin-top: 1rem;">
-            <button type="button" class="btn" id="resetBtn" style="flex: 1;">Reset Filter</button>
+            <button type="button" class="btn btn--primary" id="saveLookBtn" style="flex: 1;">Save Look</button>
+            <button type="button" class="btn" id="resetBtn">Reset</button>
             <button type="button" class="btn btn--ghost" id="resetAllFiltersBtn">Reset All</button>
           </div>
         </article>
@@ -479,6 +620,7 @@
           <div>
             <span class="tag-badge" style="margin-bottom: 0.25rem;">SESSION ARCHIVE</span>
             <h1 id="tapes-heading" style="margin: 0; font-size: 1.32rem;">Recorded Tapes</h1>
+            <div id="tapes-storage-meta" class="tapes-storage-meta">Saved locally on device (IndexedDB)</div>
           </div>
           <button type="button" class="btn btn--ghost" id="clear-tapes-btn" hidden style="min-height: 38px; padding: 0.35rem 0.75rem; font-size: 0.8rem;">
             Clear All
@@ -489,10 +631,11 @@
           <span class="rec-pill" style="margin-bottom: 0.85rem;"><span class="rec-dot"></span>NO SIGNAL RECORDED</span>
           <h2>No Tapes in This Session</h2>
           <p class="text-muted">
-            Photos and videos you capture appear here for instant playback, native mobile sharing, and saving.
+            Photos and videos you capture are saved locally on your device (IndexedDB) for instant playback, native sharing, and offline access.
           </p>
           <div class="btn-group" style="justify-content: center;">
             <button type="button" class="btn btn--primary" data-tab-link="camera">Open Camera</button>
+            <a href="./darkroom/" class="btn" id="tapes-darkroom-link">Open Darkroom</a>
           </div>
         </article>
 
@@ -532,12 +675,78 @@
 
           <div class="dev-toggle-row">
             <div class="dev-toggle-row__info">
+              <span class="dev-toggle-row__title">Preset Voice Audio FX</span>
+              <span class="dev-toggle-row__desc">Apply preset-matched tape distortion, EQ &amp; echo to recorded mic audio</span>
+            </div>
+            <button type="button" class="btn" id="pref-audiofx-btn" aria-pressed="false" style="min-height: 38px; padding: 0.35rem 0.8rem; font-size: 0.8rem;">
+              Off
+            </button>
+          </div>
+
+          <div class="ambient-level-row">
+            <div class="fx-slider-row__header" style="margin-bottom: 0.25rem;">
+              <span>Distortion Intensity</span>
+              <span class="fx-slider-row__val" id="pref-distortion-level-val">70%</span>
+            </div>
+            <input type="range" id="pref-distortion-level" class="fx-slider" min="0" max="100" step="5" value="70" aria-label="Distortion Intensity">
+          </div>
+
+          <div class="dev-toggle-row">
+            <div class="dev-toggle-row__info">
+              <span class="dev-toggle-row__title">Preset Background Ambient</span>
+              <span class="dev-toggle-row__desc">Mix procedural preset hum, static or room tone into recorded videos</span>
+            </div>
+            <button type="button" class="btn" id="pref-ambient-btn" aria-pressed="false" style="min-height: 38px; padding: 0.35rem 0.8rem; font-size: 0.8rem;">
+              Off
+            </button>
+          </div>
+
+          <div class="ambient-level-row">
+            <div class="fx-slider-row__header" style="margin-bottom: 0.25rem;">
+              <span>Ambient Mix Level</span>
+              <span class="fx-slider-row__val" id="pref-ambient-level-val">35%</span>
+            </div>
+            <input type="range" id="pref-ambient-level" class="fx-slider" min="0" max="100" step="5" value="35" aria-label="Ambient Mix Level">
+          </div>
+
+          <div class="dev-toggle-row">
+            <div class="dev-toggle-row__info">
               <span class="dev-toggle-row__title">Lock UI Orientation</span>
               <span class="dev-toggle-row__desc">Keep camera controls stationary when phone tilts sideways</span>
             </div>
             <button type="button" class="btn" id="pref-orientation-lock-btn" aria-pressed="true" style="min-height: 38px; padding: 0.35rem 0.8rem; font-size: 0.8rem;">
               Locked
             </button>
+          </div>
+
+          <div class="dev-toggle-row">
+            <div class="dev-toggle-row__info">
+              <span class="dev-toggle-row__title">Burn-In Camcorder Stamp</span>
+              <span class="dev-toggle-row__desc">Bake retro date, timecode, SP &amp; REC OSD directly into photos &amp; videos</span>
+            </div>
+            <button type="button" class="btn" id="pref-burn-stamp-btn" aria-pressed="false" style="min-height: 38px; padding: 0.35rem 0.8rem; font-size: 0.8rem;">
+              Off
+            </button>
+          </div>
+
+          <div class="form-group" style="margin-top: 0.25rem; margin-bottom: 0.85rem;">
+            <label for="pref-stamp-era-select">Camcorder Stamp Era</label>
+            <select id="pref-stamp-era-select" class="form-control">
+              <option value="real" selected>Real Date (Today)</option>
+              <option value="1996">1996 — Classic VHS</option>
+              <option value="1999">1999 — Y2K Eve</option>
+              <option value="2004">2004 — MiniDV / Flip Phone</option>
+              <option value="glitched">ERR // ?? ?? ????</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin-bottom: 0.85rem;">
+            <label for="pref-timer-select">Self-Timer</label>
+            <select id="pref-timer-select" class="form-control">
+              <option value="0" selected>Off</option>
+              <option value="3">3 Seconds</option>
+              <option value="10">10 Seconds</option>
+            </select>
           </div>
 
           <div class="form-group" style="margin-top: 0.25rem; margin-bottom: 0.85rem;">
@@ -582,7 +791,7 @@
           <div class="dev-toggle-row" id="pref-update-row" style="margin-bottom: 0;">
             <div class="dev-toggle-row__info">
               <span class="dev-toggle-row__title">App Updates</span>
-              <span class="dev-toggle-row__desc" id="pref-update-status">v1.6.0 &bull; Up to date</span>
+              <span class="dev-toggle-row__desc" id="pref-update-status">v1.9.0 &bull; Up to date</span>
             </div>
             <button type="button" class="btn" id="pref-update-btn" style="min-height: 38px; padding: 0.35rem 0.85rem; font-size: 0.8rem;">
               Check
@@ -767,7 +976,7 @@ node scripts/sync-passcode.mjs</code></pre>
         <article class="card card--hero viewfinder-frame about-hero">
           <div class="hero-hud">
             <span class="tag-badge">LIMINA // DOCS</span>
-            <span class="rec-pill" aria-hidden="true"><span class="rec-dot"></span>v1.6.0</span>
+            <span class="rec-pill" aria-hidden="true"><span class="rec-dot"></span>v1.9.0</span>
           </div>
 
           <div class="about-hero__brand">
@@ -804,6 +1013,7 @@ node scripts/sync-passcode.mjs</code></pre>
                   <li><strong>Quick Tap (Photo Mode):</strong> Captures a full-resolution filtered PNG frame, flashes the viewfinder, and updates the bottom-right Tapes thumbnail.</li>
                   <li><strong>Press &amp; Hold (~0.36s):</strong> Fills the red radial ring around the shutter and locks into <strong>hands-free video recording</strong>. Lift your finger to keep filming, then tap the shutter again to stop.</li>
                   <li><strong>Video Tab:</strong> Switch the mode pill to <code>Video</code> if you prefer single-tap start/stop recording.</li>
+                  <li><strong>Audio FX Button:</strong> Optional right-rail toggle (off by default) cycling <code>FX Off</code> &rarr; <code>Distort</code> &rarr; <code>Ambient</code> &rarr; <code>FX + Amb</code> to bake preset-matched mic distortion and procedural background ambient into recorded videos.</li>
                 </ul>
               </div>
             </details>
@@ -1188,14 +1398,44 @@ SOFTWARE.</pre>
     </form>
   </dialog>
 
+  <!-- Save Custom Look Modal -->
+  <dialog id="save-look-modal" class="modal" aria-labelledby="save-look-modal-title">
+    <div class="modal__header">
+      <h2 id="save-look-modal-title" style="margin: 0; font-size: 1.05rem;">Save Custom Look</h2>
+      <button type="button" class="icon-btn" data-modal-close aria-label="Close modal" style="width: 36px; height: 36px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <form id="save-look-form" class="form-stack">
+      <div class="modal__body">
+        <p class="text-muted" style="margin-bottom: 0.85rem;">
+          Save the current shader, slider tuning, and custom color as a reusable 1-tap preset in FX Lab.
+        </p>
+        <div class="form-group">
+          <label for="save-look-name">Look Name</label>
+          <input type="text" id="save-look-name" class="form-control" maxlength="32" placeholder="e.g. Dark Poolrooms" required>
+        </div>
+      </div>
+      <div class="modal__footer">
+        <button type="button" class="btn btn--ghost" data-modal-close>Cancel</button>
+        <button type="submit" class="btn btn--primary">Save Look</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- =====================================================================
        ☆ 5. Accessible Toast Notification Region
        ===================================================================== -->
   <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="js/dev-lock.js?v=32" defer></script>
-  <script src="js/filters.js?v=32" defer></script>
-  <script src="js/camera.js?v=32" defer></script>
-  <script src="js/main.js?v=32" defer></script>
+  <script src="js/dev-lock.js?v=40" defer></script>
+  <script src="js/filters.js?v=40" defer></script>
+  <script src="js/audio-fx.js?v=40" defer></script>
+  <script src="js/tapes-db.js?v=40" defer></script>
+  <script src="js/camera.js?v=40" defer></script>
+  <script src="js/main.js?v=40" defer></script>
 </body>
 </html>

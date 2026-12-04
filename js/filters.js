@@ -22,25 +22,48 @@
     uniform vec2 uResolution;
     uniform float uInterlace;
     uniform float uFieldParity;
+    uniform float uGlitchKick;
+
+    float hash(vec2 p) {
+      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+    }
 
     // Samples either a progressive frame or authentic NTSC 480i alternating fields
-    // (59.94 fields/sec woven into 29.97 frames/sec).
+    // (59.94 fields/sec woven into 29.97 frames/sec), plus optional live Glitch Kick tear.
     vec4 sampleField(vec2 uv) {
-      if (uInterlace < 0.5) {
-        return texture2D(uTexture, uv);
+      vec2 sampleUv = uv;
+      float kick = clamp(uGlitchKick, 0.0, 1.0);
+      if (kick > 0.001) {
+        float slice = floor(uv.y * 26.0);
+        float rnd = hash(vec2(slice, floor(uTime * 34.0)));
+        float tear = (rnd - 0.5) * 0.16 * kick * step(0.45, rnd);
+        float rollBand = smoothstep(0.14, 0.0, abs(fract(uv.y - uTime * 2.4) - 0.5));
+        sampleUv.x = clamp(uv.x + tear + rollBand * 0.065 * kick, 0.001, 0.999);
       }
-      float lineIdx = floor(uv.y * 480.0);
-      float isOddLine = mod(lineIdx, 2.0);
-      float useCurrent = abs(isOddLine - uFieldParity) < 0.5 ? 1.0 : 0.0;
-      return mix(texture2D(uPrevTexture, uv), texture2D(uTexture, uv), useCurrent);
+
+      vec4 tex;
+      if (uInterlace < 0.5) {
+        tex = texture2D(uTexture, sampleUv);
+      } else {
+        float lineIdx = floor(sampleUv.y * 480.0);
+        float isOddLine = mod(lineIdx, 2.0);
+        float useCurrent = abs(isOddLine - uFieldParity) < 0.5 ? 1.0 : 0.0;
+        tex = mix(texture2D(uPrevTexture, sampleUv), texture2D(uTexture, sampleUv), useCurrent);
+      }
+
+      if (kick > 0.001) {
+        float rgbShift = 0.018 * kick;
+        tex.r = texture2D(uTexture, clamp(sampleUv + vec2(rgbShift, 0.0), 0.001, 0.999)).r;
+        tex.b = texture2D(uTexture, clamp(sampleUv - vec2(rgbShift, 0.0), 0.001, 0.999)).b;
+        float snow = hash(uv * vec2(410.0, 290.0) + floor(uTime * 48.0));
+        float band = smoothstep(0.09, 0.0, abs(fract(uv.y + uTime * 3.1) - 0.5));
+        tex.rgb = mix(tex.rgb, vec3(snow), band * 0.65 * kick + 0.14 * kick);
+      }
+      return tex;
     }
 
     float lumaOf(vec3 c) {
       return dot(c, vec3(0.299, 0.587, 0.114));
-    }
-
-    float hash(vec2 p) {
-      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
     }
 
     float noise1D(float y) {
@@ -86,6 +109,7 @@
 
   const FILTER_CATEGORIES = [
     { id: "all", label: "All" },
+    { id: "favorites", label: "★ Favs" },
     { id: "liminal", label: "Liminal" },
     { id: "retro", label: "Retro" },
     { id: "aesthetic", label: "Aesthetic" },
@@ -105,6 +129,7 @@
       controls: [
         { uniform: "uStretch", label: "Vertical Stretch", min: 0, max: 2.0, step: 0.05, default: 1.0 },
         { uniform: "uBarrel", label: "Lens Barrel Warp", min: 0, max: 2.0, step: 0.05, default: 1.0 },
+        { uniform: "uDiag", label: "Diagonal Distortion", min: -2.0, max: 2.0, step: 0.05, default: 0.35 },
         { uniform: "uWarp", label: "Jelly & Tape Wave", min: 0, max: 2.5, step: 0.05, default: 0.25 },
         { uniform: "uBleed", label: "Chroma Bleed & Halo", min: 0, max: 2.5, step: 0.05, default: 1.0 },
         { uniform: "uGrain", label: "VHS Grain & Scanlines", min: 0, max: 2.0, step: 0.05, default: 0.25 }
@@ -112,6 +137,7 @@
       fragmentShader: SHARED_GLSL_UTILS + `
         uniform float uStretch;
         uniform float uBarrel;
+        uniform float uDiag;
         uniform float uWarp;
         uniform float uBleed;
         uniform float uGrain;
@@ -125,8 +151,18 @@
 
           vec2 centered = uv - 0.5;
           float r2 = dot(centered, centered);
-          float overscan = 1.0 - (0.06 * clamp(uBarrel, 0.0, 2.0) + 0.025 * clamp(uWarp, 0.0, 2.5));
-          uv = 0.5 + centered * overscan * (1.0 + 0.32 * uBarrel * r2);
+          float diagClamped = clamp(uDiag, -2.0, 2.0);
+          float absDiag = abs(diagClamped);
+          float overscan = 1.0 - (0.06 * clamp(uBarrel, 0.0, 2.0) + 0.025 * clamp(uWarp, 0.0, 2.5) + 0.075 * absDiag);
+
+          // Uncanny diagonal affine shear + non-Euclidean corner pull
+          vec2 skewed = centered;
+          skewed.x += centered.y * 0.10 * diagClamped;
+          skewed.y += centered.x * 0.07 * diagClamped;
+          float diagAxis = centered.x * centered.y;
+          skewed += vec2(centered.y, centered.x) * (0.22 * diagClamped * r2) + vec2(0.08 * diagClamped * diagAxis);
+
+          uv = 0.5 + skewed * overscan * (1.0 + 0.32 * uBarrel * r2);
 
           float jellyX = sin(uv.y * 5.5 + uTime * 2.4) * cos(uv.x * 3.2 - uTime * 1.5) * 0.014 * uWarp;
           float jellyY = cos(uv.x * 4.5 + uTime * 1.9) * sin(uv.y * 3.8 + uTime * 1.3) * 0.010 * uWarp;

@@ -19,8 +19,14 @@ Built by **Paper Saucer Softworks**, a division of **Cassiopeia Studios**.
   - **Retro (6)**: Game Boy Camera, PS1 / Low-Bit, 2000s Flip Phone, CRT Shadow Mask, ASCII, True Black & White.
   - **Aesthetic (12)**: Dreamcore Halation, Frutiger Aero, Jirai-Kei, Vaporwave, Weirdcore, Y2K Chrome, Cyber Punk, Halftone Manga, Solarize / Acid, Liminal Mirror, Monochrome, Black & Color.
   - **Optics (5)**: Thermal / FLIR, Night Vision Gen-1, Infrared Aerochrome, Wireframe, Clean Camera.
-- **Live FX & Shader Lab**: Keeps the filtered camera feed pinned compactly at the top while you filter by category (`All`, `Liminal`, `Retro`, `Aesthetic`, `Optics`) and tune every GLSL uniform slider and custom tint color picker in real time, persisted automatically in `localStorage`.
-- **Session Tapes & Native Share Sheet**: All recorded clips (`MP4` / `WebM`) and snapshots (`PNG`) are stored locally in memory for the active session with playback, native iOS/Android Share Sheet support (`navigator.share`), and download fallback.
+- **Optional Preset Audio FX & Procedural Ambient (100% Offline)**: Off by default and toggleable via the right-rail **Audio FX** button (`FX Off → Distort → Ambient → FX + Amb`) or **Settings**—applies per-preset Web Audio microphone distortion/EQ/echo and synthesized background ambient beds (60 Hz fluorescent hum, Poolrooms cavern resonance, CCTV intercom buzz, RF static, 8-bit crunch, dreamy pads) directly into recorded videos with zero external audio files and zero speaker feedback.
+- **Live FX & Shader Lab**: Keeps the filtered camera feed pinned compactly at the top while you filter by category (`All`, `Liminal`, `Retro`, `Aesthetic`, `Optics`), audition each preset's ambient soundscape, and tune every GLSL uniform slider and custom tint color picker in real time, persisted automatically in `localStorage`.
+- **Dedicated Darkroom // 3D Photo Lab (`/darkroom/`)**: A separate, uncluttered offline-ready grading studio accessible from the Burger Menu or any photo in **Tapes**—featuring a multi-pass WebGL2 engine with `33³` 3D Film LUTs (Portra 400, CineStill 800T, Velvia 50, Ilford HP5 + custom `.CUBE` import), interactive `RGB / R / G / B` monotone cubic spline tone curves, separable Gaussian red-orange halation, luminance-weighted analog grain (`ISO 100/400/800T`), Primary Developer controls, live 256-bin RGB/Luma scope, split-screen wipe + Hold RAW compare, all **29 Limina shaders** stackable on top, burn-in camcorder stamp, Contact Sheet filmstrip synced with IndexedDB Tapes, and full-resolution JPG/PNG Share & Save.
+- **Expanded Studio Tools (Burger Menu)**:
+  - **Optional Burn-In Camcorder Stamp**: Bake authentic retro OSD (`REC ●`, `SP`, battery, live timecode, and selectable era dates: Real Date, `1996`, `1999`, `2004`, or `ERR // ??`) directly into exported PNGs and MP4/WebM videos.
+  - **Live Glitch Kick, Self-Timer (`3s`/`10s`), Torch / Front Screen-Flash, 3×3 Grid & Pinch-to-Zoom**: Trigger 0.5s VHS tracking tears + audio crackle bursts mid-recording, shoot hands-free with countdown timers, and pinch-zoom directly on the viewfinder.
+- **Persistent On-Device Tapes (IndexedDB) & Native Share Sheet**: Recorded clips (`MP4` / `WebM`) and snapshots (`PNG`) persist locally in IndexedDB across reloads and Airplane Mode sessions with a storage readout, native Share Sheet (`navigator.share`), and download fallback.
+- **Favorites (`★`) & Saved Custom Looks**: Star favorite shaders to pin them first in the Camera Effects strip and save reusable custom slider/color combinations in FX Lab.
 - **100% On-Device Privacy**: All camera frames, shaders, and recordings are processed strictly in your device's browser—nothing is ever uploaded to external servers.
 - **Offline-First PWA, Orientation Lock & Opt-In Updates**: Precaches the entire local app shell (`manifest.webmanifest` + cache-first `sw.js`) so Limina launches and films even in Airplane Mode with zero network access, locks portrait UI orientation (`screen.orientation` + iOS counter-rotation), and announces updates via `version.json` without ever forcing mid-session reloads.
 - **Tape Dark & Fluorescent Themes**: Switch between Limina's dark camcorder slate palette (`#121519`) and warm Level-0 fluorescent light mode (`#f3efe2`), synced with `<meta name="theme-color">`.
@@ -37,6 +43,8 @@ Limina/
 ├── LICENSE                 # MIT License for Limina source code
 ├── README.md               # Project & developer documentation
 ├── index.html              # Mobile-first Limina Camera Studio shell
+├── darkroom/
+│   └── index.html          # Dedicated Darkroom // 3D photo grading studio page
 ├── manifest.webmanifest    # PWA manifest for "Add to Home Screen"
 ├── sw.js                   # Offline-first cache-first PWA service worker
 ├── version.json            # Live release version & build manifest for auto-updates
@@ -46,12 +54,16 @@ Limina/
 │   ├── mark.svg            # Crisp vector topbar/drawer brand mark
 │   └── logo.png            # Limina app emblem
 ├── css/
+│   ├── darkroom.css        # Darkroom // 3D tactile industrial studio styles
 │   └── styles.css          # Limina Tape Dark/Fluorescent tokens & studio UI
 ├── js/
+│   ├── audio-fx.js         # Zero-dependency Web Audio DSP & procedural ambient engine
 │   ├── camera.js           # WebGL pipeline, shutter controller, recorder & Tapes
+│   ├── darkroom.js         # WebGL2 3D LUT, spline curve, halation & 29-shader photo engine
 │   ├── dev-lock.js         # Auto-generated obfuscated SHA-256 passcode verifier
 │   ├── filters.js          # GLSL fragment shader & parameter registry
-│   └── main.js             # Desktop gate, dev lock, theme switcher, tabs & toasts
+│   ├── main.js             # Desktop gate, dev lock, theme switcher, tabs & toasts
+│   └── tapes-db.js         # IndexedDB local persistence layer for Recorded Tapes
 └── scripts/
     └── sync-passcode.mjs   # Regenerates js/dev-lock.js from local .env
 ```
@@ -64,7 +76,7 @@ All **29** WebGL 1.0 shaders live in [`js/filters.js`](js/filters.js) under `win
 
 | Category | Filter ID | Display Name | Code | Controls (Uniforms) |
 | :--- | :--- | :--- | :--- | :--- |
-| Liminal | `backrooms` | **Backrooms VHS** | `CH-00` | `uStretch`, `uBarrel`, `uWarp`, `uBleed`, `uGrain` |
+| Liminal | `backrooms` | **Backrooms VHS** | `CH-00` | `uStretch`, `uBarrel`, `uDiag`, `uWarp`, `uBleed`, `uGrain` |
 | Liminal | `poolrooms` | **Poolrooms** | `PLR-37` | `uCaustic`, `uMist`, `uGlow` |
 | Liminal | `cctv` | **Sublevel CCTV** | `CAM-04` | `uFisheye`, `uTint`, `uNoise`, `uContrast` |
 | Liminal | `analoghorror` | **Analog Horror** | `ANL-96` | `uDread`, `uDropout`, `uNoise` |

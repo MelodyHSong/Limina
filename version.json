@@ -1,5 +1,5 @@
 {
-  "version": "1.6.0",
-  "build": "2026-12-03.32",
-  "notes": "True offline-first PWA (works 100% locally in Airplane Mode), strictly opt-in non-blocking updates, and fixed iOS standalone cold-boot bottom nav sizing."
+  "version": "1.9.0",
+  "build": "2026-12-04.40",
+  "notes": "Dedicated Darkroom // 3D photo grading studio (/darkroom/) with WebGL2 33³ 3D LUTs, .CUBE import, RGB spline curves, WYSIWYG halation & grain, Export Resolution picker, and all 29 Limina shaders; optional per-preset recorded Audio FX & procedural ambient; Burger Menu Studio Tools (Burn-In Stamp & Era Dates, Self-Timer, Torch/Screen Flash, 3×3 Grid, Glitch Kick, Pinch-to-Zoom); Persistent IndexedDB Tapes; Favorites & Custom Looks; and Backrooms Diagonal Distortion."
 }

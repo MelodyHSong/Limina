@@ -792,8 +792,96 @@ body.is-desktop-preview .bottom-nav {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.25rem;
+}
+
+.nav-drawer__scroll {
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 0.15rem;
+}
+
+.drawer-section-label {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 0.85rem 0 0.45rem 0.25rem;
+}
+
+.drawer-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.6rem;
+}
+
+.drawer-tool-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.72rem;
+  min-height: 40px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--surface-bg);
+  color: var(--text-heading);
+  text-decoration: none;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.drawer-tool-btn:active {
+  transform: scale(0.985);
+}
+
+.drawer-tool-btn--accent {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.drawer-tool-btn__left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.drawer-tool-btn__left svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  opacity: 0.88;
+}
+
+.drawer-tool-chip {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0.14rem 0.45rem;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  border: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.drawer-tool-chip.is-on {
+  background: #eed038;
+  color: #121519;
+  border-color: #eed038;
 }
 
 .nav-drawer__links a {
@@ -1669,6 +1757,138 @@ body.is-desktop-preview .camera-stage {
   animation: shutter-flash 0.26s ease-out forwards;
 }
 
+.camera-flash.is-screen-flash {
+  opacity: 0.98;
+  background: #ffffff;
+  transition: opacity 0.08s ease;
+}
+
+/* 3x3 Viewfinder Composition Grid */
+.viewfinder-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(245, 242, 220, 0.24) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(245, 242, 220, 0.24) 1px, transparent 1px);
+  background-size: 33.333% 33.333%;
+  background-position: -0.5px -0.5px;
+}
+
+/* Self-Timer Countdown Overlay */
+.timer-countdown {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  background: rgba(8, 10, 14, 0.42);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  cursor: pointer;
+}
+
+.timer-countdown span {
+  font-family: var(--font-mono);
+  font-size: 5rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #eed038;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.85);
+}
+
+.timer-countdown small {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #f5f2dc;
+  background: rgba(12, 14, 18, 0.75);
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(245, 242, 220, 0.22);
+}
+
+/* Imported Media "Tape Deck" Banner */
+.import-banner {
+  position: absolute;
+  top: 4.35rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  width: min(92%, 340px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: rgba(12, 15, 20, 0.88);
+  border: 1px solid rgba(238, 208, 56, 0.52);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+.import-banner__label {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #eed038;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.import-banner__actions {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.import-banner__actions .btn {
+  min-height: 32px;
+  padding: 0.22rem 0.65rem;
+  font-size: 0.74rem;
+}
+
+/* Floating Glitch Kick Trigger (Visible During Recording) */
+.glitch-kick-btn {
+  position: absolute;
+  left: 0.65rem;
+  top: calc(4.5rem + 168px);
+  z-index: 8;
+  padding: 0.34rem 0.62rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(230, 57, 46, 0.75);
+  background: rgba(230, 57, 46, 0.28);
+  color: #ffdad6;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42);
+}
+
+.glitch-kick-btn.is-kicking {
+  background: #e6392e;
+  color: #ffffff;
+  transform: scale(0.95);
+}
+
+.camera-stage.is-compact .import-banner,
+.camera-stage.is-compact .glitch-kick-btn,
+.camera-stage.is-compact .timer-countdown {
+  display: none;
+}
+
 @keyframes shutter-flash {
   0% { opacity: 0.85; }
   100% { opacity: 0; }
@@ -1804,6 +2024,17 @@ body.is-desktop-preview .camera-stage {
   color: var(--text-muted);
   border-color: rgba(205, 210, 216, 0.15);
   background: rgba(12, 14, 18, 0.48);
+}
+
+.rail-btn.is-active .rail-btn__circle {
+  color: #eed038;
+  border-color: rgba(238, 208, 56, 0.72);
+  background: rgba(238, 208, 56, 0.18);
+  box-shadow: 0 0 12px rgba(238, 208, 56, 0.25);
+}
+
+.rail-btn.is-active .rail-btn__label {
+  color: #eed038;
 }
 
 .rail-btn__label {
@@ -2411,11 +2642,12 @@ body.is-desktop-preview .camera-stage {
 }
 
 .fx-preset-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 0.2rem;
-  padding: 0.75rem 0.85rem;
+  padding: 0.75rem 2.1rem 0.75rem 0.85rem;
   min-height: 62px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-color);
@@ -2424,6 +2656,107 @@ body.is-desktop-preview .camera-stage {
   text-align: left;
   cursor: pointer;
   transition: border-color var(--transition-fast), background-color var(--transition-fast), transform 0.1s ease;
+}
+
+.fx-fav-btn {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.fx-fav-btn.is-fav {
+  color: #eed038;
+}
+
+.fx-empty-note {
+  grid-column: 1 / -1;
+  font-size: 0.84rem;
+  text-align: center;
+  padding: 0.9rem 0.5rem;
+}
+
+.fx-saved-looks {
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.fx-saved-looks__label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.45rem;
+}
+
+.fx-saved-looks__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.saved-look-pill {
+  display: inline-flex;
+  align-items: stretch;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+  overflow: hidden;
+}
+
+.saved-look-pill__apply {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0.35rem 0.6rem;
+  border: none;
+  background: transparent;
+  color: var(--text-heading);
+  cursor: pointer;
+  text-align: left;
+}
+
+.saved-look-pill__name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.saved-look-pill__base {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: var(--accent);
+}
+
+.saved-look-pill__del {
+  border: none;
+  border-left: 1px solid var(--accent-border);
+  background: transparent;
+  color: var(--text-muted);
+  width: 26px;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+
+.tapes-storage-meta {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 0.18rem;
 }
 
 .fx-preset-card:active {
@@ -2488,6 +2821,52 @@ body.is-desktop-preview .camera-stage {
   height: 30px;
   accent-color: #eed038;
   cursor: pointer;
+}
+
+/* FX Lab Preset Audio Profile & Ambient Preview Bar */
+.fx-audio-bar {
+  margin-top: 1rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.fx-audio-bar__info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+}
+
+.fx-audio-bar__eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.fx-audio-bar__name {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-heading);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ambient-level-row {
+  padding: 0.65rem 0.85rem 0.45rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  margin-bottom: 0.75rem;
 }
 
 /* Custom Tint Color Picker Control (FX Lab + Camera Effects Tray) */
