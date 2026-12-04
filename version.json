@@ -1,5 +1,5 @@
 {
-  "version": "1.6.0",
-  "build": "2026-12-03.32",
-  "notes": "True offline-first PWA (works 100% locally in Airplane Mode), strictly opt-in non-blocking updates, and fixed iOS standalone cold-boot bottom nav sizing."
+  "version": "1.7.0-dev",
+  "build": "2026-12-03.33",
+  "notes": "Optional per-preset Web Audio distortion/EQ/echo & procedural background ambient soundscapes for recorded videos (off by default, 100% offline), with a right-rail Audio FX mode button, Settings mix controls, and FX Lab sound preview."
 }

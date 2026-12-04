@@ -19,7 +19,8 @@ Built by **Paper Saucer Softworks**, a division of **Cassiopeia Studios**.
   - **Retro (6)**: Game Boy Camera, PS1 / Low-Bit, 2000s Flip Phone, CRT Shadow Mask, ASCII, True Black & White.
   - **Aesthetic (12)**: Dreamcore Halation, Frutiger Aero, Jirai-Kei, Vaporwave, Weirdcore, Y2K Chrome, Cyber Punk, Halftone Manga, Solarize / Acid, Liminal Mirror, Monochrome, Black & Color.
   - **Optics (5)**: Thermal / FLIR, Night Vision Gen-1, Infrared Aerochrome, Wireframe, Clean Camera.
-- **Live FX & Shader Lab**: Keeps the filtered camera feed pinned compactly at the top while you filter by category (`All`, `Liminal`, `Retro`, `Aesthetic`, `Optics`) and tune every GLSL uniform slider and custom tint color picker in real time, persisted automatically in `localStorage`.
+- **Optional Preset Audio FX & Procedural Ambient (100% Offline)**: Off by default and toggleable via the right-rail **Audio FX** button (`FX Off → Distort → Ambient → FX + Amb`) or **Settings**—applies per-preset Web Audio microphone distortion/EQ/echo and synthesized background ambient beds (60 Hz fluorescent hum, Poolrooms cavern resonance, CCTV intercom buzz, RF static, 8-bit crunch, dreamy pads) directly into recorded videos with zero external audio files and zero speaker feedback.
+- **Live FX & Shader Lab**: Keeps the filtered camera feed pinned compactly at the top while you filter by category (`All`, `Liminal`, `Retro`, `Aesthetic`, `Optics`), audition each preset's ambient soundscape, and tune every GLSL uniform slider and custom tint color picker in real time, persisted automatically in `localStorage`.
 - **Session Tapes & Native Share Sheet**: All recorded clips (`MP4` / `WebM`) and snapshots (`PNG`) are stored locally in memory for the active session with playback, native iOS/Android Share Sheet support (`navigator.share`), and download fallback.
 - **100% On-Device Privacy**: All camera frames, shaders, and recordings are processed strictly in your device's browser—nothing is ever uploaded to external servers.
 - **Offline-First PWA, Orientation Lock & Opt-In Updates**: Precaches the entire local app shell (`manifest.webmanifest` + cache-first `sw.js`) so Limina launches and films even in Airplane Mode with zero network access, locks portrait UI orientation (`screen.orientation` + iOS counter-rotation), and announces updates via `version.json` without ever forcing mid-session reloads.
@@ -48,6 +49,7 @@ Limina/
 ├── css/
 │   └── styles.css          # Limina Tape Dark/Fluorescent tokens & studio UI
 ├── js/
+│   ├── audio-fx.js         # Zero-dependency Web Audio DSP & procedural ambient engine
 │   ├── camera.js           # WebGL pipeline, shutter controller, recorder & Tapes
 │   ├── dev-lock.js         # Auto-generated obfuscated SHA-256 passcode verifier
 │   ├── filters.js          # GLSL fragment shader & parameter registry

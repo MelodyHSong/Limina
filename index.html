@@ -24,10 +24,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>LIMINA — Found Footage Camera Studio</title>
 
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=32">
-  <link rel="apple-touch-icon" href="assets/logo.png?v=32">
-  <link rel="manifest" href="manifest.webmanifest?v=32">
-  <link rel="stylesheet" href="css/styles.css?v=32">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=33">
+  <link rel="apple-touch-icon" href="assets/logo.png?v=33">
+  <link rel="manifest" href="manifest.webmanifest?v=33">
+  <link rel="stylesheet" href="css/styles.css?v=33">
 </head>
 <body class="tab-camera">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -315,6 +315,19 @@
             </span>
             <span class="rail-btn__label" id="rail-mic-label">Mic On</span>
           </button>
+
+          <button type="button" class="rail-btn rail-btn--hud-hide is-off" id="rail-audiofx-btn" aria-label="Cycle recorded video audio distortion and preset ambient mode" aria-pressed="false">
+            <span class="rail-btn__circle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" y1="10" x2="4" y2="14"></line>
+                <line x1="8" y1="6" x2="8" y2="18"></line>
+                <line x1="12" y1="3" x2="12" y2="21"></line>
+                <line x1="16" y1="7" x2="16" y2="17"></line>
+                <line x1="20" y1="10" x2="20" y2="14"></line>
+              </svg>
+            </span>
+            <span class="rail-btn__label" id="rail-audiofx-label">FX Off</span>
+          </button>
         </div>
 
         <!-- Bottom Floating Camera Controls -->
@@ -464,6 +477,16 @@
 
           <div id="dynamicControls" class="fx-controls-stack"></div>
 
+          <div class="fx-audio-bar" aria-label="Preset Audio Profile">
+            <div class="fx-audio-bar__info">
+              <span class="fx-audio-bar__eyebrow">Preset Audio Profile</span>
+              <span class="fx-audio-bar__name" id="fx-audio-profile-name">Fluorescent Hum + VHS Tape</span>
+            </div>
+            <button type="button" class="btn" id="fx-preview-ambient-btn" aria-pressed="false" style="min-height: 36px; padding: 0.3rem 0.72rem; font-size: 0.76rem; flex-shrink: 0;">
+              Preview Sound
+            </button>
+          </div>
+
           <div class="btn-group" style="margin-top: 1rem;">
             <button type="button" class="btn" id="resetBtn" style="flex: 1;">Reset Filter</button>
             <button type="button" class="btn btn--ghost" id="resetAllFiltersBtn">Reset All</button>
@@ -532,6 +555,34 @@
 
           <div class="dev-toggle-row">
             <div class="dev-toggle-row__info">
+              <span class="dev-toggle-row__title">Preset Voice Audio FX</span>
+              <span class="dev-toggle-row__desc">Apply preset-matched tape distortion, EQ &amp; echo to recorded mic audio</span>
+            </div>
+            <button type="button" class="btn" id="pref-audiofx-btn" aria-pressed="false" style="min-height: 38px; padding: 0.35rem 0.8rem; font-size: 0.8rem;">
+              Off
+            </button>
+          </div>
+
+          <div class="dev-toggle-row">
+            <div class="dev-toggle-row__info">
+              <span class="dev-toggle-row__title">Preset Background Ambient</span>
+              <span class="dev-toggle-row__desc">Mix procedural preset hum, static or room tone into recorded videos</span>
+            </div>
+            <button type="button" class="btn" id="pref-ambient-btn" aria-pressed="false" style="min-height: 38px; padding: 0.35rem 0.8rem; font-size: 0.8rem;">
+              Off
+            </button>
+          </div>
+
+          <div class="ambient-level-row">
+            <div class="fx-slider-row__header" style="margin-bottom: 0.25rem;">
+              <span>Ambient Mix Level</span>
+              <span class="fx-slider-row__val" id="pref-ambient-level-val">35%</span>
+            </div>
+            <input type="range" id="pref-ambient-level" class="fx-slider" min="0" max="100" step="5" value="35" aria-label="Ambient Mix Level">
+          </div>
+
+          <div class="dev-toggle-row">
+            <div class="dev-toggle-row__info">
               <span class="dev-toggle-row__title">Lock UI Orientation</span>
               <span class="dev-toggle-row__desc">Keep camera controls stationary when phone tilts sideways</span>
             </div>
@@ -582,7 +633,7 @@
           <div class="dev-toggle-row" id="pref-update-row" style="margin-bottom: 0;">
             <div class="dev-toggle-row__info">
               <span class="dev-toggle-row__title">App Updates</span>
-              <span class="dev-toggle-row__desc" id="pref-update-status">v1.6.0 &bull; Up to date</span>
+              <span class="dev-toggle-row__desc" id="pref-update-status">v1.7.0-dev &bull; Up to date</span>
             </div>
             <button type="button" class="btn" id="pref-update-btn" style="min-height: 38px; padding: 0.35rem 0.85rem; font-size: 0.8rem;">
               Check
@@ -767,7 +818,7 @@ node scripts/sync-passcode.mjs</code></pre>
         <article class="card card--hero viewfinder-frame about-hero">
           <div class="hero-hud">
             <span class="tag-badge">LIMINA // DOCS</span>
-            <span class="rec-pill" aria-hidden="true"><span class="rec-dot"></span>v1.6.0</span>
+            <span class="rec-pill" aria-hidden="true"><span class="rec-dot"></span>v1.7.0-dev</span>
           </div>
 
           <div class="about-hero__brand">
@@ -804,6 +855,7 @@ node scripts/sync-passcode.mjs</code></pre>
                   <li><strong>Quick Tap (Photo Mode):</strong> Captures a full-resolution filtered PNG frame, flashes the viewfinder, and updates the bottom-right Tapes thumbnail.</li>
                   <li><strong>Press &amp; Hold (~0.36s):</strong> Fills the red radial ring around the shutter and locks into <strong>hands-free video recording</strong>. Lift your finger to keep filming, then tap the shutter again to stop.</li>
                   <li><strong>Video Tab:</strong> Switch the mode pill to <code>Video</code> if you prefer single-tap start/stop recording.</li>
+                  <li><strong>Audio FX Button:</strong> Optional right-rail toggle (off by default) cycling <code>FX Off</code> &rarr; <code>Distort</code> &rarr; <code>Ambient</code> &rarr; <code>FX + Amb</code> to bake preset-matched mic distortion and procedural background ambient into recorded videos.</li>
                 </ul>
               </div>
             </details>
@@ -1193,9 +1245,10 @@ SOFTWARE.</pre>
        ===================================================================== -->
   <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="js/dev-lock.js?v=32" defer></script>
-  <script src="js/filters.js?v=32" defer></script>
-  <script src="js/camera.js?v=32" defer></script>
-  <script src="js/main.js?v=32" defer></script>
+  <script src="js/dev-lock.js?v=33" defer></script>
+  <script src="js/filters.js?v=33" defer></script>
+  <script src="js/audio-fx.js?v=33" defer></script>
+  <script src="js/camera.js?v=33" defer></script>
+  <script src="js/main.js?v=33" defer></script>
 </body>
 </html>

@@ -124,6 +124,9 @@
       activeFilter: firstId,
       facingMode: "environment",
       audioEnabled: true,
+      audioFxEnabled: false,
+      ambientEnabled: false,
+      ambientLevel: 0.35,
       showHud: true,
       resolution: "1080p",
       aspectRatio: "full",
@@ -151,6 +154,13 @@
         if (!RESOLUTIONS[parsed.resolution]) parsed.resolution = fallback.resolution;
         if (!ASPECT_RATIOS[parsed.aspectRatio]) parsed.aspectRatio = fallback.aspectRatio;
         if (!FRAME_RATES[parsed.frameRate]) parsed.frameRate = fallback.frameRate;
+      }
+      if (typeof parsed.audioFxEnabled !== "boolean") parsed.audioFxEnabled = fallback.audioFxEnabled;
+      if (typeof parsed.ambientEnabled !== "boolean") parsed.ambientEnabled = fallback.ambientEnabled;
+      if (typeof parsed.ambientLevel !== "number" || Number.isNaN(parsed.ambientLevel)) {
+        parsed.ambientLevel = fallback.ambientLevel;
+      } else {
+        parsed.ambientLevel = Math.max(0, Math.min(1, parsed.ambientLevel));
       }
       parsed.values = parsed.values || {};
       if (savedVer < 4) {
@@ -330,6 +340,7 @@
 
     // Recorder & Shutter Hold state
     let mediaRecorder = null;
+    let activeRecAudioFx = null;
     let recordedChunks = [];
     let recStartTime = 0;
     let recTimerInterval = null;
@@ -374,6 +385,8 @@
     const fxFilterCardsEl = document.getElementById("fx-filter-cards");
     const fxActiveNameEl = document.getElementById("fx-active-name");
     const fxActiveDescEl = document.getElementById("fx-active-desc");
+    const fxAudioProfileNameEl = document.getElementById("fx-audio-profile-name");
+    const fxPreviewAmbientBtn = document.getElementById("fx-preview-ambient-btn");
     const dynamicControlsEl = document.getElementById("dynamicControls");
     const savedBadgeEl = document.getElementById("savedBadge");
     const resetFilterBtn = document.getElementById("resetBtn");
@@ -386,6 +399,8 @@
     const railMicBtn = document.getElementById("rail-mic-btn");
     const railMicIcon = document.getElementById("rail-mic-icon");
     const railMicLabel = document.getElementById("rail-mic-label");
+    const railAudioFxBtn = document.getElementById("rail-audiofx-btn");
+    const railAudioFxLabel = document.getElementById("rail-audiofx-label");
 
     const shutterBtn = document.getElementById("shutterBtn");
     const shutterHintEl = document.getElementById("shutter-hint");
@@ -402,6 +417,10 @@
     // Settings preferences
     const prefHudBtn = document.getElementById("pref-hud-btn");
     const prefAudioBtn = document.getElementById("pref-audio-btn");
+    const prefAudioFxBtn = document.getElementById("pref-audiofx-btn");
+    const prefAmbientBtn = document.getElementById("pref-ambient-btn");
+    const prefAmbientLevelSlider = document.getElementById("pref-ambient-level");
+    const prefAmbientLevelVal = document.getElementById("pref-ambient-level-val");
     const prefRatioSelect = document.getElementById("pref-ratio-select");
     const prefFpsSelect = document.getElementById("pref-fps-select");
     const prefResSelect = document.getElementById("pref-resolution-select");
@@ -618,6 +637,36 @@
       if (railMicLabel) {
         railMicLabel.textContent = appState.audioEnabled ? "Mic On" : "Muted";
       }
+
+      const fxOn = Boolean(appState.audioFxEnabled);
+      const ambOn = Boolean(appState.ambientEnabled);
+      const anyAudioFx = fxOn || ambOn;
+      if (railAudioFxBtn) {
+        railAudioFxBtn.classList.toggle("is-active", anyAudioFx);
+        railAudioFxBtn.classList.toggle("is-off", !anyAudioFx);
+        railAudioFxBtn.setAttribute("aria-pressed", String(anyAudioFx));
+      }
+      if (railAudioFxLabel) {
+        railAudioFxLabel.textContent =
+          fxOn && ambOn ? "FX + Amb" : fxOn ? "Distort" : ambOn ? "Ambient" : "FX Off";
+      }
+      if (prefAudioFxBtn) {
+        prefAudioFxBtn.textContent = fxOn ? "On" : "Off";
+        prefAudioFxBtn.classList.toggle("btn--primary", fxOn);
+        prefAudioFxBtn.setAttribute("aria-pressed", String(fxOn));
+      }
+      if (prefAmbientBtn) {
+        prefAmbientBtn.textContent = ambOn ? "On" : "Off";
+        prefAmbientBtn.classList.toggle("btn--primary", ambOn);
+        prefAmbientBtn.setAttribute("aria-pressed", String(ambOn));
+      }
+      if (prefAmbientLevelSlider) {
+        prefAmbientLevelSlider.value = String(Math.round((appState.ambientLevel || 0) * 100));
+      }
+      if (prefAmbientLevelVal) {
+        prefAmbientLevelVal.textContent = `${Math.round((appState.ambientLevel || 0) * 100)}%`;
+      }
+      updateAudioProfileUI();
 
       if (prefResSelect) {
         prefResSelect.value = appState.resolution;
@@ -878,12 +927,42 @@
       bar.append(title, right);
     }
 
+    function updateAudioProfileUI() {
+      const audioFx = window.LiminaAudioFX;
+      const profile = audioFx ? audioFx.getProfile(appState.activeFilter) : null;
+      if (fxAudioProfileNameEl) {
+        fxAudioProfileNameEl.textContent = profile ? profile.name : "Clean Unprocessed Audio";
+      }
+      if (fxPreviewAmbientBtn) {
+        const hasAmb = Boolean(profile && !profile.isBypass && profile.ambient);
+        const playing = Boolean(audioFx && audioFx.isPreviewing(appState.activeFilter));
+        fxPreviewAmbientBtn.disabled = !hasAmb;
+        fxPreviewAmbientBtn.classList.toggle("btn--primary", playing);
+        fxPreviewAmbientBtn.setAttribute("aria-pressed", String(playing));
+        fxPreviewAmbientBtn.textContent = !hasAmb
+          ? "No Ambient"
+          : playing
+            ? "Stop Preview"
+            : "Preview Sound";
+      }
+    }
+
     function selectFilter(filterId) {
       if (!filters[filterId]) return;
+      const audioFx = window.LiminaAudioFX;
+      const wasPreviewing = Boolean(audioFx && audioFx.isPreviewing());
       appState.activeFilter = filterId;
       renderFilterSelectors();
       renderFilterSliders();
       updateHudDisplay();
+      if (wasPreviewing && audioFx) {
+        audioFx.stopPreview();
+        const nextProf = audioFx.getProfile(filterId);
+        if (nextProf && !nextProf.isBypass && nextProf.ambient) {
+          audioFx.togglePreviewAmbient(filterId, appState.ambientLevel);
+        }
+      }
+      updateAudioProfileUI();
       saveState();
     }
 
@@ -1303,6 +1382,17 @@
       return "";
     }
 
+    function stopRecordingAudioFx() {
+      if (activeRecAudioFx) {
+        try {
+          activeRecAudioFx.stop();
+        } catch {
+          // Ignore cleanup errors
+        }
+        activeRecAudioFx = null;
+      }
+    }
+
     function startRecording(fromPhotoHold = false) {
       if (isRecordingNow()) return;
 
@@ -1316,9 +1406,32 @@
         return;
       }
 
+      stopRecordingAudioFx();
+
       const fpsCfg = FRAME_RATES[appState.frameRate] || FRAME_RATES["60p"];
       const canvasStream = canvas.captureStream(fpsCfg.captureFps);
-      if (currentStream && appState.audioEnabled) {
+      const audioFx = window.LiminaAudioFX;
+      const wantsProcessedAudio = Boolean(
+        audioFx && (appState.audioFxEnabled || appState.ambientEnabled)
+      );
+
+      if (wantsProcessedAudio) {
+        try {
+          activeRecAudioFx = audioFx.createRecordingAudio(currentStream, appState.activeFilter, {
+            micEnabled: appState.audioEnabled,
+            fxEnabled: appState.audioFxEnabled,
+            ambientEnabled: appState.ambientEnabled,
+            ambientLevel: appState.ambientLevel
+          });
+        } catch {
+          activeRecAudioFx = null;
+        }
+        updateAudioProfileUI();
+      }
+
+      if (activeRecAudioFx && activeRecAudioFx.track) {
+        canvasStream.addTrack(activeRecAudioFx.track);
+      } else if (currentStream && appState.audioEnabled) {
         currentStream.getAudioTracks().forEach((track) => canvasStream.addTrack(track));
       }
 
@@ -1332,6 +1445,7 @@
           ? new MediaRecorder(canvasStream, { mimeType })
           : new MediaRecorder(canvasStream);
       } catch (err) {
+        stopRecordingAudioFx();
         notify(`Could not start recorder: ${err.message}`, "danger");
         return;
       }
@@ -1352,6 +1466,7 @@
       };
 
       mediaRecorder.onstop = async () => {
+        stopRecordingAudioFx();
         const finalMime = mimeType || (mediaRecorder && mediaRecorder.mimeType) || "video/webm";
         const blob = new Blob(recordedChunks, { type: finalMime });
         const filename = `limina-${appState.activeFilter}-${Date.now()}.${ext}`;
@@ -1471,6 +1586,10 @@
       shutterBtn.addEventListener("pointerdown", (event) => {
         if (event.button !== undefined && event.button !== 0) return;
         event.preventDefault();
+        // Unlock Web Audio synchronously inside user gesture for iOS Safari
+        if (window.LiminaAudioFX && (appState.audioFxEnabled || appState.ambientEnabled)) {
+          window.LiminaAudioFX.unlock();
+        }
         activePointerId = event.pointerId;
         holdTriggeredRecording = false;
 
@@ -1785,11 +1904,93 @@
       if (sourceMode === "camera") startCamera();
     }
 
+    function cycleAudioFxMode() {
+      if (window.LiminaAudioFX) window.LiminaAudioFX.unlock();
+      const fx = Boolean(appState.audioFxEnabled);
+      const amb = Boolean(appState.ambientEnabled);
+      if (!fx && !amb) {
+        appState.audioFxEnabled = true;
+        appState.ambientEnabled = false;
+      } else if (fx && !amb) {
+        appState.audioFxEnabled = false;
+        appState.ambientEnabled = true;
+      } else if (!fx && amb) {
+        appState.audioFxEnabled = true;
+        appState.ambientEnabled = true;
+      } else {
+        appState.audioFxEnabled = false;
+        appState.ambientEnabled = false;
+      }
+      saveState();
+      updatePreferenceControls();
+
+      const prof = window.LiminaAudioFX ? window.LiminaAudioFX.getProfile(appState.activeFilter) : null;
+      const modeLabel =
+        appState.audioFxEnabled && appState.ambientEnabled
+          ? `Audio FX + Ambient (${prof ? prof.name : "Preset"})`
+          : appState.audioFxEnabled
+            ? `Voice Distortion On (${prof ? prof.name : "Preset"})`
+            : appState.ambientEnabled
+              ? `Preset Ambient On (${prof ? prof.name : "Preset"})`
+              : "Recorded Audio FX Off (Clean Mic)";
+      notify(modeLabel, "info", 2200);
+    }
+
     if (railHudBtn) railHudBtn.addEventListener("click", toggleHud);
     if (prefHudBtn) prefHudBtn.addEventListener("click", toggleHud);
 
     if (railMicBtn) railMicBtn.addEventListener("click", toggleAudio);
     if (prefAudioBtn) prefAudioBtn.addEventListener("click", toggleAudio);
+
+    if (railAudioFxBtn) railAudioFxBtn.addEventListener("click", cycleAudioFxMode);
+
+    if (prefAudioFxBtn) {
+      prefAudioFxBtn.addEventListener("click", () => {
+        if (window.LiminaAudioFX) window.LiminaAudioFX.unlock();
+        appState.audioFxEnabled = !appState.audioFxEnabled;
+        saveState();
+        updatePreferenceControls();
+        notify(
+          appState.audioFxEnabled ? "Preset voice distortion enabled for video." : "Preset voice distortion disabled.",
+          "info",
+          2000
+        );
+      });
+    }
+
+    if (prefAmbientBtn) {
+      prefAmbientBtn.addEventListener("click", () => {
+        if (window.LiminaAudioFX) window.LiminaAudioFX.unlock();
+        appState.ambientEnabled = !appState.ambientEnabled;
+        saveState();
+        updatePreferenceControls();
+        notify(
+          appState.ambientEnabled ? "Preset background ambient enabled for video." : "Preset background ambient disabled.",
+          "info",
+          2000
+        );
+      });
+    }
+
+    if (prefAmbientLevelSlider) {
+      prefAmbientLevelSlider.addEventListener("input", () => {
+        const pct = Math.max(0, Math.min(100, parseInt(prefAmbientLevelSlider.value, 10) || 0));
+        appState.ambientLevel = pct / 100;
+        if (prefAmbientLevelVal) prefAmbientLevelVal.textContent = `${pct}%`;
+        if (window.LiminaAudioFX) window.LiminaAudioFX.updatePreviewLevel(appState.ambientLevel);
+        saveState();
+      });
+    }
+
+    if (fxPreviewAmbientBtn) {
+      fxPreviewAmbientBtn.addEventListener("click", () => {
+        const audioFx = window.LiminaAudioFX;
+        if (!audioFx) return;
+        audioFx.unlock();
+        audioFx.togglePreviewAmbient(appState.activeFilter, appState.ambientLevel);
+        updateAudioProfileUI();
+      });
+    }
 
     if (resetFilterBtn) {
       resetFilterBtn.addEventListener("click", () => {
@@ -1860,6 +2061,10 @@
       stageEl.hidden = !showStage;
       stageEl.classList.toggle("is-compact", tabId === "fx");
       renderActive = showStage;
+      if (tabId !== "fx" && window.LiminaAudioFX && window.LiminaAudioFX.isPreviewing()) {
+        window.LiminaAudioFX.stopPreview();
+        updateAudioProfileUI();
+      }
     }
 
     function ensureStarted() {
@@ -1881,6 +2086,8 @@
       startCamera,
       stopCamera: () => {
         renderActive = false;
+        stopRecordingAudioFx();
+        if (window.LiminaAudioFX) window.LiminaAudioFX.stopPreview();
         stopCameraTracks();
       },
       ensureStarted,
