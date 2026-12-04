@@ -129,6 +129,7 @@
       controls: [
         { uniform: "uStretch", label: "Vertical Stretch", min: 0, max: 2.0, step: 0.05, default: 1.0 },
         { uniform: "uBarrel", label: "Lens Barrel Warp", min: 0, max: 2.0, step: 0.05, default: 1.0 },
+        { uniform: "uDiag", label: "Diagonal Distortion", min: -2.0, max: 2.0, step: 0.05, default: 0.35 },
         { uniform: "uWarp", label: "Jelly & Tape Wave", min: 0, max: 2.5, step: 0.05, default: 0.25 },
         { uniform: "uBleed", label: "Chroma Bleed & Halo", min: 0, max: 2.5, step: 0.05, default: 1.0 },
         { uniform: "uGrain", label: "VHS Grain & Scanlines", min: 0, max: 2.0, step: 0.05, default: 0.25 }
@@ -136,6 +137,7 @@
       fragmentShader: SHARED_GLSL_UTILS + `
         uniform float uStretch;
         uniform float uBarrel;
+        uniform float uDiag;
         uniform float uWarp;
         uniform float uBleed;
         uniform float uGrain;
@@ -149,8 +151,18 @@
 
           vec2 centered = uv - 0.5;
           float r2 = dot(centered, centered);
-          float overscan = 1.0 - (0.06 * clamp(uBarrel, 0.0, 2.0) + 0.025 * clamp(uWarp, 0.0, 2.5));
-          uv = 0.5 + centered * overscan * (1.0 + 0.32 * uBarrel * r2);
+          float diagClamped = clamp(uDiag, -2.0, 2.0);
+          float absDiag = abs(diagClamped);
+          float overscan = 1.0 - (0.06 * clamp(uBarrel, 0.0, 2.0) + 0.025 * clamp(uWarp, 0.0, 2.5) + 0.075 * absDiag);
+
+          // Uncanny diagonal affine shear + non-Euclidean corner pull
+          vec2 skewed = centered;
+          skewed.x += centered.y * 0.10 * diagClamped;
+          skewed.y += centered.x * 0.07 * diagClamped;
+          float diagAxis = centered.x * centered.y;
+          skewed += vec2(centered.y, centered.x) * (0.22 * diagClamped * r2) + vec2(0.08 * diagClamped * diagAxis);
+
+          uv = 0.5 + skewed * overscan * (1.0 + 0.32 * uBarrel * r2);
 
           float jellyX = sin(uv.y * 5.5 + uTime * 2.4) * cos(uv.x * 3.2 - uTime * 1.5) * 0.014 * uWarp;
           float jellyY = cos(uv.x * 4.5 + uTime * 1.9) * sin(uv.y * 3.8 + uTime * 1.3) * 0.010 * uWarp;

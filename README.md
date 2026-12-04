@@ -76,7 +76,7 @@ All **29** WebGL 1.0 shaders live in [`js/filters.js`](js/filters.js) under `win
 
 | Category | Filter ID | Display Name | Code | Controls (Uniforms) |
 | :--- | :--- | :--- | :--- | :--- |
-| Liminal | `backrooms` | **Backrooms VHS** | `CH-00` | `uStretch`, `uBarrel`, `uWarp`, `uBleed`, `uGrain` |
+| Liminal | `backrooms` | **Backrooms VHS** | `CH-00` | `uStretch`, `uBarrel`, `uDiag`, `uWarp`, `uBleed`, `uGrain` |
 | Liminal | `poolrooms` | **Poolrooms** | `PLR-37` | `uCaustic`, `uMist`, `uGlow` |
 | Liminal | `cctv` | **Sublevel CCTV** | `CAM-04` | `uFisheye`, `uTint`, `uNoise`, `uContrast` |
 | Liminal | `analoghorror` | **Analog Horror** | `ANL-96` | `uDread`, `uDropout`, `uNoise` |
