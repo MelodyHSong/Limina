@@ -23,21 +23,21 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>DARKROOM // 3D — LIMINA Photo Lab</title>
 
-  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=40">
-  <link rel="apple-touch-icon" href="../assets/logo.png?v=40">
-  <link rel="manifest" href="../manifest.webmanifest?v=40">
-  <link rel="stylesheet" href="../css/darkroom.css?v=40">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=41">
+  <link rel="apple-touch-icon" href="../assets/logo.png?v=41">
+  <link rel="manifest" href="../manifest.webmanifest?v=41">
+  <link rel="stylesheet" href="../css/darkroom.css?v=41">
 </head>
 <body>
   <div id="darkroom-shell">
     <!-- TOP UTILITY BAR -->
     <header class="dr-topbar">
       <div class="dr-brand">
-        <a href="../" class="dr-back-btn" id="dr-back-btn" aria-label="Return to Limina Camera">
+        <a href="../" class="dr-back-btn" id="dr-back-btn" aria-label="Return to Limina">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polyline points="15 18 9 12 15 6"></polyline>
           </svg>
-          <span>Cam</span>
+          <span id="dr-back-label">Cam</span>
         </a>
         <div class="dr-title-wrap">
           <span class="dr-title">DARKROOM // 3D</span>
@@ -46,13 +46,34 @@
       </div>
 
       <div class="dr-top-actions">
-        <button type="button" id="btn-open-photo" class="hw-btn">Open Photo</button>
-        <button type="button" id="btn-export-top" class="hw-btn primary">Export</button>
+        <button type="button" id="btn-undo" class="hw-btn hw-btn--icon" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 14 4 9 9 4"></polyline>
+            <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+          </svg>
+        </button>
+        <button type="button" id="btn-redo" class="hw-btn hw-btn--icon" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 14 20 9 15 4"></polyline>
+            <path d="M4 20v-7a4 4 0 0 1 4-4h12"></path>
+          </svg>
+        </button>
+        <button type="button" id="btn-open-folder" class="hw-btn dr-desktop-only" title="Open a folder of photos into Contact Sheet">Open Folder</button>
+        <button type="button" id="btn-open-photo" class="hw-btn" title="Open one or more photos">Open Photo</button>
+        <button type="button" id="btn-theme-toggle" class="hw-btn hw-btn--icon dr-desktop-only" title="Toggle Dark / Light Theme (T)" aria-label="Toggle Theme">
+          <svg id="dr-theme-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
+        <button type="button" id="btn-shortcuts" class="hw-btn hw-btn--icon dr-desktop-only" title="Keyboard Shortcuts (?)" aria-label="Keyboard Shortcuts">?</button>
+        <button type="button" id="btn-export-top" class="hw-btn primary" title="Export graded photo (Ctrl+S)">Export</button>
       </div>
     </header>
 
     <!-- Hidden File Inputs -->
     <input type="file" id="input-photo-multi" accept="image/*" multiple hidden>
+    <input type="file" id="input-folder-fallback" webkitdirectory multiple hidden>
     <input type="file" id="input-cube-lut" accept=".cube,.CUBE,text/plain" hidden>
 
     <!-- WORKSPACE -->
@@ -69,6 +90,7 @@
             <span class="dr-hud-pill"><span class="dr-hud-dot"></span><strong id="hud-fps">60 FPS</strong></span>
             <span class="dr-hud-pill">RES <strong id="hud-res">--</strong></span>
             <span class="dr-hud-pill"><strong id="hud-lut">PORTRA 400</strong></span>
+            <span class="dr-hud-pill" id="hud-zoom-pill" hidden><strong id="hud-zoom">100%</strong></span>
           </div>
 
           <div class="dr-hud-tr">
@@ -86,8 +108,18 @@
 
           <div id="dr-empty-stage" class="dr-empty-stage" hidden>
             <h2>DARKROOM STANDBY</h2>
-            <p>Load any photo from your phone or tap a negative in your Contact Sheet below.</p>
-            <button type="button" class="hw-btn primary" id="btn-empty-open">Choose Photo</button>
+            <p>Load photos, drop images or a .CUBE LUT onto this stage, paste with Ctrl+V, or pick a negative below.</p>
+            <div class="dr-empty-actions">
+              <button type="button" class="hw-btn primary" id="btn-empty-open">Choose Photo</button>
+              <button type="button" class="hw-btn dr-desktop-only" id="btn-empty-folder">Open Folder</button>
+            </div>
+          </div>
+
+          <div id="dr-drop-overlay" class="dr-drop-overlay" hidden aria-hidden="true">
+            <div class="dr-drop-overlay__box">
+              <span class="dr-drop-overlay__title">DROP PHOTOS OR .CUBE LUT</span>
+              <span class="dr-drop-overlay__sub">Images append to Contact Sheet • .CUBE files load into 3D LUT slot</span>
+            </div>
           </div>
         </div>
 
@@ -354,7 +386,7 @@
                   <option value="480">480p Retro (640px max)</option>
                   <option value="720">720p Tape HD (1280px max)</option>
                   <option value="1080">1080p Full HD (1920px max)</option>
-                  <option value="original">Original / Max (up to 2400px)</option>
+                  <option value="original" id="opt-res-original">Original / Max (up to 2400px)</option>
                 </select>
               </div>
 
@@ -372,6 +404,10 @@
                 Export &amp; Share / Save
               </button>
 
+              <button type="button" id="btn-copy-image" class="hw-btn" style="width: 100%; min-height: 40px;">
+                Copy Graded PNG to Clipboard
+              </button>
+
               <button type="button" id="btn-save-to-tapes" class="hw-btn" style="width: 100%; min-height: 42px;">
                 Save Master to Limina Tapes
               </button>
@@ -382,10 +418,39 @@
     </div>
   </div>
 
+  <!-- KEYBOARD SHORTCUTS MODAL (PC WORKSTATION) -->
+  <div id="dr-shortcuts-modal" class="dr-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dr-shortcuts-title" hidden>
+    <div class="dr-shortcuts-card">
+      <div class="dr-shortcuts-head">
+        <span id="dr-shortcuts-title" class="dr-shortcuts-title">DARKROOM // KEYBOARD SHORTCUTS</span>
+        <button type="button" id="btn-close-shortcuts" class="hw-btn hw-btn--sm" aria-label="Close shortcuts">ESC</button>
+      </div>
+      <div class="dr-shortcuts-grid">
+        <div class="dr-shortcut-row"><span>Hold Original RAW</span><span><kbd>Space</kbd> / <kbd>\</kbd></span></div>
+        <div class="dr-shortcut-row"><span>Toggle Split-Screen Wipe</span><span><kbd>S</kbd></span></div>
+        <div class="dr-shortcut-row"><span>Fit Photo / Reset Zoom</span><span><kbd>F</kbd> / <kbd>0</kbd></span></div>
+        <div class="dr-shortcut-row"><span>Zoom In / Out</span><span><kbd>+</kbd> / <kbd>-</kbd></span></div>
+        <div class="dr-shortcut-row"><span>Previous / Next Photo</span><span><kbd>←</kbd> / <kbd>→</kbd></span></div>
+        <div class="dr-shortcut-row"><span>Switch Inspector Tabs</span><span><kbd>1</kbd>–<kbd>4</kbd></span></div>
+        <div class="dr-shortcut-row"><span>Undo / Redo Edit</span><span><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>⇧Z</kbd></span></div>
+        <div class="dr-shortcut-row"><span>Export Master</span><span><kbd>Ctrl</kbd>+<kbd>S</kbd></span></div>
+        <div class="dr-shortcut-row"><span>Copy Graded PNG</span><span><kbd>Ctrl</kbd>+<kbd>C</kbd></span></div>
+        <div class="dr-shortcut-row"><span>Paste Clipboard Image</span><span><kbd>Ctrl</kbd>+<kbd>V</kbd></span></div>
+        <div class="dr-shortcut-row"><span>Toggle Contact Sheet</span><span><kbd>H</kbd></span></div>
+        <div class="dr-shortcut-row"><span>Toggle Dark / Light Theme</span><span><kbd>T</kbd></span></div>
+        <div class="dr-shortcut-row"><span>Reset Single Slider</span><span><kbd>Dbl-Click</kbd></span></div>
+        <div class="dr-shortcut-row"><span>Toggle 100% / Fit Stage</span><span><kbd>Dbl-Click</kbd></span></div>
+      </div>
+      <div class="dr-shortcuts-foot">
+        Tip: Drag &amp; drop photos or <code>.CUBE</code> 3D LUTs directly onto the viewport.
+      </div>
+    </div>
+  </div>
+
   <div id="dr-toast" role="status" aria-live="polite"></div>
 
-  <script src="../js/filters.js?v=40" defer></script>
-  <script src="../js/tapes-db.js?v=40" defer></script>
-  <script src="../js/darkroom.js?v=40" defer></script>
+  <script src="../js/filters.js?v=41" defer></script>
+  <script src="../js/tapes-db.js?v=41" defer></script>
+  <script src="../js/darkroom.js?v=41" defer></script>
 </body>
 </html>

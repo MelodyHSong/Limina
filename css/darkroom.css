@@ -223,6 +223,47 @@ header.dr-topbar {
   font-size: 0.64rem;
 }
 
+.hw-btn--icon {
+  min-width: 34px;
+  padding: 0.34rem 0.44rem;
+}
+
+.hw-btn:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .hw-btn:hover,
+  .dr-back-btn:hover {
+    border-color: var(--amber);
+    background: var(--bg-panel);
+  }
+
+  .hw-btn.primary:hover {
+    background: #f7df5e;
+    border-color: #eed038;
+  }
+
+  .hw-btn.danger:hover {
+    border-color: #e6392e;
+    background: rgba(230, 57, 46, 0.14);
+  }
+
+  .lut-pill:hover {
+    border-color: var(--amber);
+  }
+
+  .control-label {
+    cursor: pointer;
+  }
+
+  .control-label:hover {
+    color: var(--amber);
+  }
+}
+
 .hw-select {
   background: var(--bg-recess);
   color: var(--text-primary);
@@ -416,7 +457,56 @@ header.dr-topbar {
 .dr-empty-stage p {
   font-size: 0.84rem;
   color: var(--text-secondary);
-  max-width: 300px;
+  max-width: 340px;
+}
+
+.dr-empty-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* DRAG & DROP OVERLAY (PC) */
+.dr-drop-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgba(10, 12, 16, 0.84);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+
+.dr-drop-overlay__box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 2rem 2.4rem;
+  border: 2px dashed #eed038;
+  border-radius: 12px;
+  background: rgba(238, 208, 56, 0.08);
+  text-align: center;
+}
+
+.dr-drop-overlay__title {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #eed038;
+}
+
+.dr-drop-overlay__sub {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-secondary);
 }
 
 /* CONTACT SHEET FILMSTRIP */
@@ -496,6 +586,37 @@ header.dr-topbar {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.thumb-remove-btn {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(10, 12, 16, 0.86);
+  color: #f5f2dc;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.14s ease, background-color 0.14s ease;
+  z-index: 2;
+}
+
+.thumb-card:hover .thumb-remove-btn,
+.thumb-remove-btn:focus-visible {
+  opacity: 1;
+}
+
+.thumb-remove-btn:hover {
+  background: #e6392e;
+  border-color: #ff6f66;
 }
 
 /* ==========================================================================
@@ -885,8 +1006,136 @@ input[type="range"].hw-slider::-webkit-slider-thumb {
   transform: translateX(-50%) translateY(0);
 }
 
+/* KEYBOARD SHORTCUTS MODAL (PC WORKSTATION) */
+.dr-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(8, 10, 14, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.dr-shortcuts-card {
+  width: 100%;
+  max-width: 560px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+
+.dr-shortcuts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  background: var(--bg-recess);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.dr-shortcuts-title {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  color: var(--amber);
+}
+
+.dr-shortcuts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem 1rem;
+  padding: 0.9rem 1rem;
+}
+
+.dr-shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  padding: 0.3rem 0.45rem;
+  border-radius: 5px;
+  background: var(--bg-recess);
+  border: 1px solid var(--border-hairline);
+}
+
+.dr-shortcut-row kbd {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  padding: 0.1rem 0.34rem;
+}
+
+.dr-shortcuts-foot {
+  padding: 0.65rem 1rem 0.8rem;
+  border-top: 1px solid var(--border-hairline);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--text-muted);
+}
+
+/* DESKTOP WIDE MONITOR WORKSTATION POLISH */
+@media (min-width: 1180px) {
+  aside.dr-inspector {
+    width: 390px;
+    min-width: 390px;
+  }
+
+  aside.dr-inspector::-webkit-scrollbar,
+  .filmstrip-track::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+
+  aside.dr-inspector::-webkit-scrollbar-track,
+  .filmstrip-track::-webkit-scrollbar-track {
+    background: var(--bg-recess);
+  }
+
+  aside.dr-inspector::-webkit-scrollbar-thumb,
+  .filmstrip-track::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 999px;
+  }
+
+  aside.dr-inspector::-webkit-scrollbar-thumb:hover,
+  .filmstrip-track::-webkit-scrollbar-thumb:hover {
+    background: var(--amber);
+  }
+}
+
 /* RESPONSIVE MOBILE STACK */
 @media (max-width: 860px) {
+  .dr-desktop-only {
+    display: none !important;
+  }
+
+  .dr-shortcuts-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dr-top-actions {
+    gap: 0.25rem;
+  }
+
+  .hw-btn--icon {
+    min-width: 30px;
+    min-height: 30px;
+    padding: 0.24rem 0.34rem;
+  }
+
   .dr-workspace {
     flex-direction: column;
   }

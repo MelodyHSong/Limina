@@ -470,6 +470,11 @@ body.is-locked {
   gap: 0.65rem;
 }
 
+.desktop-gate__darkroom-link {
+  text-decoration: none;
+  gap: 0.5rem;
+}
+
 .desktop-gate__footer {
   margin-top: 1.35rem;
   padding-top: 1rem;

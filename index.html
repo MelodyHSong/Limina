@@ -24,10 +24,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>LIMINA — Found Footage Camera Studio</title>
 
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=40">
-  <link rel="apple-touch-icon" href="assets/logo.png?v=40">
-  <link rel="manifest" href="manifest.webmanifest?v=40">
-  <link rel="stylesheet" href="css/styles.css?v=40">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=41">
+  <link rel="apple-touch-icon" href="assets/logo.png?v=41">
+  <link rel="manifest" href="manifest.webmanifest?v=41">
+  <link rel="stylesheet" href="css/styles.css?v=41">
 </head>
 <body class="tab-camera">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -55,10 +55,10 @@
         <img src="assets/logo.png" alt="Limina App Icon" width="80" height="80">
       </div>
 
-      <span class="desktop-gate__badge">Handheld Camera Only</span>
-      <h1 id="desktop-gate-title" class="desktop-gate__title">Built Exclusively for Mobile</h1>
+      <span class="desktop-gate__badge">Mobile Camera &bull; PC Darkroom Ready</span>
+      <h1 id="desktop-gate-title" class="desktop-gate__title">Live Camera is Mobile-First</h1>
       <p id="desktop-gate-desc" class="desktop-gate__desc">
-        It looks like you're visiting from a desktop browser. Limina is tailored for handheld mobile cameras and touchscreens.
+        Limina's handheld live camcorder is tailored for phones &amp; touchscreens — but <strong>Darkroom // 3D Photo Lab</strong> runs natively right now on your PC with folder batch import, drag &amp; drop, 33&sup3; .CUBE LUTs, all 29 shaders, and 4096px master exports.
       </p>
 
       <div class="desktop-gate__diagnostics" aria-label="Detected environment">
@@ -68,11 +68,19 @@
       </div>
 
       <div class="desktop-gate__hint">
-        <strong>How to view:</strong> Open this link on your phone or tablet. If you're testing locally, open DevTools (<code>F12</code>) and enable <strong>Toggle Device Toolbar</strong>.
+        <strong>Using a phone?</strong> Open this link on mobile for the live camcorder <em>and</em> mobile Darkroom. On PC, jump straight into <strong>Darkroom // 3D</strong> below.
       </div>
 
       <div class="desktop-gate__actions">
-        <button type="button" class="btn btn--primary btn--block" id="desktop-copy-url-btn">
+        <a href="./darkroom/" class="btn btn--primary btn--block desktop-gate__darkroom-link" id="desktop-darkroom-btn">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+          <span>Open Darkroom // 3D (PC Photo Lab)</span>
+        </a>
+        <button type="button" class="btn btn--block" id="desktop-copy-url-btn">
           Copy Page Link for Mobile
         </button>
         <button type="button" class="btn btn--ghost btn--block" id="desktop-preview-btn" hidden>
@@ -1431,11 +1439,11 @@ SOFTWARE.</pre>
        ===================================================================== -->
   <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="js/dev-lock.js?v=40" defer></script>
-  <script src="js/filters.js?v=40" defer></script>
-  <script src="js/audio-fx.js?v=40" defer></script>
-  <script src="js/tapes-db.js?v=40" defer></script>
-  <script src="js/camera.js?v=40" defer></script>
-  <script src="js/main.js?v=40" defer></script>
+  <script src="js/dev-lock.js?v=41" defer></script>
+  <script src="js/filters.js?v=41" defer></script>
+  <script src="js/audio-fx.js?v=41" defer></script>
+  <script src="js/tapes-db.js?v=41" defer></script>
+  <script src="js/camera.js?v=41" defer></script>
+  <script src="js/main.js?v=41" defer></script>
 </body>
 </html>
