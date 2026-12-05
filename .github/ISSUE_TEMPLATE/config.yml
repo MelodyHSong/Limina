@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: "Limina Wiki & Documentation"
-    url: https://github.com/MelodyHSong/Limina/tree/main/wiki
+    url: https://github.com/MelodyHSong/Limina/wiki
     about: Read the Shader Reference, Darkroom // 3D Guide, Offline PWA docs, and Developer Guide before opening an issue.
   - name: "Limina Live App (Production)"
     url: https://limina.papersaucer.com
