@@ -3,26 +3,26 @@
 // (including in Airplane Mode / zero-signal locations) without network errors.
 // Strips Cloudflare Pages' /index.html -> / redirect flag so iOS Safari never
 // throws "Response served by service worker has redirections".
-const CACHE_NAME = "limina-shell-2026-12-04.40";
+const CACHE_NAME = "limina-shell-2026-12-04.43";
 
 const PRECACHE_URLS = [
   "./",
   "./darkroom/",
   "./manifest.webmanifest",
-  "./manifest.webmanifest?v=40",
-  "./css/styles.css?v=40",
-  "./css/darkroom.css?v=40",
-  "./js/dev-lock.js?v=40",
-  "./js/filters.js?v=40",
-  "./js/audio-fx.js?v=40",
-  "./js/tapes-db.js?v=40",
-  "./js/camera.js?v=40",
-  "./js/main.js?v=40",
-  "./js/darkroom.js?v=40",
+  "./manifest.webmanifest?v=43",
+  "./css/styles.css?v=43",
+  "./css/darkroom.css?v=43",
+  "./js/dev-lock.js?v=43",
+  "./js/filters.js?v=43",
+  "./js/audio-fx.js?v=43",
+  "./js/tapes-db.js?v=43",
+  "./js/camera.js?v=43",
+  "./js/main.js?v=43",
+  "./js/darkroom.js?v=43",
   "./assets/favicon.svg",
-  "./assets/favicon.svg?v=40",
+  "./assets/favicon.svg?v=43",
   "./assets/logo.png",
-  "./assets/logo.png?v=40",
+  "./assets/logo.png?v=43",
   "./assets/mark.svg"
 ];
 

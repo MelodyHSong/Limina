@@ -1,5 +1,5 @@
 {
-  "version": "1.9.0",
-  "build": "2026-12-04.40",
-  "notes": "Dedicated Darkroom // 3D photo grading studio (/darkroom/) with WebGL2 33³ 3D LUTs, .CUBE import, RGB spline curves, WYSIWYG halation & grain, Export Resolution picker, and all 29 Limina shaders; optional per-preset recorded Audio FX & procedural ambient; Burger Menu Studio Tools (Burn-In Stamp & Era Dates, Self-Timer, Torch/Screen Flash, 3×3 Grid, Glitch Kick, Pinch-to-Zoom); Persistent IndexedDB Tapes; Favorites & Custom Looks; and Backrooms Diagonal Distortion."
+  "version": "2.0.0",
+  "build": "2026-12-04.43",
+  "notes": "Limina v2.0.0 — Cross-Platform Darkroom // 3D Photo Lab (Mobile + PC), Liminal PC Landing Page, Open PC Camera Studio, discreet Developer Portal lock icon, PC Open Folder batch import, Drag & Drop for photos & .CUBE 3D LUTs, Ctrl+V paste, Copy Graded PNG, native Save As dialog, 4096px PC master exports, 40-step Undo/Redo, double-click slider reset, full Keyboard Shortcuts (?), and complete GitHub Wiki, Issue/PR templates & contribution guidelines."
 }

@@ -21,7 +21,7 @@ Built by **Paper Saucer Softworks**, a division of **Cassiopeia Studios**.
   - **Optics (5)**: Thermal / FLIR, Night Vision Gen-1, Infrared Aerochrome, Wireframe, Clean Camera.
 - **Optional Preset Audio FX & Procedural Ambient (100% Offline)**: Off by default and toggleable via the right-rail **Audio FX** button (`FX Off → Distort → Ambient → FX + Amb`) or **Settings**—applies per-preset Web Audio microphone distortion/EQ/echo and synthesized background ambient beds (60 Hz fluorescent hum, Poolrooms cavern resonance, CCTV intercom buzz, RF static, 8-bit crunch, dreamy pads) directly into recorded videos with zero external audio files and zero speaker feedback.
 - **Live FX & Shader Lab**: Keeps the filtered camera feed pinned compactly at the top while you filter by category (`All`, `Liminal`, `Retro`, `Aesthetic`, `Optics`), audition each preset's ambient soundscape, and tune every GLSL uniform slider and custom tint color picker in real time, persisted automatically in `localStorage`.
-- **Dedicated Darkroom // 3D Photo Lab (`/darkroom/`)**: A separate, uncluttered offline-ready grading studio accessible from the Burger Menu or any photo in **Tapes**—featuring a multi-pass WebGL2 engine with `33³` 3D Film LUTs (Portra 400, CineStill 800T, Velvia 50, Ilford HP5 + custom `.CUBE` import), interactive `RGB / R / G / B` monotone cubic spline tone curves, separable Gaussian red-orange halation, luminance-weighted analog grain (`ISO 100/400/800T`), Primary Developer controls, live 256-bin RGB/Luma scope, split-screen wipe + Hold RAW compare, all **29 Limina shaders** stackable on top, burn-in camcorder stamp, Contact Sheet filmstrip synced with IndexedDB Tapes, and full-resolution JPG/PNG Share & Save.
+- **Cross-Platform Darkroom // 3D Photo Lab (`/darkroom/`, Mobile + PC)**: A dedicated, offline-ready grading studio available on **both mobile** (via Burger Menu or any photo in **Tapes**) and **PC / desktop** (directly from the Desktop Gate)—featuring a multi-pass WebGL2 engine with `33³` 3D Film LUTs (Portra 400, CineStill 800T, Velvia 50, Ilford HP5 + custom `.CUBE` import), interactive `RGB / R / G / B` monotone cubic spline tone curves, WYSIWYG resolution-independent halation & analog grain (`ISO 100/400/800T`), Primary Developer controls, live 256-bin RGB/Luma scope, split-screen wipe + Hold RAW compare, all **29 Limina shaders** stackable on top, burn-in camcorder stamp, Contact Sheet filmstrip synced with IndexedDB Tapes, **40-step Undo/Redo**, double-click single-slider reset, Export Resolution picker (`Match Preview`, `480p`, `720p`, `1080p`, `Original` up to `2400px` mobile / `4096px` PC), and PC workstation utilities (**Open Folder** batch import, **Drag & Drop** for photos & `.CUBE` LUTs, **`Ctrl+V` clipboard paste**, **Copy Graded PNG**, native **Save As** dialog, Theme toggle, and full **Keyboard Shortcuts** via `?`).
 - **Expanded Studio Tools (Burger Menu)**:
   - **Optional Burn-In Camcorder Stamp**: Bake authentic retro OSD (`REC ●`, `SP`, battery, live timecode, and selectable era dates: Real Date, `1996`, `1999`, `2004`, or `ERR // ??`) directly into exported PNGs and MP4/WebM videos.
   - **Live Glitch Kick, Self-Timer (`3s`/`10s`), Torch / Front Screen-Flash, 3×3 Grid & Pinch-to-Zoom**: Trigger 0.5s VHS tracking tears + audio crackle bursts mid-recording, shoot hands-free with countdown timers, and pinch-zoom directly on the viewfinder.
@@ -30,7 +30,7 @@ Built by **Paper Saucer Softworks**, a division of **Cassiopeia Studios**.
 - **100% On-Device Privacy**: All camera frames, shaders, and recordings are processed strictly in your device's browser—nothing is ever uploaded to external servers.
 - **Offline-First PWA, Orientation Lock & Opt-In Updates**: Precaches the entire local app shell (`manifest.webmanifest` + cache-first `sw.js`) so Limina launches and films even in Airplane Mode with zero network access, locks portrait UI orientation (`screen.orientation` + iOS counter-rotation), and announces updates via `version.json` without ever forcing mid-session reloads.
 - **Tape Dark & Fluorescent Themes**: Switch between Limina's dark camcorder slate palette (`#121519`) and warm Level-0 fluorescent light mode (`#f3efe2`), synced with `<meta name="theme-color">`.
-- **Desktop Browser Gate & Passcode-Locked Dev Suite**: Politely directs desktop visitors to open Limina on a handheld device, while keeping the Desktop Mobile Frame preview, runtime diagnostics, synthetic test signal, and UI test modals locked behind an obfuscated `.env` passcode.
+- **Liminal PC Landing Page, Open PC Camera Studio & Discreet Dev Portal Lock**: Desktop visitors land on an atmospheric Limina studio showcase highlighting all 29 shaders, Darkroom // 3D, procedural Audio FX, offline PWA capabilities, and direct links to the GitHub repository & `@MelodyHSong` profile—with one-click buttons to launch **Darkroom // 3D** or **Live Camera Studio** on PC, plus a subtle top-right lock icon for the passcode-protected Developer Portal.
 
 ---
 
@@ -38,13 +38,19 @@ Built by **Paper Saucer Softworks**, a division of **Cassiopeia Studios**.
 
 ```text
 Limina/
+├── .github/
+│   ├── ISSUE_TEMPLATE/     # Bug Report, Feature Request & Shader Proposal YAML forms
+│   └── PULL_REQUEST_TEMPLATE.md
 ├── .env                    # Local-only dev passcode (`PASS: ...`, gitignored)
 ├── .gitignore              # Keeps .env and local clutter out of git
+├── CODE_OF_CONDUCT.md      # Community standards (Contributor Covenant v2.1)
+├── CONTRIBUTING.md         # Contribution rules, architecture invariants & PR workflow
 ├── LICENSE                 # MIT License for Limina source code
 ├── README.md               # Project & developer documentation
-├── index.html              # Mobile-first Limina Camera Studio shell
+├── SECURITY.md             # Privacy-first architecture & vulnerability reporting policy
+├── index.html              # Live Camera Studio & Liminal PC Landing Page
 ├── darkroom/
-│   └── index.html          # Dedicated Darkroom // 3D photo grading studio page
+│   └── index.html          # Cross-platform Darkroom // 3D photo grading studio page
 ├── manifest.webmanifest    # PWA manifest for "Add to Home Screen"
 ├── sw.js                   # Offline-first cache-first PWA service worker
 ├── version.json            # Live release version & build manifest for auto-updates
@@ -62,10 +68,19 @@ Limina/
 │   ├── darkroom.js         # WebGL2 3D LUT, spline curve, halation & 29-shader photo engine
 │   ├── dev-lock.js         # Auto-generated obfuscated SHA-256 passcode verifier
 │   ├── filters.js          # GLSL fragment shader & parameter registry
-│   ├── main.js             # Desktop gate, dev lock, theme switcher, tabs & toasts
+│   ├── main.js             # PC landing page, dev lock, theme switcher, tabs & toasts
 │   └── tapes-db.js         # IndexedDB local persistence layer for Recorded Tapes
-└── scripts/
-    └── sync-passcode.mjs   # Regenerates js/dev-lock.js from local .env
+├── scripts/
+│   ├── publish-wiki.mjs    # Publishes wiki/*.md to the GitHub Wiki repository
+│   └── sync-passcode.mjs   # Regenerates js/dev-lock.js from local .env
+└── wiki/
+    ├── Home.md             # Official Limina Wiki index & quick links
+    ├── Getting-Started.md
+    ├── Shader-Reference.md
+    ├── Darkroom-3D-Guide.md
+    ├── Audio-FX-and-Studio-Tools.md
+    ├── Offline-PWA-and-Architecture.md
+    └── Developer-Guide.md
 ```
 
 ---
@@ -195,6 +210,15 @@ LiminaCamera.selectFilter("cctv");
 LiminaCamera.setCaptureMode("photo");
 LiminaCamera.enableTestSignal(true);
 ```
+
+---
+
+## Documentation & Community
+
+- **Wiki**: Browse [`wiki/Home.md`](wiki/Home.md) for the complete [Getting Started Guide](wiki/Getting-Started.md), [29-Shader Reference](wiki/Shader-Reference.md), [Darkroom // 3D Guide](wiki/Darkroom-3D-Guide.md), [Audio FX & Studio Tools](wiki/Audio-FX-and-Studio-Tools.md), [Offline PWA Architecture](wiki/Offline-PWA-and-Architecture.md), and [Developer Guide](wiki/Developer-Guide.md).
+- **Contributing**: Read [`CONTRIBUTING.md`](CONTRIBUTING.md) before opening a PR against `dev`.
+- **Issues & Proposals**: Use the structured **Bug Report**, **Feature Request**, and **New Shader / Look Proposal** templates in `.github/ISSUE_TEMPLATE/`.
+- **Community & Security**: See [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) and [`SECURITY.md`](SECURITY.md).
 
 ---
 

@@ -1,0 +1,65 @@
+name: New Shader / Look Proposal
+description: Pitch a new real-time WebGL shader, film stock LUT, or found-footage aesthetic for Limina.
+title: "[Shader]: "
+labels: ["shader", "enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Propose a new real-time WebGL 1.0 shader for **Live Camera + FX Lab + Darkroom // 3D**, or a new `33³` Film LUT preset!
+
+  - type: input
+    id: shader-name
+    attributes:
+      label: Shader / Look Name
+      placeholder: "e.g., MiniDV Camcorder 2002"
+    validations:
+      required: true
+
+  - type: input
+    id: channel-code
+    attributes:
+      label: Suggested Channel / HUD Code
+      description: Short 5-6 character retro viewfinder tag (e.g. CH-00, PLR-37, CAM-04).
+      placeholder: "MDV-02"
+    validations:
+      required: false
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Shader Category
+      options:
+        - Liminal (Backrooms, Poolrooms, CCTV, Analog Horror...)
+        - Retro (VHS, PS1, Game Boy, CRT, Flip Phone...)
+        - Aesthetic (Dreamcore, Frutiger Aero, Vaporwave, Weirdcore...)
+        - Optics (Thermal, Night Vision, Infrared, Wireframe...)
+        - Darkroom // 3D Film LUT Preset (33³)
+    validations:
+      required: true
+
+  - type: textarea
+    id: visual-look
+    attributes:
+      label: Visual Look & Characteristics
+      description: Describe the color palette, optical distortion, grain, scanlines, bloom, or artifacts that define this look.
+    validations:
+      required: true
+
+  - type: textarea
+    id: controls
+    attributes:
+      label: Proposed Sliders / Uniform Controls
+      description: List 2–5 adjustable parameters for FX Lab & Darkroom // 3D (e.g., Intensity, Chromatic Bleed, Noise, Tint Color).
+      placeholder: |
+        - Tape Tracking (0.0 – 2.0)
+        - Color Bleed (0.0 – 1.5)
+        - Tint Color (color picker)
+    validations:
+      required: true
+
+  - type: textarea
+    id: audio-idea
+    attributes:
+      label: Optional Procedural Audio FX / Ambient Idea
+      description: What mic distortion or 100% synthesized ambient hum/texture would pair with this shader? (Optional)

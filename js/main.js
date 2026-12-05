@@ -17,8 +17,8 @@
   // ☆ 1. App Configuration
   // =========================================================================
   const APP_CONFIG = {
-    version: "1.9.0",             // Must match version.json "version"
-    build: "2026-12-04.40",       // Must match version.json "build"
+    version: "2.0.0",             // Must match version.json "version"
+    build: "2026-12-04.43",       // Must match version.json "build"
     enforceMobileOnly: true,      // Display warning gate on desktop browsers
     desktopMinWidth: 900,         // Width threshold (px) for desktop screens
     allowDesktopOverride: true,   // Set to false in production to hide preview button
@@ -36,7 +36,7 @@
   // Runtime state
   const state = {
     activeTab: APP_CONFIG.defaultTab,
-    desktopPreviewActive: false,
+    desktopCameraActive: false,
     drawerOpen: false,
     theme: APP_CONFIG.defaultTheme,
     lockUIOrientation: APP_CONFIG.lockUIOrientationByDefault,
@@ -56,6 +56,11 @@
   const EYE_ICONS = {
     show: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>',
     hide: '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>'
+  };
+
+  const LOCK_ICONS = {
+    locked: '<rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path>',
+    unlocked: '<rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path>'
   };
 
   // =========================================================================
@@ -155,14 +160,14 @@
 
     if (statViewport) statViewport.textContent = viewportText;
     if (statDevice) {
-      statDevice.textContent = env.isMobile ? "Mobile" : state.desktopPreviewActive ? "Dev Frame" : "Desktop";
+      statDevice.textContent = env.isMobile ? "Mobile" : state.desktopCameraActive ? "PC Studio" : "Desktop";
     }
     if (statTouch) statTouch.textContent = env.touchPoints > 0 ? "Enabled" : "Pointer";
   }
 
   function evaluateDesktopGate() {
     const gate = document.getElementById("desktop-gate");
-    const previewBtn = document.getElementById("desktop-preview-btn");
+    const devLockBtn = document.getElementById("desktop-dev-lock-btn");
     const devBar = document.getElementById("dev-preview-bar");
     const appShell = document.getElementById("app-shell");
 
@@ -172,30 +177,30 @@
     if (!gate || !appShell) return env;
 
     if (env.isMobile) {
-      state.desktopPreviewActive = false;
+      state.desktopCameraActive = false;
     }
 
-    if (previewBtn) {
-      previewBtn.hidden = !APP_CONFIG.allowDesktopOverride;
+    if (devLockBtn) {
+      devLockBtn.hidden = !APP_CONFIG.allowDesktopOverride;
     }
 
-    const canPreview = state.desktopPreviewActive && isDevUnlocked();
-    const shouldBlock = APP_CONFIG.enforceMobileOnly && env.isDesktop && !canPreview;
+    const inDesktopStudio = env.isDesktop && state.desktopCameraActive;
+    const shouldShowLanding = APP_CONFIG.enforceMobileOnly && env.isDesktop && !inDesktopStudio;
 
-    gate.hidden = !shouldBlock;
-    appShell.hidden = shouldBlock;
-    document.body.classList.toggle("is-locked", shouldBlock || state.drawerOpen);
-    document.body.classList.toggle("is-desktop-preview", env.isDesktop && canPreview);
+    gate.hidden = !shouldShowLanding;
+    appShell.hidden = shouldShowLanding;
+    document.body.classList.toggle("is-locked", shouldShowLanding || state.drawerOpen);
+    document.body.classList.toggle("is-desktop-preview", inDesktopStudio);
 
     if (devBar) {
-      devBar.hidden = !(env.isDesktop && canPreview);
+      devBar.hidden = !inDesktopStudio;
     }
 
     // Keep portrait UI orientation lock synchronized on resize / rotation
     applyOrientationLock(env);
 
-    // Start the camera only once the mobile shell is actually visible
-    if (!shouldBlock && window.LiminaCamera && typeof window.LiminaCamera.ensureStarted === "function") {
+    // Start the camera only once the camera studio shell is actually visible
+    if (!shouldShowLanding && window.LiminaCamera && typeof window.LiminaCamera.ensureStarted === "function") {
       window.LiminaCamera.ensureStarted();
     }
 
@@ -203,21 +208,48 @@
   }
 
   function initDesktopGateControls() {
-    const previewBtn = document.getElementById("desktop-preview-btn");
+    const launchCameraBtn = document.getElementById("desktop-launch-camera-btn");
+    const exitCameraBtn = document.getElementById("desktop-exit-camera-btn");
+    const devLockBtn = document.getElementById("desktop-dev-lock-btn");
     const exitPreviewBtn = document.getElementById("dev-exit-preview-btn");
     const copyUrlBtn = document.getElementById("desktop-copy-url-btn");
+    const landingThemeBtn = document.getElementById("landing-theme-btn");
 
-    if (previewBtn) {
-      previewBtn.addEventListener("click", () => {
+    if (launchCameraBtn) {
+      launchCameraBtn.addEventListener("click", () => {
+        state.desktopCameraActive = true;
+        setActiveTab("camera");
+        evaluateDesktopGate();
+      });
+    }
+
+    if (exitCameraBtn) {
+      exitCameraBtn.addEventListener("click", () => {
+        if (window.LiminaCamera && typeof window.LiminaCamera.stopCamera === "function") {
+          window.LiminaCamera.stopCamera();
+        }
+        state.desktopCameraActive = false;
+        evaluateDesktopGate();
+      });
+    }
+
+    if (devLockBtn) {
+      devLockBtn.addEventListener("click", () => {
         if (!APP_CONFIG.allowDesktopOverride) return;
-        requestDevAccess("preview");
+        requestDevAccess("portal");
       });
     }
 
     if (exitPreviewBtn) {
       exitPreviewBtn.addEventListener("click", () => {
         lockDevMode({ silent: true });
-        toast("Developer preview locked.", { type: "info" });
+        toast("Developer portal locked.", { type: "info" });
+      });
+    }
+
+    if (landingThemeBtn) {
+      landingThemeBtn.addEventListener("click", () => {
+        setTheme(state.theme === "dark" ? "light" : "dark");
       });
     }
 
@@ -266,12 +298,21 @@
       drawerChip.classList.toggle("is-unlocked", unlocked);
     }
 
-    const previewLabel = document.getElementById("desktop-preview-btn-label");
-    if (previewLabel) {
-      previewLabel.textContent = unlocked
-        ? "Enter Developer Preview (Mobile Frame)"
-        : "Developer Preview (Passcode)";
+    const devLockBtn = document.getElementById("desktop-dev-lock-btn");
+    const devLockIcon = document.getElementById("desktop-dev-lock-icon");
+    if (devLockBtn) {
+      devLockBtn.classList.toggle("is-unlocked", unlocked);
+      devLockBtn.setAttribute("aria-label", unlocked ? "Open Developer Portal (Unlocked)" : "Developer Portal Login");
+      devLockBtn.title = unlocked ? "Developer Portal (Unlocked)" : "Developer Portal";
     }
+    if (devLockIcon) {
+      devLockIcon.innerHTML = unlocked ? LOCK_ICONS.unlocked : LOCK_ICONS.locked;
+    }
+
+    const devBadge = document.getElementById("pc-camera-dev-badge");
+    const lockDevBarBtn = document.getElementById("dev-exit-preview-btn");
+    if (devBadge) devBadge.hidden = !unlocked;
+    if (lockDevBarBtn) lockDevBarBtn.hidden = !unlocked;
 
     const gateToggleBtn = document.getElementById("dev-toggle-gate-btn");
     if (gateToggleBtn) {
@@ -322,10 +363,16 @@
   }
 
   function runDevAction(action) {
-    if (action === "preview") {
-      state.desktopPreviewActive = true;
+    if (action === "portal" || action === "preview") {
+      state.desktopCameraActive = true;
       evaluateDesktopGate();
-      toast("Developer mobile frame unlocked.", { type: "success" });
+      if (state.drawerOpen) setDrawerOpen(false);
+      setActiveTab("settings");
+      window.setTimeout(() => {
+        const panel = document.getElementById("utilities");
+        if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+      toast("Developer portal unlocked.", { type: "success" });
     } else if (action && action.startsWith("modal:")) {
       const targetModalId = action.slice("modal:".length);
       modal.open(targetModalId);
@@ -373,7 +420,6 @@
 
   function lockDevMode(options = {}) {
     state.devUnlocked = false;
-    state.desktopPreviewActive = false;
     state.pendingDevAction = null;
     APP_CONFIG.enforceMobileOnly = true;
     safeRemoveSession(APP_CONFIG.devSessionStorageKey);
@@ -477,7 +523,7 @@
           applyDevModeUI();
           evaluateDesktopGate();
 
-          if (action !== "preview") {
+          if (action !== "portal" && action !== "preview") {
             toast("Developer options unlocked.", { type: "success" });
           }
           runDevAction(action);
@@ -572,6 +618,11 @@
 
     if (themeIcon) {
       themeIcon.innerHTML = normalized === "light" ? THEME_ICONS.moon : THEME_ICONS.sun;
+    }
+
+    const landingThemeIcon = document.getElementById("landing-theme-icon");
+    if (landingThemeIcon) {
+      landingThemeIcon.innerHTML = normalized === "light" ? THEME_ICONS.moon : THEME_ICONS.sun;
     }
 
     if (statTheme) {
