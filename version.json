@@ -1,5 +1,5 @@
 {
   "version": "2.0.0-dev",
-  "build": "2026-12-04.41",
-  "notes": "Cross-Platform Darkroom // 3D Photo Lab (Mobile + PC): direct Desktop Gate entry into Darkroom // 3D, PC Open Folder batch import, Drag & Drop for photos & .CUBE 3D LUTs, Ctrl+V clipboard paste, Copy Graded PNG to clipboard, native Save As dialog, 4096px PC master exports, 40-step Undo/Redo, double-click slider reset, Theme toggle, and full Keyboard Shortcuts (?)."
+  "build": "2026-12-04.42",
+  "notes": "Limina PC Landing Page + Open PC Camera Studio + Cross-Platform Darkroom // 3D: atmospheric liminal desktop showcase with project overview, signal monitor, GitHub repo & @MelodyHSong creator links, discreet lock icon for Developer Portal login, one-click PC Camera Studio launch alongside full PC/Mobile Darkroom // 3D."
 }

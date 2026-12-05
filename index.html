@@ -24,85 +24,261 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>LIMINA — Found Footage Camera Studio</title>
 
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=41">
-  <link rel="apple-touch-icon" href="assets/logo.png?v=41">
-  <link rel="manifest" href="manifest.webmanifest?v=41">
-  <link rel="stylesheet" href="css/styles.css?v=41">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=42">
+  <link rel="apple-touch-icon" href="assets/logo.png?v=42">
+  <link rel="manifest" href="manifest.webmanifest?v=42">
+  <link rel="stylesheet" href="css/styles.css?v=42">
 </head>
 <body class="tab-camera">
   <a class="skip-link" href="#main-content">Skip to main content</a>
 
   <!-- =====================================================================
-       ☆ 1. Stylized Desktop Browser Warning Gate
-       Displayed automatically when opened on a desktop browser.
+       ☆ 1. Limina PC Landing Page & Studio Launcher
+       Displayed on desktop browsers with direct access to Darkroom // 3D,
+       Live Camera Studio, project overview, creator/repo links, and a
+       discreet lock icon for the passcode-protected Developer Portal.
        ===================================================================== -->
   <section
     id="desktop-gate"
     class="desktop-gate"
-    role="alertdialog"
-    aria-modal="true"
     aria-labelledby="desktop-gate-title"
     aria-describedby="desktop-gate-desc"
     hidden
   >
-    <div class="desktop-gate__card viewfinder-frame">
-      <div class="desktop-gate__hud" aria-hidden="true">
-        <span>CH-00 // LIMINA</span>
-        <span class="rec-pill"><span class="rec-dot"></span>REC</span>
+    <div class="pc-landing viewfinder-frame">
+      <!-- Top Camcorder HUD Strip -->
+      <header class="pc-landing__hud">
+        <div class="pc-landing__hud-left">
+          <span class="pc-landing__channel">CH-00 // LIMINA</span>
+          <span class="pc-landing__meta-chip">V2.0.0-DEV</span>
+          <span class="pc-landing__meta-chip">OFFLINE PWA</span>
+        </div>
+        <div class="pc-landing__hud-right">
+          <span class="rec-pill" aria-hidden="true"><span class="rec-dot"></span>REC</span>
+          <button
+            type="button"
+            class="pc-hud-icon-btn"
+            id="landing-theme-btn"
+            aria-label="Toggle Tape Dark and Fluorescent Light theme"
+            title="Toggle Dark / Light Theme"
+          >
+            <svg id="landing-theme-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="pc-hud-icon-btn pc-dev-lock-btn"
+            id="desktop-dev-lock-btn"
+            aria-label="Developer Portal Login"
+            title="Developer Portal"
+            hidden
+          >
+            <svg id="desktop-dev-lock-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Hero Grid -->
+      <div class="pc-landing__hero">
+        <div class="pc-landing__hero-main">
+          <div class="pc-landing__brand-row">
+            <div class="desktop-gate__icon-wrap pc-landing__emblem">
+              <img src="assets/logo.png" alt="Limina App Emblem" width="68" height="68">
+            </div>
+            <div>
+              <span class="desktop-gate__badge">Found Footage &amp; Analog Lab</span>
+              <h1 id="desktop-gate-title" class="pc-landing__title">LIMINA</h1>
+              <p class="pc-landing__tagline">Capture liminal reality. Develop analog masters.</p>
+            </div>
+          </div>
+
+          <p id="desktop-gate-desc" class="pc-landing__desc">
+            <strong>Limina</strong> is a zero-dependency, 100% offline-first WebGL studio built for shooting
+            <em>Backrooms VHS</em>, <em>Poolrooms</em>, <em>Sublevel CCTV</em>, and <em>Dreamcore</em> found footage —
+            paired with <strong>Darkroom // 3D</strong>, a multi-pass WebGL2 33&sup3; 3D LUT photo grading workstation.
+            Every shader, tone curve, and ambient soundscape runs locally in your browser with zero uploads.
+          </p>
+
+          <div class="pc-landing__cta-row">
+            <a href="./darkroom/" class="btn btn--primary pc-landing__cta" id="desktop-darkroom-btn">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+              <span>Open Darkroom // 3D</span>
+            </a>
+
+            <button type="button" class="btn pc-landing__cta" id="desktop-launch-camera-btn">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M23 7l-7 5 7 5V7z"></path>
+                <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+              </svg>
+              <span>Launch Camera Studio</span>
+            </button>
+
+            <button type="button" class="btn btn--ghost pc-landing__cta-sm" id="desktop-copy-url-btn">
+              Copy Mobile Link
+            </button>
+          </div>
+        </div>
+
+        <!-- Atmospheric Liminal Signal Monitor Card -->
+        <aside class="pc-signal-card" aria-label="Featured Liminal Signal Channels">
+          <div class="pc-signal-card__head">
+            <span>SIGNAL BUS // 29 SHADERS</span>
+            <span class="pc-signal-card__live">LOCAL GPU</span>
+          </div>
+          <div class="pc-signal-list">
+            <div class="pc-signal-item">
+              <span class="pc-signal-code">CH-00</span>
+              <span class="pc-signal-name">Backrooms VHS</span>
+              <span class="pc-signal-tag">Tape &amp; Skew</span>
+            </div>
+            <div class="pc-signal-item">
+              <span class="pc-signal-code">PLR-37</span>
+              <span class="pc-signal-name">Poolrooms</span>
+              <span class="pc-signal-tag">Caustics</span>
+            </div>
+            <div class="pc-signal-item">
+              <span class="pc-signal-code">CAM-04</span>
+              <span class="pc-signal-name">Sublevel CCTV</span>
+              <span class="pc-signal-tag">Fisheye</span>
+            </div>
+            <div class="pc-signal-item">
+              <span class="pc-signal-code">ANL-96</span>
+              <span class="pc-signal-name">Analog Horror</span>
+              <span class="pc-signal-tag">Dropout</span>
+            </div>
+            <div class="pc-signal-item">
+              <span class="pc-signal-code">DRM-01</span>
+              <span class="pc-signal-name">Dreamcore</span>
+              <span class="pc-signal-tag">Halation</span>
+            </div>
+            <div class="pc-signal-item">
+              <span class="pc-signal-code">FLR-99</span>
+              <span class="pc-signal-name">Thermal / FLIR</span>
+              <span class="pc-signal-tag">Optics</span>
+            </div>
+          </div>
+          <div class="pc-signal-card__diag" aria-label="Detected environment">
+            <span class="desktop-gate__pill" id="diag-viewport">Viewport: --</span>
+            <span class="desktop-gate__pill" id="diag-pointer">Pointer: --</span>
+            <span class="desktop-gate__pill" id="diag-touch">Touch: --</span>
+          </div>
+        </aside>
       </div>
 
-      <div class="desktop-gate__icon-wrap">
-        <img src="assets/logo.png" alt="Limina App Icon" width="80" height="80">
+      <!-- Liminal Studio Features Grid -->
+      <div class="pc-feature-grid" aria-label="Limina Core Capabilities">
+        <article class="pc-feature-card">
+          <span class="pc-feature-card__code">01 // REAL-TIME WEBGL</span>
+          <h2>29 Found-Footage Shaders</h2>
+          <p>
+            Four curated banks — <strong>Liminal</strong>, <strong>Retro</strong>, <strong>Aesthetic</strong>, and <strong>Optics</strong> —
+            with live GLSL sliders in FX Lab, diagonal VHS tape skew, favorites (&#9733;), and saved custom looks.
+          </p>
+        </article>
+
+        <article class="pc-feature-card">
+          <span class="pc-feature-card__code">02 // CROSS-PLATFORM LAB</span>
+          <h2>Darkroom // 3D Photo Lab</h2>
+          <p>
+            Multi-pass WebGL2 <strong>33&sup3; 3D Film LUTs</strong> + custom <code>.CUBE</code> import, RGB spline curves,
+            WYSIWYG halation &amp; grain, folder batch import, drag &amp; drop, <code>Ctrl+V</code> paste, 40-step Undo/Redo, and <strong>4096px</strong> PC exports.
+          </p>
+        </article>
+
+        <article class="pc-feature-card">
+          <span class="pc-feature-card__code">03 // ZERO-FILE DSP</span>
+          <h2>Procedural Audio FX &amp; Hum</h2>
+          <p>
+            100% offline Web Audio synthesis generates 60 Hz fluorescent hums, Poolrooms cavern resonance, CCTV buzz,
+            and per-preset mic distortion baked directly into recorded video with zero speaker feedback.
+          </p>
+        </article>
+
+        <article class="pc-feature-card">
+          <span class="pc-feature-card__code">04 // AIRPLANE MODE PWA</span>
+          <h2>Camcorder OSD &amp; Local Tapes</h2>
+          <p>
+            Burn-in retro era dates (<code>1996</code>, <code>1999</code>, <code>2004</code>, <code>ERR // ??</code>),
+            Live Glitch Kick, Self-Timer, persistent IndexedDB Tapes, and full offline launch on phone or desktop.
+          </p>
+        </article>
       </div>
 
-      <span class="desktop-gate__badge">Mobile Camera &bull; PC Darkroom Ready</span>
-      <h1 id="desktop-gate-title" class="desktop-gate__title">Live Camera is Mobile-First</h1>
-      <p id="desktop-gate-desc" class="desktop-gate__desc">
-        Limina's handheld live camcorder is tailored for phones &amp; touchscreens — but <strong>Darkroom // 3D Photo Lab</strong> runs natively right now on your PC with folder batch import, drag &amp; drop, 33&sup3; .CUBE LUTs, all 29 shaders, and 4096px master exports.
-      </p>
+      <!-- Creator & Open-Source Repo Strip -->
+      <div class="pc-creator-bar">
+        <div class="pc-creator-bar__who">
+          <div class="pc-creator-bar__avatar-wrap">
+            <img
+              src="https://github.com/MelodyHSong.png"
+              alt="MelodyHSong GitHub Avatar"
+              width="44"
+              height="44"
+              class="pc-creator-bar__avatar"
+              onerror="this.style.display='none'; this.nextElementSibling.hidden=false;"
+            >
+            <span class="pc-creator-bar__fallback" hidden aria-hidden="true">MH</span>
+          </div>
+          <div>
+            <div class="pc-creator-bar__name">
+              <strong>MelodyHSong</strong>
+              <span>Paper Saucer Softworks &middot; Cassiopeia Studios</span>
+            </div>
+            <p class="pc-creator-bar__bio">
+              Developer, musician, writer &amp; world builder crafting open-source creative tools and atmospheric web apps.
+            </p>
+          </div>
+        </div>
 
-      <div class="desktop-gate__diagnostics" aria-label="Detected environment">
-        <span class="desktop-gate__pill" id="diag-viewport">Viewport: --</span>
-        <span class="desktop-gate__pill" id="diag-pointer">Pointer: --</span>
-        <span class="desktop-gate__pill" id="diag-touch">Touch: --</span>
+        <div class="pc-creator-bar__links">
+          <a
+            href="https://github.com/MelodyHSong/Limina"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn--sm"
+          >
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+              <path d="M12 0.5C5.37 0.5 0 5.87 0 12.5c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.29-.01-1.05-.02-2.06-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22 0 1.61-.01 2.9-.01 3.29 0 .32.22.7.83.58C20.57 22.3 24 17.8 24 12.5 24 5.87 18.63 0.5 12 0.5z"></path>
+            </svg>
+            <span>GitHub Repo</span>
+          </a>
+          <a
+            href="https://github.com/MelodyHSong"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn--ghost btn--sm"
+          >
+            <span>@MelodyHSong</span>
+          </a>
+        </div>
       </div>
 
-      <div class="desktop-gate__hint">
-        <strong>Using a phone?</strong> Open this link on mobile for the live camcorder <em>and</em> mobile Darkroom. On PC, jump straight into <strong>Darkroom // 3D</strong> below.
-      </div>
-
-      <div class="desktop-gate__actions">
-        <a href="./darkroom/" class="btn btn--primary btn--block desktop-gate__darkroom-link" id="desktop-darkroom-btn">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="3" width="18" height="18" rx="2"></rect>
-            <circle cx="8.5" cy="8.5" r="1.5"></circle>
-            <polyline points="21 15 16 10 5 21"></polyline>
-          </svg>
-          <span>Open Darkroom // 3D (PC Photo Lab)</span>
-        </a>
-        <button type="button" class="btn btn--block" id="desktop-copy-url-btn">
-          Copy Page Link for Mobile
-        </button>
-        <button type="button" class="btn btn--ghost btn--block" id="desktop-preview-btn" hidden>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="3" y="11" width="18" height="11" rx="2"></rect>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-          </svg>
-          <span id="desktop-preview-btn-label">Developer Preview (Passcode)</span>
-        </button>
-      </div>
-
-      <footer class="desktop-gate__footer">
-        &copy; 2026 Paper Saucer Softworks, a division of Cassiopeia Studios. All rights reserved.<br>
-        Limina source code is licensed under the MIT License.
+      <footer class="desktop-gate__footer pc-landing__footer">
+        <span>&copy; 2026 Paper Saucer Softworks, a division of Cassiopeia Studios. All rights reserved.</span>
+        <span>Limina source code is licensed under the MIT License.</span>
       </footer>
     </div>
   </section>
 
-  <!-- Optional Dev Preview Banner (only visible when desktop override is unlocked) -->
+  <!-- PC Camera Studio Top Bar (visible when launching Camera Studio on Desktop) -->
   <div id="dev-preview-bar" class="dev-preview-bar" hidden>
-    <span>[DEV UNLOCKED] Desktop Mobile Frame</span>
-    <button type="button" id="dev-exit-preview-btn">Lock &amp; Exit</button>
+    <div class="dev-preview-bar__left">
+      <span id="pc-camera-bar-label">CH-00 // PC CAMERA STUDIO</span>
+      <span id="pc-camera-dev-badge" class="pc-camera-dev-badge" hidden>DEV UNLOCKED</span>
+    </div>
+    <div class="dev-preview-bar__actions">
+      <a href="./darkroom/" class="dev-preview-bar__link">Darkroom // 3D</a>
+      <button type="button" id="desktop-exit-camera-btn">&larr; Landing Page</button>
+      <button type="button" id="dev-exit-preview-btn" hidden>Lock Dev</button>
+    </div>
   </div>
 
   <!-- =====================================================================
@@ -1439,11 +1615,11 @@ SOFTWARE.</pre>
        ===================================================================== -->
   <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="js/dev-lock.js?v=41" defer></script>
-  <script src="js/filters.js?v=41" defer></script>
-  <script src="js/audio-fx.js?v=41" defer></script>
-  <script src="js/tapes-db.js?v=41" defer></script>
-  <script src="js/camera.js?v=41" defer></script>
-  <script src="js/main.js?v=41" defer></script>
+  <script src="js/dev-lock.js?v=42" defer></script>
+  <script src="js/filters.js?v=42" defer></script>
+  <script src="js/audio-fx.js?v=42" defer></script>
+  <script src="js/tapes-db.js?v=42" defer></script>
+  <script src="js/camera.js?v=42" defer></script>
+  <script src="js/main.js?v=42" defer></script>
 </body>
 </html>

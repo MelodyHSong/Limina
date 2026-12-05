@@ -30,7 +30,7 @@ Built by **Paper Saucer Softworks**, a division of **Cassiopeia Studios**.
 - **100% On-Device Privacy**: All camera frames, shaders, and recordings are processed strictly in your device's browser—nothing is ever uploaded to external servers.
 - **Offline-First PWA, Orientation Lock & Opt-In Updates**: Precaches the entire local app shell (`manifest.webmanifest` + cache-first `sw.js`) so Limina launches and films even in Airplane Mode with zero network access, locks portrait UI orientation (`screen.orientation` + iOS counter-rotation), and announces updates via `version.json` without ever forcing mid-session reloads.
 - **Tape Dark & Fluorescent Themes**: Switch between Limina's dark camcorder slate palette (`#121519`) and warm Level-0 fluorescent light mode (`#f3efe2`), synced with `<meta name="theme-color">`.
-- **Desktop Gate with Direct PC Darkroom Launch & Passcode-Locked Dev Suite**: Keeps Live Camera handheld/mobile-first while offering desktop visitors a one-click **`Open Darkroom // 3D (PC Photo Lab)`** button alongside the passcode-protected Desktop Mobile Frame preview, runtime diagnostics, synthetic test signal, and UI test modals.
+- **Liminal PC Landing Page, Open PC Camera Studio & Discreet Dev Portal Lock**: Desktop visitors land on an atmospheric Limina studio showcase highlighting all 29 shaders, Darkroom // 3D, procedural Audio FX, offline PWA capabilities, and direct links to the GitHub repository & `@MelodyHSong` profile—with one-click buttons to launch **Darkroom // 3D** or **Live Camera Studio** on PC, plus a subtle top-right lock icon for the passcode-protected Developer Portal.
 
 ---
 
