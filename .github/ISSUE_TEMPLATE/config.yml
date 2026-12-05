@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "Limina Wiki & Documentation"
+    url: https://github.com/MelodyHSong/Limina/tree/dev/wiki
+    about: Read the Shader Reference, Darkroom // 3D Guide, Offline PWA docs, and Developer Guide before opening an issue.
+  - name: "Limina Live App (Production)"
+    url: https://limina.papersaucer.com
+    about: Launch Limina Camera Studio and Darkroom // 3D in your browser.
+  - name: "Security Policy"
+    url: https://github.com/MelodyHSong/Limina/blob/dev/SECURITY.md
+    about: Report a security or privacy vulnerability responsibly.

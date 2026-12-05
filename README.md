@@ -38,13 +38,19 @@ Built by **Paper Saucer Softworks**, a division of **Cassiopeia Studios**.
 
 ```text
 Limina/
+├── .github/
+│   ├── ISSUE_TEMPLATE/     # Bug Report, Feature Request & Shader Proposal YAML forms
+│   └── PULL_REQUEST_TEMPLATE.md
 ├── .env                    # Local-only dev passcode (`PASS: ...`, gitignored)
 ├── .gitignore              # Keeps .env and local clutter out of git
+├── CODE_OF_CONDUCT.md      # Community standards (Contributor Covenant v2.1)
+├── CONTRIBUTING.md         # Contribution rules, architecture invariants & PR workflow
 ├── LICENSE                 # MIT License for Limina source code
 ├── README.md               # Project & developer documentation
-├── index.html              # Mobile-first Limina Camera Studio shell
+├── SECURITY.md             # Privacy-first architecture & vulnerability reporting policy
+├── index.html              # Live Camera Studio & Liminal PC Landing Page
 ├── darkroom/
-│   └── index.html          # Dedicated Darkroom // 3D photo grading studio page
+│   └── index.html          # Cross-platform Darkroom // 3D photo grading studio page
 ├── manifest.webmanifest    # PWA manifest for "Add to Home Screen"
 ├── sw.js                   # Offline-first cache-first PWA service worker
 ├── version.json            # Live release version & build manifest for auto-updates
@@ -62,10 +68,19 @@ Limina/
 │   ├── darkroom.js         # WebGL2 3D LUT, spline curve, halation & 29-shader photo engine
 │   ├── dev-lock.js         # Auto-generated obfuscated SHA-256 passcode verifier
 │   ├── filters.js          # GLSL fragment shader & parameter registry
-│   ├── main.js             # Desktop gate, dev lock, theme switcher, tabs & toasts
+│   ├── main.js             # PC landing page, dev lock, theme switcher, tabs & toasts
 │   └── tapes-db.js         # IndexedDB local persistence layer for Recorded Tapes
-└── scripts/
-    └── sync-passcode.mjs   # Regenerates js/dev-lock.js from local .env
+├── scripts/
+│   ├── publish-wiki.mjs    # Publishes wiki/*.md to the GitHub Wiki repository
+│   └── sync-passcode.mjs   # Regenerates js/dev-lock.js from local .env
+└── wiki/
+    ├── Home.md             # Official Limina Wiki index & quick links
+    ├── Getting-Started.md
+    ├── Shader-Reference.md
+    ├── Darkroom-3D-Guide.md
+    ├── Audio-FX-and-Studio-Tools.md
+    ├── Offline-PWA-and-Architecture.md
+    └── Developer-Guide.md
 ```
 
 ---
@@ -195,6 +210,15 @@ LiminaCamera.selectFilter("cctv");
 LiminaCamera.setCaptureMode("photo");
 LiminaCamera.enableTestSignal(true);
 ```
+
+---
+
+## Documentation & Community
+
+- **Wiki**: Browse [`wiki/Home.md`](wiki/Home.md) for the complete [Getting Started Guide](wiki/Getting-Started.md), [29-Shader Reference](wiki/Shader-Reference.md), [Darkroom // 3D Guide](wiki/Darkroom-3D-Guide.md), [Audio FX & Studio Tools](wiki/Audio-FX-and-Studio-Tools.md), [Offline PWA Architecture](wiki/Offline-PWA-and-Architecture.md), and [Developer Guide](wiki/Developer-Guide.md).
+- **Contributing**: Read [`CONTRIBUTING.md`](CONTRIBUTING.md) before opening a PR against `dev`.
+- **Issues & Proposals**: Use the structured **Bug Report**, **Feature Request**, and **New Shader / Look Proposal** templates in `.github/ISSUE_TEMPLATE/`.
+- **Community & Security**: See [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) and [`SECURITY.md`](SECURITY.md).
 
 ---
 

@@ -1,0 +1,94 @@
+name: Bug Report
+description: Report a broken feature, visual glitch, WebGL/camera issue, or offline PWA bug in Limina.
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve **Limina**! Please include your device, browser, and steps to reproduce so we can track this down quickly.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      description: Which part of Limina is affected?
+      options:
+        - Live Camera Studio (Viewfinder / Recording)
+        - Darkroom // 3D Photo Lab (/darkroom/)
+        - WebGL Shaders / FX Lab
+        - Audio FX & Procedural Ambient
+        - Offline PWA / iOS Home Screen / Updates
+        - PC Landing Page / Desktop Studio Frame
+        - Tapes (IndexedDB) / Export & Share
+        - Documentation / Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Device & Browser
+      options:
+        - iOS Safari (Browser)
+        - iOS Safari (Add to Home Screen PWA)
+        - Android Chrome
+        - Desktop Chrome / Edge (Windows / macOS / Linux)
+        - Desktop Firefox
+        - Desktop Safari (macOS)
+        - Other (specify below)
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Limina Version / Environment
+      description: Check Settings -> About or the top HUD tag (e.g. v2.0.0-dev, v1.9.0, iOS 18.2).
+      placeholder: "v2.0.0-dev on iPhone 15 Pro / Windows 11 Chrome"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What Happened?
+      description: Describe the bug clearly and concisely.
+      placeholder: "When loading a 4K photo in Darkroom // 3D and switching to Backrooms VHS..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      value: |
+        1. Open Limina on...
+        2. Tap/click on...
+        3. Observe...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What did you expect to happen instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots, Screen Recording, or Console Errors
+      description: Drag and drop screenshots or paste any browser console errors here (optional).
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Pre-Submission Checks
+      options:
+        - label: I searched existing issues to make sure this isn't a duplicate.
+          required: true
+        - label: I tested after refreshing (or updating the PWA if an update banner appeared).
+          required: false

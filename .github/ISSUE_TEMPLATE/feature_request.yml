@@ -1,0 +1,56 @@
+name: Feature Request
+description: Suggest a new studio tool, Darkroom // 3D workflow, PC shortcut, or enhancement.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Limina is built to stay **zero-dependency**, **100% on-device**, and **offline-first**. Tell us what would make Limina even better!
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Target Area
+      options:
+        - Live Camera Studio
+        - Darkroom // 3D Photo Lab
+        - Audio FX & Procedural Ambient
+        - Tapes & Export Workflows
+        - PC Landing Page / Workstation Utilities
+        - Offline PWA / Settings / UI
+        - Documentation / Wiki
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Motivation / Use Case
+      description: What problem does this solve, or what creative workflow does it unlock?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Describe how you envision this feature working on mobile and/or PC.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or References
+      description: Any reference tools, prototypes, mockups, or alternative ideas (optional).
+
+  - type: checkboxes
+    id: alignment
+    attributes:
+      label: Limina Architecture Fit
+      options:
+        - label: This feature can work 100% locally in the browser without external servers or cloud uploads.
+          required: true
+        - label: I'm interested in helping implement this via a Pull Request.
+          required: false
