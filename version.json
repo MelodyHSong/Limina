@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0-dev",
-  "build": "2026-12-04.42",
-  "notes": "Limina PC Landing Page + Open PC Camera Studio + Cross-Platform Darkroom // 3D: atmospheric liminal desktop showcase with project overview, signal monitor, GitHub repo & @MelodyHSong creator links, discreet lock icon for Developer Portal login, one-click PC Camera Studio launch alongside full PC/Mobile Darkroom // 3D."
+  "version": "2.0.0",
+  "build": "2026-12-04.43",
+  "notes": "Limina v2.0.0 — Cross-Platform Darkroom // 3D Photo Lab (Mobile + PC), Liminal PC Landing Page, Open PC Camera Studio, discreet Developer Portal lock icon, PC Open Folder batch import, Drag & Drop for photos & .CUBE 3D LUTs, Ctrl+V paste, Copy Graded PNG, native Save As dialog, 4096px PC master exports, 40-step Undo/Redo, double-click slider reset, full Keyboard Shortcuts (?), and complete GitHub Wiki, Issue/PR templates & contribution guidelines."
 }

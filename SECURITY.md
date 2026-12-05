@@ -11,8 +11,8 @@
 
 | Version | Supported | Notes |
 | :--- | :--- | :--- |
-| `v2.0.x` (`dev`) | Yes | Active development branch (PC + Mobile Darkroom, PC Camera Studio) |
-| `v1.9.x` (`main`) | Yes | Current stable production release |
+| `v2.0.x` (`main` / `dev`) | Yes | Current production release (PC + Mobile Darkroom, PC Camera Studio, Liminal PC Landing Page) |
+| `v1.9.x` | Security fixes only | Previous release |
 | `< v1.9.0` | No | Please update to the latest release |
 
 ## Reporting a Vulnerability
