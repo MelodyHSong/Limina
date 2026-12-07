@@ -102,7 +102,7 @@
   // =========================================================================
   // ☆ 1. Persistent Camera & Filter State
   // =========================================================================
-  const DEFAULT_FORMAT_VERSION = 4;
+  const DEFAULT_FORMAT_VERSION = 5;
 
   const TUNED_DEFAULT_UNIFORMS_V4 = {
     backrooms: ["uWarp", "uGrain"],
@@ -116,6 +116,10 @@
     weirdcore: ["uWarp"],
     cyberpunk: ["uGlitch", "uBloom"],
     monochrome: ["uGrain"]
+  };
+
+  const TUNED_DEFAULT_UNIFORMS_V5 = {
+    backrooms: ["uStretch", "uBarrel", "uDiag", "uWarp", "uBleed", "uGrain", "uScanlines"]
   };
 
   const STAMP_ERAS = [
@@ -208,6 +212,15 @@
       parsed.values = parsed.values || {};
       if (savedVer < 4) {
         for (const [filterId, uniforms] of Object.entries(TUNED_DEFAULT_UNIFORMS_V4)) {
+          if (!parsed.values[filterId] || !filters[filterId]) continue;
+          for (const u of uniforms) {
+            const ctrl = filters[filterId].controls.find((c) => c.uniform === u);
+            if (ctrl) parsed.values[filterId][u] = ctrl.default;
+          }
+        }
+      }
+      if (savedVer < 5) {
+        for (const [filterId, uniforms] of Object.entries(TUNED_DEFAULT_UNIFORMS_V5)) {
           if (!parsed.values[filterId] || !filters[filterId]) continue;
           for (const u of uniforms) {
             const ctrl = filters[filterId].controls.find((c) => c.uniform === u);

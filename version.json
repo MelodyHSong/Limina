@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
-  "build": "2026-12-04.43",
-  "notes": "Limina v2.0.0 — Cross-Platform Darkroom // 3D Photo Lab (Mobile + PC), Liminal PC Landing Page, Open PC Camera Studio, discreet Developer Portal lock icon, PC Open Folder batch import, Drag & Drop for photos & .CUBE 3D LUTs, Ctrl+V paste, Copy Graded PNG, native Save As dialog, 4096px PC master exports, 40-step Undo/Redo, double-click slider reset, full Keyboard Shortcuts (?), and complete GitHub Wiki, Issue/PR templates & contribution guidelines."
+  "version": "2.1.0-exp",
+  "build": "2026-12-07.44",
+  "notes": "Experimental Backrooms VHS overhaul: Vert Stretch 1.50, Lens Barrel 1.00, Diag Distortion 0.95 (edge-safe overscan), Jelly & Tape Wave 0.00 (with zero forced edge tear), Chroma Bleed & Halo 1.00, separate VHS Grain slider, and separate Scanlines slider defaulting to 0.00. All other 28 shaders remain untouched."
 }
