@@ -125,14 +125,15 @@
       shortName: "VHS",
       code: "CH-00",
       category: "liminal",
-      description: "Warped Hi8/VHS tape smear, barrel optics, YIQ chroma bleed & warm fluorescent cast.",
+      description: "Tall liminal VHS optics, barrel & diagonal distortion, YIQ chroma bleed & separate grain/scanlines.",
       controls: [
-        { uniform: "uStretch", label: "Vertical Stretch", min: 0, max: 2.0, step: 0.05, default: 1.0 },
-        { uniform: "uBarrel", label: "Lens Barrel Warp", min: 0, max: 2.0, step: 0.05, default: 1.0 },
-        { uniform: "uDiag", label: "Diagonal Distortion", min: -2.0, max: 2.0, step: 0.05, default: 0.35 },
-        { uniform: "uWarp", label: "Jelly & Tape Wave", min: 0, max: 2.5, step: 0.05, default: 0.25 },
-        { uniform: "uBleed", label: "Chroma Bleed & Halo", min: 0, max: 2.5, step: 0.05, default: 1.0 },
-        { uniform: "uGrain", label: "VHS Grain & Scanlines", min: 0, max: 2.0, step: 0.05, default: 0.25 }
+        { uniform: "uStretch", label: "Vertical Stretch", min: 0, max: 2.0, step: 0.05, default: 1.50 },
+        { uniform: "uBarrel", label: "Lens Barrel Warp", min: 0, max: 2.0, step: 0.05, default: 1.00 },
+        { uniform: "uDiag", label: "Diagonal Distortion", min: -2.0, max: 2.0, step: 0.05, default: 0.95 },
+        { uniform: "uWarp", label: "Jelly & Tape Wave", min: 0, max: 2.5, step: 0.05, default: 0.00 },
+        { uniform: "uBleed", label: "Chroma Bleed & Halo", min: 0, max: 2.5, step: 0.05, default: 1.00 },
+        { uniform: "uGrain", label: "VHS Grain", min: 0, max: 2.0, step: 0.05, default: 0.25 },
+        { uniform: "uScanlines", label: "Scanlines", min: 0, max: 2.0, step: 0.05, default: 0.00 }
       ],
       fragmentShader: SHARED_GLSL_UTILS + `
         uniform float uStretch;
@@ -141,6 +142,7 @@
         uniform float uWarp;
         uniform float uBleed;
         uniform float uGrain;
+        uniform float uScanlines;
 
         void main() {
           vec2 uv = vTexCoord;
@@ -153,7 +155,7 @@
           float r2 = dot(centered, centered);
           float diagClamped = clamp(uDiag, -2.0, 2.0);
           float absDiag = abs(diagClamped);
-          float overscan = 1.0 - (0.06 * clamp(uBarrel, 0.0, 2.0) + 0.025 * clamp(uWarp, 0.0, 2.5) + 0.075 * absDiag);
+          float overscan = max(0.55, 1.0 - (0.06 * clamp(uBarrel, 0.0, 2.0) + 0.025 * clamp(uWarp, 0.0, 2.5) + 0.12 * absDiag));
 
           // Uncanny diagonal affine shear + non-Euclidean corner pull
           vec2 skewed = centered;
@@ -164,18 +166,22 @@
 
           uv = 0.5 + skewed * overscan * (1.0 + 0.32 * uBarrel * r2);
 
-          float jellyX = sin(uv.y * 5.5 + uTime * 2.4) * cos(uv.x * 3.2 - uTime * 1.5) * 0.014 * uWarp;
-          float jellyY = cos(uv.x * 4.5 + uTime * 1.9) * sin(uv.y * 3.8 + uTime * 1.3) * 0.010 * uWarp;
-          uv += vec2(jellyX, jellyY);
+          float warpAmt = max(uWarp, 0.0);
+          float edgeMask = 0.0;
+          if (warpAmt > 0.001) {
+            float jellyX = sin(uv.y * 5.5 + uTime * 2.4) * cos(uv.x * 3.2 - uTime * 1.5) * 0.014 * warpAmt;
+            float jellyY = cos(uv.x * 4.5 + uTime * 1.9) * sin(uv.y * 3.8 + uTime * 1.3) * 0.010 * warpAmt;
+            uv += vec2(jellyX, jellyY);
 
-          float slowWave = sin(uv.y * 32.0 + uTime * 6.0) * 0.0022 * uWarp;
-          float lineJitter = (noise1D(uv.y * 260.0 + uTime * 35.0) - 0.5) * 0.0024 * uWarp;
-          uv.x += slowWave + lineJitter;
+            float slowWave = sin(uv.y * 32.0 + uTime * 6.0) * 0.0022 * warpAmt;
+            float lineJitter = (noise1D(uv.y * 260.0 + uTime * 35.0) - 0.5) * 0.0024 * warpAmt;
+            uv.x += slowWave + lineJitter;
 
-          float edgeMask = 1.0 - smoothstep(0.0, 0.022, vTexCoord.x);
-          if (edgeMask > 0.0) {
-            float edgeTear = sin(vTexCoord.y * 95.0 + uTime * 16.0) * 0.015 + 0.012;
-            uv.x += edgeMask * edgeTear * max(uWarp, 0.4);
+            edgeMask = (1.0 - smoothstep(0.0, 0.022, vTexCoord.x)) * min(1.0, warpAmt * 1.5);
+            if (edgeMask > 0.0) {
+              float edgeTear = sin(vTexCoord.y * 95.0 + uTime * 16.0) * 0.015 + 0.012;
+              uv.x += edgeMask * edgeTear * warpAmt;
+            }
           }
 
           vec2 clampedUV = clamp(uv, vec2(0.001), vec2(0.999));
@@ -201,10 +207,16 @@
           float luma = lumaOf(color);
           color = mix(vec3(luma), color, 0.88);
           color = color * vec3(1.04, 1.01, 0.91) + vec3(0.032, 0.030, 0.024);
-          color = mix(color, color * vec3(0.85, 0.98, 1.15) + vec3(0.04), edgeMask * 0.55);
+          if (edgeMask > 0.0) {
+            color = mix(color, color * vec3(0.85, 0.98, 1.15) + vec3(0.04), edgeMask * 0.55);
+          }
 
-          color -= sin(vTexCoord.y * 540.0) * 0.028 * uGrain;
-          color += (hash(vTexCoord * vec2(640.0, 480.0) + fract(uTime * 60.0) * 100.0) - 0.5) * 0.085 * uGrain;
+          if (uScanlines > 0.001) {
+            color -= sin(vTexCoord.y * 540.0) * 0.028 * uScanlines;
+          }
+          if (uGrain > 0.001) {
+            color += (hash(vTexCoord * vec2(640.0, 480.0) + fract(uTime * 60.0) * 100.0) - 0.5) * 0.085 * uGrain;
+          }
 
           vec2 vigCenter = vTexCoord - 0.5;
           color *= clamp(1.0 - dot(vigCenter, vigCenter) * 0.20, 0.0, 1.0);
