@@ -125,9 +125,11 @@
       shortName: "VHS",
       code: "CH-00",
       category: "liminal",
-      description: "Tall liminal VHS optics, barrel & diagonal distortion, YIQ chroma bleed & separate grain/scanlines.",
+      description: "Anamorphic & vertical VHS optics, barrel & diagonal distortion, YIQ chroma bleed & separate grain/scanlines.",
       controls: [
-        { uniform: "uStretch", label: "Vertical Stretch", min: 0, max: 2.0, step: 0.05, default: 1.50 },
+        { uniform: "uStretch", label: "Anamorphic Stretch", min: 0, max: 2.0, step: 0.05, default: 1.50 },
+        { uniform: "uVStretch", label: "Vertical Stretch", min: 0, max: 2.0, step: 0.05, default: 0.00 },
+        { uniform: "uAspectStretch", label: "Aspect Stretch (H ↔ V)", min: -2.0, max: 2.0, step: 0.05, default: 0.00 },
         { uniform: "uBarrel", label: "Lens Barrel Warp", min: 0, max: 2.0, step: 0.05, default: 1.00 },
         { uniform: "uDiag", label: "Diagonal Distortion", min: -2.0, max: 2.0, step: 0.05, default: 0.95 },
         { uniform: "uWarp", label: "Jelly & Tape Wave", min: 0, max: 2.5, step: 0.05, default: 0.00 },
@@ -137,6 +139,8 @@
       ],
       fragmentShader: SHARED_GLSL_UTILS + `
         uniform float uStretch;
+        uniform float uVStretch;
+        uniform float uAspectStretch;
         uniform float uBarrel;
         uniform float uDiag;
         uniform float uWarp;
@@ -148,8 +152,20 @@
           vec2 uv = vTexCoord;
           vec2 texel = 1.0 / max(uResolution, vec2(1.0));
 
+          // Granular stretch optics:
+          // - uStretch (Anamorphic): shrinks uv.x to stretch horizontally (wide VHS)
+          // - uVStretch (Vertical): shrinks uv.y to stretch vertically (tall hallways)
+          // - uAspectStretch (-2..+2): negative stretches horizontally, positive vertically
           float xScale = mix(1.0, 0.76, clamp(uStretch, 0.0, 2.0));
-          uv.x = (uv.x - 0.5) * xScale + 0.5;
+          float yScale = mix(1.0, 0.76, clamp(uVStretch, 0.0, 2.0));
+          float aspectClamped = clamp(uAspectStretch, -2.0, 2.0);
+          if (aspectClamped < 0.0) {
+            xScale *= mix(1.0, 0.76, -aspectClamped);
+          } else if (aspectClamped > 0.0) {
+            yScale *= mix(1.0, 0.76, aspectClamped);
+          }
+          uv.x = (uv.x - 0.5) * max(0.32, xScale) + 0.5;
+          uv.y = (uv.y - 0.5) * max(0.32, yScale) + 0.5;
 
           vec2 centered = uv - 0.5;
           float r2 = dot(centered, centered);

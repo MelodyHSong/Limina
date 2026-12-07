@@ -93,8 +93,15 @@ body {
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: 100%;
+  height: 100dvh;
   overflow: hidden;
+}
+
+@media (display-mode: standalone) {
+  #darkroom-shell {
+    height: 100vh;
+    height: 100lvh;
+  }
 }
 
 header.dr-topbar {
