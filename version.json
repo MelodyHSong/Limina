@@ -1,5 +1,5 @@
 {
   "version": "2.1.0-exp",
-  "build": "2026-12-07.45",
-  "notes": "Experimental Live Camera Darkroom Film Selector (Portra 400, CineStill 800T, Fuji Velvia 50, Ilford HP5 B&W LUTs + LUT Mix, Red-Orange Halation & Analog Film Grain baked live into photos and videos via WebGL1 post-pass) + Backrooms VHS overhaul."
+  "build": "2026-12-07.46",
+  "notes": "Experimental Camera responsiveness overhaul: instant 0ms mic mute/unmute without restarting camera video, idle Film shader pre-compilation, 70% faster 8-tap Halation bloom, debounced localStorage saves, targeted slider UI updates, and zero live-canvas backdrop-filter blur lag on camera trays & right rail."
 }

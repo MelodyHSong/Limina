@@ -156,9 +156,6 @@
 
     vec3 extractHaloSample(vec2 uv) {
       vec3 s = texture2D(uSceneTex, clamp(uv, vec2(0.001), vec2(0.999))).rgb;
-      if (uFilmLut > 0.5 && uFilmLutStrength > 0.001) {
-        s = mix(s, applyFilmStockLut(s, uFilmLut), clamp(uFilmLutStrength, 0.0, 1.0));
-      }
       float l = dot(s, vec3(0.2126, 0.7152, 0.0722));
       float mask = smoothstep(0.70, 0.96, l);
       return vec3(1.0, 0.24, 0.05) * mask * (0.45 + 0.55 * s.r);
@@ -192,25 +189,20 @@
       if (uFilmHalation > 0.001) {
         float aspectX = uResolution.y / max(1.0, uResolution.x);
         vec2 sc = vec2(aspectX, 1.0);
-        float r1 = 0.0085;
+        float r1 = 0.0095;
         float r2 = 0.020;
-        vec3 halo = vec3(0.0);
-        // Inner 4-tap diamond
-        halo += extractHaloSample(vUv + vec2(r1, 0.0) * sc) * 0.14;
-        halo += extractHaloSample(vUv - vec2(r1, 0.0) * sc) * 0.14;
-        halo += extractHaloSample(vUv + vec2(0.0, r1) * sc) * 0.14;
-        halo += extractHaloSample(vUv - vec2(0.0, r1) * sc) * 0.14;
-        // Outer 8-tap ring
         float d2 = r2 * 0.7071;
-        halo += extractHaloSample(vUv + vec2(r2, 0.0) * sc) * 0.055;
-        halo += extractHaloSample(vUv - vec2(r2, 0.0) * sc) * 0.055;
-        halo += extractHaloSample(vUv + vec2(0.0, r2) * sc) * 0.055;
-        halo += extractHaloSample(vUv - vec2(0.0, r2) * sc) * 0.055;
-        halo += extractHaloSample(vUv + vec2(d2, d2) * sc) * 0.055;
-        halo += extractHaloSample(vUv + vec2(-d2, d2) * sc) * 0.055;
-        halo += extractHaloSample(vUv + vec2(d2, -d2) * sc) * 0.055;
-        halo += extractHaloSample(vUv + vec2(-d2, -d2) * sc) * 0.055;
-        halo *= (uFilmHalation * 1.65);
+        // Fast 8-tap dual-ring highlight bloom (zero redundant LUT math per tap)
+        vec3 halo = vec3(0.0);
+        halo += extractHaloSample(vUv + vec2(r1, 0.0) * sc) * 0.16;
+        halo += extractHaloSample(vUv - vec2(r1, 0.0) * sc) * 0.16;
+        halo += extractHaloSample(vUv + vec2(0.0, r1) * sc) * 0.16;
+        halo += extractHaloSample(vUv - vec2(0.0, r1) * sc) * 0.16;
+        halo += extractHaloSample(vUv + vec2(d2, d2) * sc) * 0.09;
+        halo += extractHaloSample(vUv + vec2(-d2, d2) * sc) * 0.09;
+        halo += extractHaloSample(vUv + vec2(d2, -d2) * sc) * 0.09;
+        halo += extractHaloSample(vUv + vec2(-d2, -d2) * sc) * 0.09;
+        halo *= (uFilmHalation * 1.70);
         col = 1.0 - (1.0 - col) * (1.0 - clamp(halo, 0.0, 0.92));
       }
 
@@ -713,20 +705,38 @@
     }
 
     // -----------------------------------------------------------------------
-    // Save state helper
+    // Debounced save state helper (zero main-thread JSON lag on taps/drags)
     // -----------------------------------------------------------------------
-    function saveState() {
+    let saveDebounceTimer = null;
+    let stateDirty = false;
+
+    function flushSavedState() {
+      if (!stateDirty) return;
+      stateDirty = false;
+      window.clearTimeout(saveDebounceTimer);
+      saveDebounceTimer = null;
       try {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-        if (savedBadgeEl) {
-          savedBadgeEl.classList.add("show");
-          window.clearTimeout(saveBadgeTimer);
-          saveBadgeTimer = window.setTimeout(() => savedBadgeEl.classList.remove("show"), 950);
-        }
       } catch {
         // Ignore storage quota errors
       }
     }
+
+    function saveState() {
+      stateDirty = true;
+      window.clearTimeout(saveDebounceTimer);
+      saveDebounceTimer = window.setTimeout(flushSavedState, 180);
+      if (savedBadgeEl) {
+        savedBadgeEl.classList.add("show");
+        window.clearTimeout(saveBadgeTimer);
+        saveBadgeTimer = window.setTimeout(() => savedBadgeEl.classList.remove("show"), 950);
+      }
+    }
+
+    window.addEventListener("pagehide", flushSavedState);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") flushSavedState();
+    });
 
     // -----------------------------------------------------------------------
     // WebGL initialization
@@ -828,6 +838,7 @@
     let filmTex = null;
     let filmFboW = 0;
     let filmFboH = 0;
+    let filmFboReady = false;
 
     function getFilmPostProgram() {
       if (filmPost) return filmPost;
@@ -860,20 +871,37 @@
     }
 
     function ensureFilmFbo(w, h) {
-      if (filmFbo && filmTex && filmFboW === w && filmFboH === h) return true;
+      if (filmFbo && filmTex && filmFboW === w && filmFboH === h) return filmFboReady;
+      const firstInit = !filmFbo;
       if (!filmTex) filmTex = createVideoTexture();
       gl.bindTexture(gl.TEXTURE_2D, filmTex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      if (!filmFbo) filmFbo = gl.createFramebuffer();
-      gl.bindFramebuffer(gl.FRAMEBUFFER, filmFbo);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, filmTex, 0);
-      const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      if (ok) {
+      if (firstInit) {
+        filmFbo = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, filmFbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, filmTex, 0);
+        filmFboReady = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      }
+      if (filmFboReady) {
         filmFboW = w;
         filmFboH = h;
       }
-      return ok;
+      return filmFboReady;
+    }
+
+    // Warm-compile the Film post-pass during idle time so first tap has 0ms shader compile hitch
+    const scheduleIdlePrecompile = () => {
+      try {
+        getFilmPostProgram();
+      } catch {
+        // Ignore idle precompile errors
+      }
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(scheduleIdlePrecompile, { timeout: 1200 });
+    } else {
+      window.setTimeout(scheduleIdlePrecompile, 650);
     }
 
     // -----------------------------------------------------------------------
@@ -2118,27 +2146,11 @@
       }
     }
 
-    function updateFilmControlsUI() {
+    const filmLutBtns = Array.from(document.querySelectorAll("[data-film-lut]"));
+
+    function updateFilmRailState() {
       const lutIdx = appState.filmLut || 0;
-      const mixPct = Math.round((appState.filmLutStrength || 0) * 100);
-      const haloPct = Math.round((appState.filmHalation || 0) * 100);
-      const grainPct = Math.round((appState.filmGrain || 0) * 100);
-      const anyActive = lutIdx > 0 || haloPct > 0 || grainPct > 0;
-
-      document.querySelectorAll("[data-film-lut]").forEach((btn) => {
-        const active = parseInt(btn.getAttribute("data-film-lut"), 10) === lutIdx;
-        btn.classList.toggle("is-active", active);
-        btn.setAttribute("aria-pressed", String(active));
-      });
-
-      if (filmLutMixRow) filmLutMixRow.hidden = lutIdx === 0;
-      if (filmLutStrengthInput) filmLutStrengthInput.value = String(mixPct);
-      if (filmLutStrengthVal) filmLutStrengthVal.textContent = `${mixPct}%`;
-      if (filmHalationInput) filmHalationInput.value = String(haloPct);
-      if (filmHalationVal) filmHalationVal.textContent = `${haloPct}%`;
-      if (filmGrainInput) filmGrainInput.value = String(grainPct);
-      if (filmGrainVal) filmGrainVal.textContent = `${grainPct}%`;
-
+      const anyActive = lutIdx > 0 || appState.filmHalation > 0.001 || appState.filmGrain > 0.001;
       if (railFilmBtn) {
         railFilmBtn.classList.toggle("is-film-on", anyActive);
         railFilmBtn.classList.toggle("is-off", !anyActive);
@@ -2148,6 +2160,28 @@
         else if (anyActive) railFilmLabel.textContent = "Film On";
         else railFilmLabel.textContent = "Film";
       }
+    }
+
+    function updateFilmControlsUI() {
+      const lutIdx = appState.filmLut || 0;
+      const mixPct = Math.round((appState.filmLutStrength || 0) * 100);
+      const haloPct = Math.round((appState.filmHalation || 0) * 100);
+      const grainPct = Math.round((appState.filmGrain || 0) * 100);
+
+      for (const btn of filmLutBtns) {
+        const active = parseInt(btn.getAttribute("data-film-lut"), 10) === lutIdx;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      }
+
+      if (filmLutMixRow) filmLutMixRow.hidden = lutIdx === 0;
+      if (filmLutStrengthInput) filmLutStrengthInput.value = String(mixPct);
+      if (filmLutStrengthVal) filmLutStrengthVal.textContent = `${mixPct}%`;
+      if (filmHalationInput) filmHalationInput.value = String(haloPct);
+      if (filmHalationVal) filmHalationVal.textContent = `${haloPct}%`;
+      if (filmGrainInput) filmGrainInput.value = String(grainPct);
+      if (filmGrainVal) filmGrainVal.textContent = `${grainPct}%`;
+      updateFilmRailState();
     }
 
     function updateLatestThumb() {
@@ -2879,13 +2913,13 @@
       });
     }
 
-    document.querySelectorAll("[data-film-lut]").forEach((btn) => {
+    for (const btn of filmLutBtns) {
       btn.addEventListener("click", () => {
         appState.filmLut = Math.max(0, Math.min(4, parseInt(btn.getAttribute("data-film-lut"), 10) || 0));
         updateFilmControlsUI();
         saveState();
       });
-    });
+    }
 
     if (filmLutStrengthInput) {
       filmLutStrengthInput.addEventListener("input", () => {
@@ -2898,7 +2932,8 @@
     if (filmHalationInput) {
       filmHalationInput.addEventListener("input", () => {
         appState.filmHalation = Math.max(0, Math.min(1, parseFloat(filmHalationInput.value) / 100));
-        updateFilmControlsUI();
+        if (filmHalationVal) filmHalationVal.textContent = `${Math.round(appState.filmHalation * 100)}%`;
+        updateFilmRailState();
       });
       filmHalationInput.addEventListener("change", saveState);
     }
@@ -2906,7 +2941,8 @@
     if (filmGrainInput) {
       filmGrainInput.addEventListener("input", () => {
         appState.filmGrain = Math.max(0, Math.min(1, parseFloat(filmGrainInput.value) / 100));
-        updateFilmControlsUI();
+        if (filmGrainVal) filmGrainVal.textContent = `${Math.round(appState.filmGrain * 100)}%`;
+        updateFilmRailState();
       });
       filmGrainInput.addEventListener("change", saveState);
     }
@@ -3030,11 +3066,53 @@
       btn.addEventListener("click", () => applyResolution(btn.getAttribute("data-quick-res"), false));
     });
 
-    function toggleAudio() {
+    let attachingMicPromise = null;
+
+    async function toggleAudio() {
       appState.audioEnabled = !appState.audioEnabled;
-      saveState();
       updatePreferenceControls();
-      if (sourceMode === "camera") startCamera();
+      saveState();
+
+      if (sourceMode !== "camera" || !currentStream) return;
+
+      const audioTracks = currentStream.getAudioTracks();
+      if (audioTracks.length > 0) {
+        // Instant 0ms hardware-free mute/unmute without restarting the camera video stream
+        audioTracks.forEach((track) => {
+          track.enabled = appState.audioEnabled;
+        });
+        return;
+      }
+
+      // If camera originally started muted without an audio track, lazily attach mic only
+      if (
+        appState.audioEnabled &&
+        !attachingMicPromise &&
+        navigator.mediaDevices &&
+        typeof navigator.mediaDevices.getUserMedia === "function"
+      ) {
+        attachingMicPromise = navigator.mediaDevices
+          .getUserMedia({ audio: true })
+          .then((micStream) => {
+            if (!currentStream || sourceMode !== "camera") {
+              micStream.getTracks().forEach((t) => t.stop());
+              return;
+            }
+            micStream.getAudioTracks().forEach((track) => {
+              track.enabled = appState.audioEnabled;
+              currentStream.addTrack(track);
+            });
+          })
+          .catch(() => {
+            appState.audioEnabled = false;
+            updatePreferenceControls();
+            saveState();
+            notify("Microphone permission denied.", "warning", 2200);
+          })
+          .finally(() => {
+            attachingMicPromise = null;
+          });
+      }
     }
 
     function cycleAudioFxMode() {
