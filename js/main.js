@@ -18,7 +18,7 @@
   // =========================================================================
   const APP_CONFIG = {
     version: "2.2.0-dev",         // Must match version.json "version"
-    build: "2026-12-07.50",       // Must match version.json "build"
+    build: "2026-12-07.51",       // Must match version.json "build"
     enforceMobileOnly: true,      // Display warning gate on desktop browsers
     desktopMinWidth: 900,         // Width threshold (px) for desktop screens
     allowDesktopOverride: true,   // Set to false in production to hide preview button
@@ -1461,23 +1461,48 @@
   window.Limina = api;
 
   function initViewportSettle() {
-    // On iOS standalone PWA cold launch, WebKit can briefly mis-size the initial
-    // viewport until the splash transition finishes. Settling scroll + layout
-    // across early frames eliminates the oversized bottom nav bar on boot.
+    // On iOS Safari & standalone PWA cold launch, WebKit can briefly report a
+    // clipped initial viewport height until the splash/toolbar finishes settling.
+    // In standalone mode, CSS 100lvh fills the full physical screen from frame 0;
+    // in mobile browser tabs, --app-vh tracks visualViewport.height dynamically.
+    const isStandalone = () =>
+      Boolean(
+        window.navigator.standalone ||
+        (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)
+      );
+
+    let lastVh = 0;
     const settle = () => {
-      if (state.activeTab === "camera") {
+      if (isStandalone()) {
+        document.documentElement.style.removeProperty("--app-vh");
+      } else {
+        const vvH = window.visualViewport ? Math.round(window.visualViewport.height) : 0;
+        const h = vvH > 0 ? vvH : window.innerHeight;
+        if (h > 0 && h !== lastVh) {
+          lastVh = h;
+          document.documentElement.style.setProperty("--app-vh", `${h}px`);
+        }
+      }
+      if (state.activeTab === "camera" || state.activeTab === "fx") {
         window.scrollTo(0, 0);
       }
       applyOrientationLock();
     };
+
+    settle();
     window.requestAnimationFrame(() => {
       settle();
       window.requestAnimationFrame(settle);
     });
-    window.setTimeout(settle, 180);
+    window.setTimeout(settle, 120);
+    window.setTimeout(settle, 350);
+    window.setTimeout(settle, 650);
     window.addEventListener("pageshow", settle);
+    window.addEventListener("resize", settle, { passive: true });
+    window.addEventListener("orientationchange", () => window.setTimeout(settle, 120), { passive: true });
     if (window.visualViewport) {
       window.visualViewport.addEventListener("resize", settle);
+      window.visualViewport.addEventListener("scroll", settle);
     }
   }
 

@@ -179,6 +179,7 @@
 
 html {
   width: 100%;
+  height: 100%;
   max-width: 100%;
   overflow-x: hidden;
   scroll-behavior: smooth;
@@ -2101,7 +2102,8 @@ body.tab-camera:not(.is-desktop-preview):not(.ui-lock-active) .app-shell {
   position: fixed;
   inset: 0;
   width: 100%;
-  height: 100%;
+  height: 100dvh;
+  height: var(--app-vh, 100dvh);
   min-height: 0;
   max-width: 600px;
   margin: 0 auto;
@@ -2178,11 +2180,29 @@ body.tab-fx:not(.is-desktop-preview):not(.ui-lock-active) .app-shell {
   position: fixed;
   inset: 0;
   width: 100%;
-  height: 100%;
+  height: 100dvh;
+  height: var(--app-vh, 100dvh);
   min-height: 0;
   max-width: 600px;
   margin: 0 auto;
   overflow: hidden;
+}
+
+/* iOS Standalone PWA (Add to Home Screen): no browser toolbar exists, so 100lvh
+   always matches the full physical screen height from frame 0 of cold boot,
+   eliminating the ~55-65px blank dark gap below .bottom-nav on iOS launch. */
+@media (display-mode: standalone) {
+  body.tab-camera:not(.is-desktop-preview):not(.ui-lock-active),
+  body.tab-fx:not(.is-desktop-preview):not(.ui-lock-active) {
+    height: 100vh;
+    height: 100lvh;
+  }
+
+  body.tab-camera:not(.is-desktop-preview):not(.ui-lock-active) .app-shell,
+  body.tab-fx:not(.is-desktop-preview):not(.ui-lock-active) .app-shell {
+    height: 100vh;
+    height: 100lvh;
+  }
 }
 
 body.tab-fx:not(.is-desktop-preview):not(.ui-lock-active) .app-topbar,
