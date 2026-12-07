@@ -24,10 +24,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>LIMINA — Found Footage Camera Studio</title>
 
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=48">
-  <link rel="apple-touch-icon" href="assets/logo.png?v=48">
-  <link rel="manifest" href="manifest.webmanifest?v=48">
-  <link rel="stylesheet" href="css/styles.css?v=48">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=49">
+  <link rel="apple-touch-icon" href="assets/logo.png?v=49">
+  <link rel="manifest" href="manifest.webmanifest?v=49">
+  <link rel="stylesheet" href="css/styles.css?v=49">
 </head>
 <body class="tab-camera">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -774,6 +774,12 @@
           </div>
         </div>
 
+        <!-- FX Lab Compact Preview Quick Controls (visible only in FX Lab) -->
+        <div class="fx-preview-tools" id="fx-preview-tools" aria-label="FX Preview Controls">
+          <button type="button" class="fx-preview-pill" id="fx-sample-btn" aria-pressed="false" title="Preview sliders on built-in Liminal Corridor reference scene">Sample</button>
+          <button type="button" class="fx-preview-pill" id="fx-hold-raw-btn" aria-pressed="false" title="Hold to compare unedited frame">RAW</button>
+        </div>
+
         <!-- Camera Standby / Permission Fallback Overlay -->
         <div id="camera-overlay" class="camera-overlay">
           <div class="camera-overlay__box">
@@ -797,7 +803,16 @@
            VIEW 2: FX & SHADER LAB
            ================================================================= -->
       <section id="view-fx" class="app-view" data-tab-panel="fx" hidden aria-labelledby="fx-heading">
-        <article class="card">
+        <div class="fx-subtabs" role="tablist" aria-label="FX Lab Panels">
+          <button type="button" class="fx-subtab-btn is-active" id="fx-subtab-presets" data-fx-subtab="presets" role="tab" aria-selected="true">
+            Presets (29)
+          </button>
+          <button type="button" class="fx-subtab-btn" id="fx-subtab-sliders" data-fx-subtab="sliders" role="tab" aria-selected="false">
+            Sliders &middot; <span id="fx-subtab-filter-name">VHS</span>
+          </button>
+        </div>
+
+        <article class="card fx-scroll-panel" id="fx-panel-presets" data-fx-panel="presets">
           <div class="fx-header-row">
             <div>
               <span class="tag-badge" style="margin-bottom: 0.3rem;">SHADER DECK</span>
@@ -816,7 +831,7 @@
           <div id="fx-filter-cards" class="fx-preset-grid" role="group" aria-label="Camera Filter Presets"></div>
         </article>
 
-        <article class="card">
+        <article class="card fx-scroll-panel" id="fx-panel-sliders" data-fx-panel="sliders" hidden>
           <div class="fx-header-row" style="margin-bottom: 0.45rem;">
             <div>
               <h3 id="fx-active-name" style="margin: 0;">Backrooms VHS</h3>
@@ -1663,11 +1678,11 @@ SOFTWARE.</pre>
        ===================================================================== -->
   <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="js/dev-lock.js?v=48" defer></script>
-  <script src="js/filters.js?v=48" defer></script>
-  <script src="js/audio-fx.js?v=48" defer></script>
-  <script src="js/tapes-db.js?v=48" defer></script>
-  <script src="js/camera.js?v=48" defer></script>
-  <script src="js/main.js?v=48" defer></script>
+  <script src="js/dev-lock.js?v=49" defer></script>
+  <script src="js/filters.js?v=49" defer></script>
+  <script src="js/audio-fx.js?v=49" defer></script>
+  <script src="js/tapes-db.js?v=49" defer></script>
+  <script src="js/camera.js?v=49" defer></script>
+  <script src="js/main.js?v=49" defer></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 {
   "version": "2.2.0-exp",
-  "build": "2026-12-07.48",
-  "notes": "Experimental Backrooms VHS granular stretch controls: renamed uStretch to Anamorphic Stretch (1.50), added true Vertical Stretch (uVStretch, 0.00), and added bi-directional Aspect Stretch (uAspectStretch, -2.0 to +2.0 H <-> V, 0.00)."
+  "build": "2026-12-07.49",
+  "notes": "Experimental FX Lab Live Slider Preview overhaul: locked split-pane preview that never scrolls off-screen while tuning sliders, Presets | Sliders sub-tabs, built-in offline Liminal Corridor Sample Room toggle, Hold RAW comparison, double-tap/double-click single slider reset, plus Backrooms VHS granular stretch controls."
 }

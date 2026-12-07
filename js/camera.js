@@ -665,6 +665,173 @@
     const filmGrainInput = document.getElementById("film-grain");
     const filmGrainVal = document.getElementById("film-grain-val");
     const filmResetBtn = document.getElementById("film-reset-btn");
+
+    // FX Lab Live Preview Controls & Sub-Tabs
+    const fxSampleBtn = document.getElementById("fx-sample-btn");
+    const fxHoldRawBtn = document.getElementById("fx-hold-raw-btn");
+    const fxSubtabPresetsBtn = document.getElementById("fx-subtab-presets");
+    const fxSubtabSlidersBtn = document.getElementById("fx-subtab-sliders");
+    const fxSubtabFilterName = document.getElementById("fx-subtab-filter-name");
+    const fxPanelPresetsEl = document.getElementById("fx-panel-presets");
+    const fxPanelSlidersEl = document.getElementById("fx-panel-sliders");
+
+    let fxSamplePreview = false;
+    let fxHoldRaw = false;
+    let fxSampleCanvas = null;
+    let fxActiveSubtab = "presets";
+
+    // Procedural 100% offline Liminal Corridor & Optical Reference Scene for FX Lab preview
+    function getFxSampleCanvas() {
+      if (fxSampleCanvas) return fxSampleCanvas;
+      const c = document.createElement("canvas");
+      c.width = 1280;
+      c.height = 720;
+      const g = c.getContext("2d");
+
+      // Distant glowing back wall + warm fluorescent ambient
+      const bg = g.createLinearGradient(0, 0, 0, 720);
+      bg.addColorStop(0, "#1c1a12");
+      bg.addColorStop(0.42, "#594e2c");
+      bg.addColorStop(0.68, "#3e3721");
+      bg.addColorStop(1, "#1e1a11");
+      g.fillStyle = bg;
+      g.fillRect(0, 0, 1280, 720);
+
+      // Perspective ceiling, floor, and yellow Backrooms corridor walls
+      const vx = 640, vy = 340;
+      // Ceiling
+      g.fillStyle = "#2b281c";
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(1280, 0); g.lineTo(860, 220); g.lineTo(420, 220); g.closePath(); g.fill();
+      // Floor
+      g.fillStyle = "#4c4226";
+      g.beginPath(); g.moveTo(0, 720); g.lineTo(1280, 720); g.lineTo(860, 495); g.lineTo(420, 495); g.closePath(); g.fill();
+      // Left wall
+      const lw = g.createLinearGradient(0, 0, 430, 0);
+      lw.addColorStop(0, "#b8a258"); lw.addColorStop(1, "#5c502b");
+      g.fillStyle = lw;
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(420, 220); g.lineTo(420, 495); g.lineTo(0, 720); g.closePath(); g.fill();
+      // Right wall
+      const rw = g.createLinearGradient(1280, 0, 850, 0);
+      rw.addColorStop(0, "#ae9950"); rw.addColorStop(1, "#564a27");
+      g.fillStyle = rw;
+      g.beginPath(); g.moveTo(1280, 0); g.lineTo(860, 220); g.lineTo(860, 495); g.lineTo(1280, 720); g.closePath(); g.fill();
+
+      // Perspective vertical wall panels (ideal visual reference for stretch, barrel & diagonal distortion!)
+      g.strokeStyle = "rgba(38, 32, 16, 0.36)";
+      g.lineWidth = 2;
+      for (let i = 1; i <= 7; i++) {
+        const t = i / 8;
+        const lx = 420 * t;
+        const lyTop = 220 * t;
+        const lyBot = 720 - (720 - 495) * t;
+        g.beginPath(); g.moveTo(lx, lyTop); g.lineTo(lx, lyBot); g.stroke();
+        const rx = 1280 - 420 * t;
+        g.beginPath(); g.moveTo(rx, lyTop); g.lineTo(rx, lyBot); g.stroke();
+      }
+
+      // Perspective floor tile grid
+      g.strokeStyle = "rgba(25, 22, 12, 0.32)";
+      g.lineWidth = 1.5;
+      for (let k = -4; k <= 4; k++) {
+        g.beginPath();
+        g.moveTo(vx + k * 55, 495);
+        g.lineTo(vx + k * 210, 720);
+        g.stroke();
+      }
+      for (let r = 1; r <= 6; r++) {
+        const p = Math.pow(r / 6, 1.5);
+        const y = 495 + (720 - 495) * p;
+        const xOff = 420 * (1 - p);
+        g.beginPath(); g.moveTo(xOff, y); g.lineTo(1280 - xOff, y); g.stroke();
+      }
+
+      // Recessed fluorescent ceiling light troffers (ideal for Halation & Chroma Bleed!)
+      const lights = [
+        [520, 45, 240, 46],
+        [558, 122, 164, 30],
+        [585, 174, 110, 18]
+      ];
+      lights.forEach(([x, y, w, h]) => {
+        const cx = x + w * 0.5, cy = y + h * 0.5;
+        const glow = g.createRadialGradient(cx, cy, 4, cx, cy, w * 0.85);
+        glow.addColorStop(0, "rgba(255, 252, 224, 0.92)");
+        glow.addColorStop(0.35, "rgba(255, 232, 145, 0.42)");
+        glow.addColorStop(1, "rgba(255, 210, 90, 0)");
+        g.fillStyle = glow;
+        g.fillRect(cx - w, cy - w * 0.6, w * 2, w * 1.2);
+        g.fillStyle = "#fffef2";
+        g.fillRect(x, y, w, h);
+      });
+
+      // Distant warm doorway + cool Poolrooms/neon cyan side spill (tests color LUTs & tint!)
+      g.fillStyle = "#191710";
+      g.fillRect(545, 245, 190, 250);
+      const doorGlow = g.createRadialGradient(640, 365, 8, 640, 365, 145);
+      doorGlow.addColorStop(0, "#ffffff");
+      doorGlow.addColorStop(0.28, "#ffe48f");
+      doorGlow.addColorStop(0.65, "rgba(255, 138, 42, 0.35)");
+      doorGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
+      g.fillStyle = doorGlow;
+      g.fillRect(490, 220, 300, 290);
+      g.fillStyle = "#fff5d2";
+      g.fillRect(588, 286, 104, 209);
+
+      // Subtle red EXIT sign over doorway (great test for red halation & chroma bleed!)
+      const exitGlow = g.createRadialGradient(640, 254, 2, 640, 254, 48);
+      exitGlow.addColorStop(0, "rgba(255, 70, 50, 0.95)");
+      exitGlow.addColorStop(1, "rgba(255, 40, 20, 0)");
+      g.fillStyle = exitGlow;
+      g.fillRect(585, 210, 110, 88);
+      g.fillStyle = "#2b0d0b";
+      g.fillRect(612, 242, 56, 22);
+      g.fillStyle = "#ff4a3d";
+      g.font = "800 13px Consolas, monospace";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText("EXIT", 640, 254);
+
+      // Subtle aqua side light reflection on left corridor wall
+      const aqua = g.createRadialGradient(135, 385, 8, 135, 385, 165);
+      aqua.addColorStop(0, "rgba(110, 245, 255, 0.65)");
+      aqua.addColorStop(0.5, "rgba(40, 195, 220, 0.22)");
+      aqua.addColorStop(1, "rgba(0, 0, 0, 0)");
+      g.fillStyle = aqua;
+      g.fillRect(0, 200, 310, 370);
+
+      fxSampleCanvas = c;
+      return fxSampleCanvas;
+    }
+
+    function setFxSubtab(subtab) {
+      fxActiveSubtab = subtab === "sliders" ? "sliders" : "presets";
+      if (fxSubtabPresetsBtn) {
+        const active = fxActiveSubtab === "presets";
+        fxSubtabPresetsBtn.classList.toggle("is-active", active);
+        fxSubtabPresetsBtn.setAttribute("aria-selected", String(active));
+      }
+      if (fxSubtabSlidersBtn) {
+        const active = fxActiveSubtab === "sliders";
+        fxSubtabSlidersBtn.classList.toggle("is-active", active);
+        fxSubtabSlidersBtn.setAttribute("aria-selected", String(active));
+      }
+      if (fxPanelPresetsEl) fxPanelPresetsEl.hidden = fxActiveSubtab !== "presets";
+      if (fxPanelSlidersEl) fxPanelSlidersEl.hidden = fxActiveSubtab !== "sliders";
+    }
+
+    function setFxSamplePreview(enabled) {
+      fxSamplePreview = Boolean(enabled);
+      fieldPrimed = false;
+      if (fxSampleBtn) {
+        fxSampleBtn.classList.toggle("is-active", fxSamplePreview);
+        fxSampleBtn.setAttribute("aria-pressed", String(fxSamplePreview));
+        fxSampleBtn.textContent = fxSamplePreview ? "Live Cam" : "Sample";
+      }
+      if (fxSamplePreview) {
+        hideOverlay();
+      } else if (sourceMode === "idle") {
+        showOverlay("Signal Standby", "Grant camera permission, or tap Sample / Test Signal to preview shaders.");
+      }
+    }
     const zoomPillEl = document.getElementById("zoom-pill");
     const zoomBarFillEl = document.getElementById("zoom-bar-fill");
     const zoomResetBtn = document.getElementById("zoom-reset-btn");
@@ -1326,11 +1493,17 @@
           });
 
           card.appendChild(starBtn);
-          card.addEventListener("click", () => selectFilter(id));
+          card.addEventListener("click", () => {
+            const alreadyActive = appState.activeFilter === id;
+            selectFilter(id);
+            if (alreadyActive) setFxSubtab("sliders");
+          });
           card.addEventListener("keydown", (event) => {
             if (event.key === "Enter" || event.key === " ") {
               event.preventDefault();
+              const alreadyActive = appState.activeFilter === id;
               selectFilter(id);
+              if (alreadyActive) setFxSubtab("sliders");
             }
           });
           fxFilterCardsEl.appendChild(card);
@@ -1345,6 +1518,7 @@
 
       if (fxActiveNameEl) fxActiveNameEl.textContent = filter.name;
       if (fxActiveDescEl) fxActiveDescEl.textContent = filter.description || "";
+      if (fxSubtabFilterName) fxSubtabFilterName.textContent = filter.shortName || filter.name;
       if (!dynamicControlsEl) return;
 
       dynamicControlsEl.innerHTML = "";
@@ -1389,6 +1563,7 @@
 
         const nameSpan = document.createElement("span");
         nameSpan.textContent = ctrl.label;
+        nameSpan.title = "Double-tap or double-click to reset";
 
         const valSpan = document.createElement("span");
         valSpan.className = "fx-slider-row__val";
@@ -1410,6 +1585,29 @@
           valSpan.textContent = num.toFixed(2);
           saveState();
         });
+
+        const resetSingleControl = () => {
+          slider.value = ctrl.default;
+          currentVals[ctrl.uniform] = ctrl.default;
+          valSpan.textContent = Number(ctrl.default).toFixed(2);
+          saveState();
+          notify(`Reset ${ctrl.label}`, "info", 1400);
+        };
+
+        let lastTapAt = 0;
+        const onTouchReset = () => {
+          const now = Date.now();
+          if (now - lastTapAt < 340) {
+            lastTapAt = 0;
+            resetSingleControl();
+          } else {
+            lastTapAt = now;
+          }
+        };
+
+        nameSpan.addEventListener("dblclick", resetSingleControl);
+        nameSpan.addEventListener("touchend", onTouchReset, { passive: true });
+        slider.addEventListener("dblclick", resetSingleControl);
 
         row.append(header, slider);
         dynamicControlsEl.appendChild(row);
@@ -1945,7 +2143,13 @@
           let srcH = 0;
           let isStaticImage = false;
 
-          if (sourceMode === "camera" && video.readyState >= video.HAVE_CURRENT_DATA && video.videoWidth > 0) {
+          const inFxCompact = Boolean(stageEl && stageEl.classList.contains("is-compact"));
+          if (inFxCompact && fxSamplePreview && !recording && !pendingSnapshot) {
+            sourceElement = getFxSampleCanvas();
+            srcW = sourceElement.width;
+            srcH = sourceElement.height;
+            isStaticImage = true;
+          } else if (sourceMode === "camera" && video.readyState >= video.HAVE_CURRENT_DATA && video.videoWidth > 0) {
             sourceElement = video;
             srcW = video.videoWidth;
             srcH = video.videoHeight;
@@ -1986,19 +2190,21 @@
               gl.viewport(0, 0, canvas.width, canvas.height);
             }
 
-            const filterId = appState.activeFilter;
+            const rawCompare = Boolean(inFxCompact && fxHoldRaw && !recording && !pendingSnapshot && filters.raw);
+            const filterId = rawCompare ? "raw" : appState.activeFilter;
             const compiled = getCompiledFilter(filterId);
             if (!compiled) {
               window.requestAnimationFrame(render);
               return;
             }
-            const vals = appState.values[filterId];
+            const vals = rawCompare ? { uExposure: 1.0 } : appState.values[filterId];
 
             const curTex = fieldTextures[fieldParity];
             const prevTex = fieldTextures[1 - fieldParity];
 
             const wantsFilmPass =
-              appState.filmLut > 0 || appState.filmHalation > 0.001 || appState.filmGrain > 0.001;
+              !rawCompare &&
+              (appState.filmLut > 0 || appState.filmHalation > 0.001 || appState.filmGrain > 0.001);
             const filmProg = wantsFilmPass ? getFilmPostProgram() : null;
             const useFilmPass = Boolean(filmProg && ensureFilmFbo(canvas.width, canvas.height));
 
@@ -2037,14 +2243,15 @@
                 ? Math.max(0, Math.min(1, (glitchKickUntil - now) / GLITCH_KICK_MS))
                 : 0.0;
 
+            const usingFxSample = Boolean(inFxCompact && fxSamplePreview && !recording && !pendingSnapshot);
             gl.uniform1f(compiled.uniforms.uTime, now * 0.001 + 10.0);
             gl.uniform1f(
               compiled.uniforms.uMirror,
-              sourceMode === "camera" && appState.facingMode === "user" ? 1.0 : 0.0
+              !usingFxSample && sourceMode === "camera" && appState.facingMode === "user" ? 1.0 : 0.0
             );
             gl.uniform1f(
               compiled.uniforms.uZoom,
-              Math.max(1.0, zoomLevel / Math.max(1.0, appliedHardwareZoom))
+              usingFxSample ? 1.0 : Math.max(1.0, zoomLevel / Math.max(1.0, appliedHardwareZoom))
             );
             gl.uniform2f(compiled.uniforms.uCoverScale, geom.coverX, geom.coverY);
             gl.uniform1f(compiled.uniforms.uInterlace, fpsCfg.interlace ? 1.0 : 0.0);
@@ -3434,15 +3641,58 @@
     // -----------------------------------------------------------------------
     // View Visibility Coordination
     // -----------------------------------------------------------------------
+    if (fxSubtabPresetsBtn) {
+      fxSubtabPresetsBtn.addEventListener("click", () => setFxSubtab("presets"));
+    }
+    if (fxSubtabSlidersBtn) {
+      fxSubtabSlidersBtn.addEventListener("click", () => setFxSubtab("sliders"));
+    }
+    if (fxSampleBtn) {
+      fxSampleBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setFxSamplePreview(!fxSamplePreview);
+      });
+    }
+    if (fxHoldRawBtn) {
+      const setRawHold = (on) => {
+        fxHoldRaw = on;
+        fxHoldRawBtn.classList.toggle("is-active", on);
+        fxHoldRawBtn.setAttribute("aria-pressed", String(on));
+      };
+      fxHoldRawBtn.addEventListener("pointerdown", (e) => {
+        e.stopPropagation();
+        setRawHold(true);
+      });
+      fxHoldRawBtn.addEventListener("pointerup", () => setRawHold(false));
+      fxHoldRawBtn.addEventListener("pointerleave", () => setRawHold(false));
+      fxHoldRawBtn.addEventListener("pointercancel", () => setRawHold(false));
+    }
+
     function setStageMode(tabId) {
       if (!stageEl) return;
       const showStage = tabId === "camera" || tabId === "fx";
       stageEl.hidden = !showStage;
       stageEl.classList.toggle("is-compact", tabId === "fx");
       renderActive = showStage;
-      if (tabId !== "fx" && window.LiminaAudioFX && window.LiminaAudioFX.isPreviewing()) {
-        window.LiminaAudioFX.stopPreview();
-        updateAudioProfileUI();
+      if (tabId !== "fx") {
+        fxHoldRaw = false;
+        if (fxHoldRawBtn) {
+          fxHoldRawBtn.classList.remove("is-active");
+          fxHoldRawBtn.setAttribute("aria-pressed", "false");
+        }
+        if (fxSamplePreview) {
+          fieldPrimed = false;
+          if (sourceMode === "idle") {
+            showOverlay("Signal Standby", "Grant camera permission, or load the synthetic Liminal test signal to preview shaders.");
+          }
+        }
+        if (window.LiminaAudioFX && window.LiminaAudioFX.isPreviewing()) {
+          window.LiminaAudioFX.stopPreview();
+          updateAudioProfileUI();
+        }
+      } else if (fxSamplePreview) {
+        fieldPrimed = false;
+        hideOverlay();
       }
     }
 

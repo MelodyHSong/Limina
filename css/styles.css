@@ -2168,13 +2168,79 @@ body.is-desktop-preview .camera-stage {
   height: calc(100dvh - var(--topbar-height) - var(--bottomnav-height) - 38px);
 }
 
-/* Compact sticky live preview when tuning shaders in FX Lab */
+/* Locked Split-Pane FX Lab Layout (mirrors Darkroom // 3D so live preview
+   NEVER scrolls off-screen while exploring presets or scrubbing sliders) */
+body.tab-fx:not(.is-desktop-preview):not(.ui-lock-active) {
+  overflow: hidden;
+}
+
+body.tab-fx:not(.is-desktop-preview):not(.ui-lock-active) .app-shell {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-width: 600px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+body.tab-fx:not(.is-desktop-preview):not(.ui-lock-active) .app-topbar,
+body.tab-fx:not(.is-desktop-preview):not(.ui-lock-active) .bottom-nav {
+  position: relative;
+  flex-shrink: 0;
+  left: auto;
+  right: auto;
+  bottom: auto;
+}
+
+body.tab-fx.is-desktop-preview .app-shell {
+  height: calc(100dvh - 42px);
+  min-height: 0;
+  overflow: hidden;
+}
+
+body.tab-fx.is-desktop-preview .app-topbar,
+body.tab-fx.is-desktop-preview .bottom-nav {
+  position: relative;
+  flex-shrink: 0;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  transform: none;
+}
+
+body.tab-fx:not(.ui-lock-active) .app-main--studio {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.55rem 0.75rem 0;
+  overflow: hidden;
+}
+
+body.tab-fx:not(.ui-lock-active) #view-fx {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  overflow: hidden;
+}
+
+body.tab-fx:not(.ui-lock-active) #view-fx[hidden] {
+  display: none !important;
+}
+
+/* Permanently pinned compact live preview when tuning shaders in FX Lab */
 .camera-stage.is-compact {
-  position: sticky;
-  top: calc(var(--topbar-height) + var(--safe-top) + 0.5rem);
+  position: relative;
+  top: auto;
   z-index: 40;
-  height: clamp(180px, 26dvh, 230px);
-  min-height: 175px;
+  flex: 0 0 clamp(185px, 31dvh, 255px);
+  height: clamp(185px, 31dvh, 255px);
+  min-height: 170px;
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-color);
   box-shadow: var(--shadow-float);
@@ -2184,6 +2250,101 @@ body.is-desktop-preview .camera-stage {
 .camera-stage.is-compact .camera-rail,
 .camera-stage.is-compact .camera-bottom-overlay {
   display: none;
+}
+
+/* FX Lab Compact Preview Quick Controls (Sample Room + Hold RAW) */
+.fx-preview-tools {
+  display: none;
+  position: absolute;
+  right: 0.65rem;
+  bottom: 0.65rem;
+  z-index: 26;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.camera-stage.is-compact .fx-preview-tools {
+  display: flex;
+}
+
+.fx-preview-pill {
+  appearance: none;
+  min-height: 28px;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(245, 242, 220, 0.28);
+  background: rgba(12, 15, 20, 0.88);
+  color: #f5f2dc;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.fx-preview-pill.is-active {
+  background: #eed038;
+  border-color: #eed038;
+  color: #121519;
+}
+
+/* FX Lab Presets | Sliders Sub-Tabs & Independent Scroll Container */
+.fx-subtabs {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+  padding: 0.25rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+}
+
+.fx-subtab-btn {
+  appearance: none;
+  min-height: 36px;
+  padding: 0.35rem 0.6rem;
+  border-radius: calc(var(--radius-md) - 3px);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.fx-subtab-btn.is-active {
+  background: #eed038;
+  color: #121519;
+  border-color: #eed038;
+}
+
+.fx-scroll-panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  margin-bottom: 0.55rem;
+}
+
+.fx-slider-row__header span:first-child {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .fx-slider-row__header span:first-child:hover {
+    color: var(--accent);
+  }
 }
 
 #glcanvas {
@@ -4067,14 +4228,16 @@ body.is-desktop-preview .camera-stage {
   body.tab-fx:not(.ui-lock-active) .app-main--studio {
     display: grid;
     grid-template-columns: minmax(220px, 44%) 1fr;
-    align-items: start;
-    gap: 0.9rem;
+    align-items: stretch;
+    gap: 0.75rem;
+    padding-bottom: 0.5rem;
   }
 
   body.tab-fx:not(.ui-lock-active) .camera-stage.is-compact {
-    top: calc(var(--topbar-height) + env(safe-area-inset-top) + 0.55rem);
-    height: calc(100dvh - var(--topbar-height) - env(safe-area-inset-top) - var(--bottomnav-height) - env(safe-area-inset-bottom) - 1.35rem);
-    min-height: 190px;
+    top: auto;
+    height: 100%;
+    flex: none;
+    min-height: 170px;
   }
 
   /* Widescreen 2-column Tapes gallery */
