@@ -2682,6 +2682,95 @@ body.is-desktop-preview .camera-stage {
   font-weight: 800;
 }
 
+/* Darkroom Film Selector Tray in Camera Viewfinder */
+.film-tray {
+  gap: 0.44rem;
+}
+
+.film-tray__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.22rem;
+  border-bottom: 1px solid rgba(245, 242, 220, 0.12);
+}
+
+.film-tray__title {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #eed038;
+}
+
+.film-tray__reset {
+  appearance: none;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(245, 242, 220, 0.2);
+  border-radius: 4px;
+  color: rgba(245, 242, 220, 0.85);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 0.16rem 0.45rem;
+  cursor: pointer;
+}
+
+.film-tray__reset:hover {
+  border-color: #eed038;
+  color: #eed038;
+}
+
+.film-tray__slider-row {
+  display: grid;
+  grid-template-columns: 40px 1fr 36px;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.film-tray__slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  outline: none;
+  cursor: pointer;
+}
+
+.film-tray__slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #eed038;
+  border: 2px solid #121519;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+
+.film-tray__val {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #f5f2dc;
+  text-align: right;
+}
+
+.rail-btn.is-film-on .rail-btn__circle,
+.rail-btn.is-open .rail-btn__circle {
+  background: rgba(238, 208, 56, 0.22);
+  border-color: #eed038;
+  color: #eed038;
+}
+
+.rail-btn.is-film-on .rail-btn__label,
+.rail-btn.is-open .rail-btn__label {
+  color: #eed038;
+}
+
 /* Active Open State for Effects / Format Side Buttons */
 .shutter-side-btn.is-open .shutter-side-btn__box {
   background: rgba(238, 208, 56, 0.2);

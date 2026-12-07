@@ -1,5 +1,5 @@
 {
   "version": "2.1.0-exp",
-  "build": "2026-12-07.44",
-  "notes": "Experimental Backrooms VHS overhaul: Vert Stretch 1.50, Lens Barrel 1.00, Diag Distortion 0.95 (edge-safe overscan), Jelly & Tape Wave 0.00 (with zero forced edge tear), Chroma Bleed & Halo 1.00, separate VHS Grain slider, and separate Scanlines slider defaulting to 0.00. All other 28 shaders remain untouched."
+  "build": "2026-12-07.45",
+  "notes": "Experimental Live Camera Darkroom Film Selector (Portra 400, CineStill 800T, Fuji Velvia 50, Ilford HP5 B&W LUTs + LUT Mix, Red-Orange Halation & Analog Film Grain baked live into photos and videos via WebGL1 post-pass) + Backrooms VHS overhaul."
 }
