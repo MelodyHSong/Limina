@@ -2459,12 +2459,10 @@ body.is-desktop-preview .camera-stage {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: rgba(12, 14, 18, 0.62);
-  border: 1px solid rgba(245, 242, 220, 0.22);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-  transition: transform 0.12s ease, border-color var(--transition-fast), background-color var(--transition-fast);
+  background: rgba(12, 15, 20, 0.82);
+  border: 1px solid rgba(245, 242, 220, 0.24);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.42);
+  transition: transform 0.1s ease, border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .rail-btn__circle svg {
@@ -2622,14 +2620,12 @@ body.is-desktop-preview .camera-stage {
   width: min(350px, 100%);
   padding: 0.65rem 0.75rem;
   border-radius: var(--radius-md);
-  background: rgba(14, 17, 22, 0.88);
-  border: 1px solid rgba(238, 208, 56, 0.3);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(14, 17, 22, 0.94);
+  border: 1px solid rgba(238, 208, 56, 0.32);
   display: flex;
   flex-direction: column;
   gap: 0.48rem;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52);
 }
 
 .format-tray__row {
@@ -2680,6 +2676,95 @@ body.is-desktop-preview .camera-stage {
   border-color: #eed038;
   color: #121519;
   font-weight: 800;
+}
+
+/* Darkroom Film Selector Tray in Camera Viewfinder */
+.film-tray {
+  gap: 0.44rem;
+}
+
+.film-tray__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.22rem;
+  border-bottom: 1px solid rgba(245, 242, 220, 0.12);
+}
+
+.film-tray__title {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #eed038;
+}
+
+.film-tray__reset {
+  appearance: none;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(245, 242, 220, 0.2);
+  border-radius: 4px;
+  color: rgba(245, 242, 220, 0.85);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 0.16rem 0.45rem;
+  cursor: pointer;
+}
+
+.film-tray__reset:hover {
+  border-color: #eed038;
+  color: #eed038;
+}
+
+.film-tray__slider-row {
+  display: grid;
+  grid-template-columns: 40px 1fr 36px;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.film-tray__slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  outline: none;
+  cursor: pointer;
+}
+
+.film-tray__slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #eed038;
+  border: 2px solid #121519;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+
+.film-tray__val {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #f5f2dc;
+  text-align: right;
+}
+
+.rail-btn.is-film-on .rail-btn__circle,
+.rail-btn.is-open .rail-btn__circle {
+  background: rgba(238, 208, 56, 0.22);
+  border-color: #eed038;
+  color: #eed038;
+}
+
+.rail-btn.is-film-on .rail-btn__label,
+.rail-btn.is-open .rail-btn__label {
+  color: #eed038;
 }
 
 /* Active Open State for Effects / Format Side Buttons */
@@ -2741,15 +2826,13 @@ body.is-desktop-preview .camera-stage {
   min-height: 34px;
   padding: 0.34rem 0.82rem;
   border-radius: var(--radius-pill);
-  border: 1px solid rgba(245, 242, 220, 0.24);
-  background: rgba(18, 21, 25, 0.68);
+  border: 1px solid rgba(245, 242, 220, 0.26);
+  background: rgba(14, 17, 22, 0.88);
   color: #f5f2dc;
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.03em;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   cursor: pointer;
   transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
 }
@@ -2768,10 +2851,8 @@ body.is-desktop-preview .camera-stage {
   gap: 0.25rem;
   padding: 0.18rem;
   border-radius: var(--radius-pill);
-  background: rgba(12, 14, 18, 0.68);
-  border: 1px solid rgba(245, 242, 220, 0.16);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(12, 15, 20, 0.86);
+  border: 1px solid rgba(245, 242, 220, 0.18);
 }
 
 .mode-tab {

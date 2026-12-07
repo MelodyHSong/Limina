@@ -89,6 +89,140 @@
     }
   `;
 
+  // Real-time WebGL 1.0 Darkroom Film Post-Pass (Film LUT + Halation + Analog Grain)
+  const FILM_PASS_VS = `
+    attribute vec2 aPosition;
+    varying vec2 vUv;
+    void main() {
+      vUv = aPosition * 0.5 + 0.5;
+      gl_Position = vec4(aPosition, 0.0, 1.0);
+    }
+  `;
+
+  const FILM_PASS_FS = `
+    precision mediump float;
+    varying vec2 vUv;
+    uniform sampler2D uSceneTex;
+    uniform vec2 uResolution;
+    uniform float uTime;
+    uniform float uFilmLut;
+    uniform float uFilmLutStrength;
+    uniform float uFilmHalation;
+    uniform float uFilmGrain;
+
+    vec3 applyFilmStockLut(vec3 c, float lutId) {
+      float rf = c.r;
+      float gf = c.g;
+      float bf = c.b;
+      float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+
+      if (lutId < 1.5) {
+        // 1: Kodak Portra 400
+        rf = rf * 0.96 + 0.032;
+        gf = gf * 0.95 + 0.026;
+        bf = bf * 0.92 + 0.030;
+        float hi = smoothstep(0.45, 1.0, luma);
+        rf += hi * 0.055;
+        gf += hi * 0.032;
+        bf -= hi * 0.035;
+        rf /= 1.0 + 0.08 * max(0.0, rf - 0.7);
+        gf /= 1.0 + 0.08 * max(0.0, gf - 0.7);
+        return clamp(vec3(rf, gf, bf), 0.0, 1.0);
+      } else if (lutId < 2.5) {
+        // 2: CineStill 800T
+        float sh = 1.0 - smoothstep(0.0, 0.52, luma);
+        float hi = smoothstep(0.55, 1.0, luma);
+        rf = smoothstep(-0.04, 1.02, rf * 1.04 - sh * 0.045 + hi * 0.065);
+        gf = smoothstep(-0.04, 1.02, gf * 1.02 + sh * 0.025 + hi * 0.015);
+        bf = smoothstep(-0.04, 1.02, bf * 1.05 + sh * 0.075 - hi * 0.045);
+        return clamp(vec3(rf, gf, bf), 0.0, 1.0);
+      } else if (lutId < 3.5) {
+        // 3: Fuji Velvia 50
+        rf = rf - 0.07 * sin(rf * 6.2831853);
+        gf = gf - 0.07 * sin(gf * 6.2831853);
+        bf = bf - 0.07 * sin(bf * 6.2831853);
+        float l2 = 0.2126 * rf + 0.7152 * gf + 0.0722 * bf;
+        rf = (l2 + (rf - l2) * 1.38) * 0.97;
+        gf = l2 + (gf - l2) * 1.36;
+        bf = l2 + (bf - l2) * 1.42 + 0.02 * (1.0 - l2);
+        return clamp(vec3(rf, gf, bf), 0.0, 1.0);
+      } else {
+        // 4: Ilford HP5 B&W
+        float mono = 0.34 * rf + 0.54 * gf + 0.12 * bf;
+        mono = (pow(max(0.0, mono), 0.94) - 0.45) * 1.24 + 0.46;
+        return clamp(vec3(mono * 1.015 + 0.012, mono + 0.010, mono * 0.965 + 0.008), 0.0, 1.0);
+      }
+    }
+
+    vec3 extractHaloSample(vec2 uv) {
+      vec3 s = texture2D(uSceneTex, clamp(uv, vec2(0.001), vec2(0.999))).rgb;
+      float l = dot(s, vec3(0.2126, 0.7152, 0.0722));
+      float mask = smoothstep(0.70, 0.96, l);
+      return vec3(1.0, 0.24, 0.05) * mask * (0.45 + 0.55 * s.r);
+    }
+
+    vec3 hash33(vec3 p3) {
+      p3 = fract(p3 * vec3(0.1031, 0.1030, 0.0973));
+      p3 += dot(p3, p3.yxz + 33.33);
+      return fract((p3.xxy + p3.yxx) * p3.zyx);
+    }
+
+    float valueNoise(vec2 p, float seed) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      float a = hash33(vec3(i, seed)).x;
+      float b = hash33(vec3(i + vec2(1.0, 0.0), seed)).x;
+      float c = hash33(vec3(i + vec2(0.0, 1.0), seed)).x;
+      float d = hash33(vec3(i + vec2(1.0, 1.0), seed)).x;
+      return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+    }
+
+    void main() {
+      vec3 col = texture2D(uSceneTex, vUv).rgb;
+
+      if (uFilmLut > 0.5 && uFilmLutStrength > 0.001) {
+        vec3 graded = applyFilmStockLut(col, uFilmLut);
+        col = mix(col, graded, clamp(uFilmLutStrength, 0.0, 1.0));
+      }
+
+      if (uFilmHalation > 0.001) {
+        float aspectX = uResolution.y / max(1.0, uResolution.x);
+        vec2 sc = vec2(aspectX, 1.0);
+        float r1 = 0.0095;
+        float r2 = 0.020;
+        float d2 = r2 * 0.7071;
+        // Fast 8-tap dual-ring highlight bloom (zero redundant LUT math per tap)
+        vec3 halo = vec3(0.0);
+        halo += extractHaloSample(vUv + vec2(r1, 0.0) * sc) * 0.16;
+        halo += extractHaloSample(vUv - vec2(r1, 0.0) * sc) * 0.16;
+        halo += extractHaloSample(vUv + vec2(0.0, r1) * sc) * 0.16;
+        halo += extractHaloSample(vUv - vec2(0.0, r1) * sc) * 0.16;
+        halo += extractHaloSample(vUv + vec2(d2, d2) * sc) * 0.09;
+        halo += extractHaloSample(vUv + vec2(-d2, d2) * sc) * 0.09;
+        halo += extractHaloSample(vUv + vec2(d2, -d2) * sc) * 0.09;
+        halo += extractHaloSample(vUv + vec2(-d2, -d2) * sc) * 0.09;
+        halo *= (uFilmHalation * 1.70);
+        col = 1.0 - (1.0 - col) * (1.0 - clamp(halo, 0.0, 0.92));
+      }
+
+      if (uFilmGrain > 0.001) {
+        float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+        float midtoneWeight = mix(0.35, 1.0, sin(clamp(luma, 0.0, 1.0) * 3.14159265));
+        float refAspect = uResolution.x / max(1.0, uResolution.y);
+        vec2 grainCoord = (vUv * vec2(refAspect, 1.0) * 900.0) / 1.35;
+        float tSeed = fract(uTime * 0.17) * 100.0;
+        float gLuma = (valueNoise(grainCoord, tSeed) - 0.5) * 2.0;
+        vec3 gChroma = (hash33(vec3(floor(grainCoord), tSeed)) - 0.5) * 0.45;
+        col += (vec3(gLuma) + gChroma) * (uFilmGrain * 0.24) * midtoneWeight;
+      }
+
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }
+  `;
+
+  const FILM_LUT_LABELS = ["Film", "Portra", "800T", "Velvia", "HP5"];
+
   function getFilters() {
     return window.LIMINA_FILTERS || {};
   }
@@ -102,7 +236,7 @@
   // =========================================================================
   // ☆ 1. Persistent Camera & Filter State
   // =========================================================================
-  const DEFAULT_FORMAT_VERSION = 4;
+  const DEFAULT_FORMAT_VERSION = 5;
 
   const TUNED_DEFAULT_UNIFORMS_V4 = {
     backrooms: ["uWarp", "uGrain"],
@@ -116,6 +250,10 @@
     weirdcore: ["uWarp"],
     cyberpunk: ["uGlitch", "uBloom"],
     monochrome: ["uGrain"]
+  };
+
+  const TUNED_DEFAULT_UNIFORMS_V5 = {
+    backrooms: ["uStretch", "uBarrel", "uDiag", "uWarp", "uBleed", "uGrain", "uScanlines"]
   };
 
   const STAMP_ERAS = [
@@ -151,6 +289,10 @@
       resolution: "1080p",
       aspectRatio: "full",
       frameRate: "60p",
+      filmLut: 0,
+      filmLutStrength: 0.85,
+      filmHalation: 0.0,
+      filmGrain: 0.0,
       defaultsVersion: DEFAULT_FORMAT_VERSION,
       values: {}
     };
@@ -193,6 +335,24 @@
       if (typeof parsed.showGrid !== "boolean") parsed.showGrid = fallback.showGrid;
       if (typeof parsed.torchEnabled !== "boolean") parsed.torchEnabled = fallback.torchEnabled;
       if (typeof parsed.doubleTapGlitch !== "boolean") parsed.doubleTapGlitch = fallback.doubleTapGlitch;
+      if (typeof parsed.filmLut !== "number" || !Number.isInteger(parsed.filmLut) || parsed.filmLut < 0 || parsed.filmLut > 4) {
+        parsed.filmLut = fallback.filmLut;
+      }
+      if (typeof parsed.filmLutStrength !== "number" || Number.isNaN(parsed.filmLutStrength)) {
+        parsed.filmLutStrength = fallback.filmLutStrength;
+      } else {
+        parsed.filmLutStrength = Math.max(0, Math.min(1, parsed.filmLutStrength));
+      }
+      if (typeof parsed.filmHalation !== "number" || Number.isNaN(parsed.filmHalation)) {
+        parsed.filmHalation = fallback.filmHalation;
+      } else {
+        parsed.filmHalation = Math.max(0, Math.min(1, parsed.filmHalation));
+      }
+      if (typeof parsed.filmGrain !== "number" || Number.isNaN(parsed.filmGrain)) {
+        parsed.filmGrain = fallback.filmGrain;
+      } else {
+        parsed.filmGrain = Math.max(0, Math.min(1, parsed.filmGrain));
+      }
       if (!Array.isArray(parsed.favorites)) {
         parsed.favorites = [];
       } else {
@@ -208,6 +368,15 @@
       parsed.values = parsed.values || {};
       if (savedVer < 4) {
         for (const [filterId, uniforms] of Object.entries(TUNED_DEFAULT_UNIFORMS_V4)) {
+          if (!parsed.values[filterId] || !filters[filterId]) continue;
+          for (const u of uniforms) {
+            const ctrl = filters[filterId].controls.find((c) => c.uniform === u);
+            if (ctrl) parsed.values[filterId][u] = ctrl.default;
+          }
+        }
+      }
+      if (savedVer < 5) {
+        for (const [filterId, uniforms] of Object.entries(TUNED_DEFAULT_UNIFORMS_V5)) {
           if (!parsed.values[filterId] || !filters[filterId]) continue;
           for (const u of uniforms) {
             const ctrl = filters[filterId].controls.find((c) => c.uniform === u);
@@ -472,6 +641,17 @@
     const formatToggleBtn = document.getElementById("formatToggleBtn");
     const effectsTrayEl = document.getElementById("effects-tray");
     const formatTrayEl = document.getElementById("format-tray");
+    const filmTrayEl = document.getElementById("film-tray");
+    const railFilmBtn = document.getElementById("rail-film-btn");
+    const railFilmLabel = document.getElementById("rail-film-label");
+    const filmLutMixRow = document.getElementById("film-lut-mix-row");
+    const filmLutStrengthInput = document.getElementById("film-lut-strength");
+    const filmLutStrengthVal = document.getElementById("film-lut-strength-val");
+    const filmHalationInput = document.getElementById("film-halation");
+    const filmHalationVal = document.getElementById("film-halation-val");
+    const filmGrainInput = document.getElementById("film-grain");
+    const filmGrainVal = document.getElementById("film-grain-val");
+    const filmResetBtn = document.getElementById("film-reset-btn");
     const zoomPillEl = document.getElementById("zoom-pill");
     const zoomBarFillEl = document.getElementById("zoom-bar-fill");
     const zoomResetBtn = document.getElementById("zoom-reset-btn");
@@ -525,20 +705,38 @@
     }
 
     // -----------------------------------------------------------------------
-    // Save state helper
+    // Debounced save state helper (zero main-thread JSON lag on taps/drags)
     // -----------------------------------------------------------------------
-    function saveState() {
+    let saveDebounceTimer = null;
+    let stateDirty = false;
+
+    function flushSavedState() {
+      if (!stateDirty) return;
+      stateDirty = false;
+      window.clearTimeout(saveDebounceTimer);
+      saveDebounceTimer = null;
       try {
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-        if (savedBadgeEl) {
-          savedBadgeEl.classList.add("show");
-          window.clearTimeout(saveBadgeTimer);
-          saveBadgeTimer = window.setTimeout(() => savedBadgeEl.classList.remove("show"), 950);
-        }
       } catch {
         // Ignore storage quota errors
       }
     }
+
+    function saveState() {
+      stateDirty = true;
+      window.clearTimeout(saveDebounceTimer);
+      saveDebounceTimer = window.setTimeout(flushSavedState, 180);
+      if (savedBadgeEl) {
+        savedBadgeEl.classList.add("show");
+        window.clearTimeout(saveBadgeTimer);
+        saveBadgeTimer = window.setTimeout(() => savedBadgeEl.classList.remove("show"), 950);
+      }
+    }
+
+    window.addEventListener("pagehide", flushSavedState);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") flushSavedState();
+    });
 
     // -----------------------------------------------------------------------
     // WebGL initialization
@@ -633,6 +831,78 @@
 
     // Two alternating field textures for genuine 59.94 fields/s NTSC interlacing
     const fieldTextures = [createVideoTexture(), createVideoTexture()];
+
+    // Optional Real-Time Darkroom Film Post-Pass (LUT + Halation + Analog Grain)
+    let filmPost = null;
+    let filmFbo = null;
+    let filmTex = null;
+    let filmFboW = 0;
+    let filmFboH = 0;
+    let filmFboReady = false;
+
+    function getFilmPostProgram() {
+      if (filmPost) return filmPost;
+      const vs = compileShader(gl.VERTEX_SHADER, FILM_PASS_VS);
+      const fs = compileShader(gl.FRAGMENT_SHADER, FILM_PASS_FS);
+      if (!vs || !fs) return null;
+      const program = gl.createProgram();
+      gl.attachShader(program, vs);
+      gl.attachShader(program, fs);
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        console.error("Limina Film Post-Pass link error:", gl.getProgramInfoLog(program));
+        gl.deleteProgram(program);
+        return null;
+      }
+      filmPost = {
+        program,
+        posLoc: gl.getAttribLocation(program, "aPosition"),
+        uniforms: {
+          uSceneTex: gl.getUniformLocation(program, "uSceneTex"),
+          uResolution: gl.getUniformLocation(program, "uResolution"),
+          uTime: gl.getUniformLocation(program, "uTime"),
+          uFilmLut: gl.getUniformLocation(program, "uFilmLut"),
+          uFilmLutStrength: gl.getUniformLocation(program, "uFilmLutStrength"),
+          uFilmHalation: gl.getUniformLocation(program, "uFilmHalation"),
+          uFilmGrain: gl.getUniformLocation(program, "uFilmGrain")
+        }
+      };
+      return filmPost;
+    }
+
+    function ensureFilmFbo(w, h) {
+      if (filmFbo && filmTex && filmFboW === w && filmFboH === h) return filmFboReady;
+      const firstInit = !filmFbo;
+      if (!filmTex) filmTex = createVideoTexture();
+      gl.bindTexture(gl.TEXTURE_2D, filmTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      if (firstInit) {
+        filmFbo = gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER, filmFbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, filmTex, 0);
+        filmFboReady = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      }
+      if (filmFboReady) {
+        filmFboW = w;
+        filmFboH = h;
+      }
+      return filmFboReady;
+    }
+
+    // Warm-compile the Film post-pass during idle time so first tap has 0ms shader compile hitch
+    const scheduleIdlePrecompile = () => {
+      try {
+        getFilmPostProgram();
+      } catch {
+        // Ignore idle precompile errors
+      }
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(scheduleIdlePrecompile, { timeout: 1200 });
+    } else {
+      window.setTimeout(scheduleIdlePrecompile, 650);
+    }
 
     // -----------------------------------------------------------------------
     // Overlay, HUD & Rail Sync Helpers
@@ -1714,6 +1984,14 @@
             const curTex = fieldTextures[fieldParity];
             const prevTex = fieldTextures[1 - fieldParity];
 
+            const wantsFilmPass =
+              appState.filmLut > 0 || appState.filmHalation > 0.001 || appState.filmGrain > 0.001;
+            const filmProg = wantsFilmPass ? getFilmPostProgram() : null;
+            const useFilmPass = Boolean(filmProg && ensureFilmFbo(canvas.width, canvas.height));
+
+            gl.bindFramebuffer(gl.FRAMEBUFFER, useFilmPass ? filmFbo : null);
+            gl.viewport(0, 0, canvas.width, canvas.height);
+
             gl.useProgram(compiled.program);
             gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
             gl.enableVertexAttribArray(compiled.posLoc);
@@ -1776,6 +2054,25 @@
 
             gl.drawArrays(gl.TRIANGLES, 0, 6);
 
+            if (useFilmPass) {
+              gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+              gl.viewport(0, 0, canvas.width, canvas.height);
+              gl.useProgram(filmProg.program);
+              gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+              gl.enableVertexAttribArray(filmProg.posLoc);
+              gl.vertexAttribPointer(filmProg.posLoc, 2, gl.FLOAT, false, 0, 0);
+              gl.activeTexture(gl.TEXTURE0);
+              gl.bindTexture(gl.TEXTURE_2D, filmTex);
+              gl.uniform1i(filmProg.uniforms.uSceneTex, 0);
+              gl.uniform2f(filmProg.uniforms.uResolution, canvas.width, canvas.height);
+              gl.uniform1f(filmProg.uniforms.uTime, now * 0.001 + 10.0);
+              gl.uniform1f(filmProg.uniforms.uFilmLut, appState.filmLut);
+              gl.uniform1f(filmProg.uniforms.uFilmLutStrength, appState.filmLutStrength);
+              gl.uniform1f(filmProg.uniforms.uFilmHalation, appState.filmHalation);
+              gl.uniform1f(filmProg.uniforms.uFilmGrain, appState.filmGrain);
+              gl.drawArrays(gl.TRIANGLES, 0, 6);
+            }
+
             if (recording && recordingUsesStamp) {
               drawStampedFrame(now);
             }
@@ -1827,9 +2124,11 @@
     }
 
     function setOpenTray(trayName) {
-      openTray = trayName === "effects" || trayName === "format" ? trayName : null;
+      openTray =
+        trayName === "effects" || trayName === "format" || trayName === "film" ? trayName : null;
       if (effectsTrayEl) effectsTrayEl.hidden = openTray !== "effects";
       if (formatTrayEl) formatTrayEl.hidden = openTray !== "format";
+      if (filmTrayEl) filmTrayEl.hidden = openTray !== "film";
       if (effectsToggleBtn) {
         const open = openTray === "effects";
         effectsToggleBtn.classList.toggle("is-open", open);
@@ -1840,6 +2139,49 @@
         formatToggleBtn.classList.toggle("is-open", open);
         formatToggleBtn.setAttribute("aria-expanded", String(open));
       }
+      if (railFilmBtn) {
+        const open = openTray === "film";
+        railFilmBtn.classList.toggle("is-open", open);
+        railFilmBtn.setAttribute("aria-expanded", String(open));
+      }
+    }
+
+    const filmLutBtns = Array.from(document.querySelectorAll("[data-film-lut]"));
+
+    function updateFilmRailState() {
+      const lutIdx = appState.filmLut || 0;
+      const anyActive = lutIdx > 0 || appState.filmHalation > 0.001 || appState.filmGrain > 0.001;
+      if (railFilmBtn) {
+        railFilmBtn.classList.toggle("is-film-on", anyActive);
+        railFilmBtn.classList.toggle("is-off", !anyActive);
+      }
+      if (railFilmLabel) {
+        if (lutIdx > 0) railFilmLabel.textContent = FILM_LUT_LABELS[lutIdx] || "Film";
+        else if (anyActive) railFilmLabel.textContent = "Film On";
+        else railFilmLabel.textContent = "Film";
+      }
+    }
+
+    function updateFilmControlsUI() {
+      const lutIdx = appState.filmLut || 0;
+      const mixPct = Math.round((appState.filmLutStrength || 0) * 100);
+      const haloPct = Math.round((appState.filmHalation || 0) * 100);
+      const grainPct = Math.round((appState.filmGrain || 0) * 100);
+
+      for (const btn of filmLutBtns) {
+        const active = parseInt(btn.getAttribute("data-film-lut"), 10) === lutIdx;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      }
+
+      if (filmLutMixRow) filmLutMixRow.hidden = lutIdx === 0;
+      if (filmLutStrengthInput) filmLutStrengthInput.value = String(mixPct);
+      if (filmLutStrengthVal) filmLutStrengthVal.textContent = `${mixPct}%`;
+      if (filmHalationInput) filmHalationInput.value = String(haloPct);
+      if (filmHalationVal) filmHalationVal.textContent = `${haloPct}%`;
+      if (filmGrainInput) filmGrainInput.value = String(grainPct);
+      if (filmGrainVal) filmGrainVal.textContent = `${grainPct}%`;
+      updateFilmRailState();
     }
 
     function updateLatestThumb() {
@@ -2565,6 +2907,58 @@
       });
     }
 
+    if (railFilmBtn) {
+      railFilmBtn.addEventListener("click", () => {
+        setOpenTray(openTray === "film" ? null : "film");
+      });
+    }
+
+    for (const btn of filmLutBtns) {
+      btn.addEventListener("click", () => {
+        appState.filmLut = Math.max(0, Math.min(4, parseInt(btn.getAttribute("data-film-lut"), 10) || 0));
+        updateFilmControlsUI();
+        saveState();
+      });
+    }
+
+    if (filmLutStrengthInput) {
+      filmLutStrengthInput.addEventListener("input", () => {
+        appState.filmLutStrength = Math.max(0, Math.min(1, parseFloat(filmLutStrengthInput.value) / 100));
+        if (filmLutStrengthVal) filmLutStrengthVal.textContent = `${Math.round(appState.filmLutStrength * 100)}%`;
+      });
+      filmLutStrengthInput.addEventListener("change", saveState);
+    }
+
+    if (filmHalationInput) {
+      filmHalationInput.addEventListener("input", () => {
+        appState.filmHalation = Math.max(0, Math.min(1, parseFloat(filmHalationInput.value) / 100));
+        if (filmHalationVal) filmHalationVal.textContent = `${Math.round(appState.filmHalation * 100)}%`;
+        updateFilmRailState();
+      });
+      filmHalationInput.addEventListener("change", saveState);
+    }
+
+    if (filmGrainInput) {
+      filmGrainInput.addEventListener("input", () => {
+        appState.filmGrain = Math.max(0, Math.min(1, parseFloat(filmGrainInput.value) / 100));
+        if (filmGrainVal) filmGrainVal.textContent = `${Math.round(appState.filmGrain * 100)}%`;
+        updateFilmRailState();
+      });
+      filmGrainInput.addEventListener("change", saveState);
+    }
+
+    if (filmResetBtn) {
+      filmResetBtn.addEventListener("click", () => {
+        appState.filmLut = 0;
+        appState.filmLutStrength = 0.85;
+        appState.filmHalation = 0.0;
+        appState.filmGrain = 0.0;
+        updateFilmControlsUI();
+        saveState();
+        notify("Camera Film LUT, Halation & Grain reset.", "info", 1800);
+      });
+    }
+
     // Tap directly on the video canvas to dismiss an open tray, or double-tap for Glitch Kick
     canvas.addEventListener("click", () => {
       if (openTray) {
@@ -2672,11 +3066,53 @@
       btn.addEventListener("click", () => applyResolution(btn.getAttribute("data-quick-res"), false));
     });
 
-    function toggleAudio() {
+    let attachingMicPromise = null;
+
+    async function toggleAudio() {
       appState.audioEnabled = !appState.audioEnabled;
-      saveState();
       updatePreferenceControls();
-      if (sourceMode === "camera") startCamera();
+      saveState();
+
+      if (sourceMode !== "camera" || !currentStream) return;
+
+      const audioTracks = currentStream.getAudioTracks();
+      if (audioTracks.length > 0) {
+        // Instant 0ms hardware-free mute/unmute without restarting the camera video stream
+        audioTracks.forEach((track) => {
+          track.enabled = appState.audioEnabled;
+        });
+        return;
+      }
+
+      // If camera originally started muted without an audio track, lazily attach mic only
+      if (
+        appState.audioEnabled &&
+        !attachingMicPromise &&
+        navigator.mediaDevices &&
+        typeof navigator.mediaDevices.getUserMedia === "function"
+      ) {
+        attachingMicPromise = navigator.mediaDevices
+          .getUserMedia({ audio: true })
+          .then((micStream) => {
+            if (!currentStream || sourceMode !== "camera") {
+              micStream.getTracks().forEach((t) => t.stop());
+              return;
+            }
+            micStream.getAudioTracks().forEach((track) => {
+              track.enabled = appState.audioEnabled;
+              currentStream.addTrack(track);
+            });
+          })
+          .catch(() => {
+            appState.audioEnabled = false;
+            updatePreferenceControls();
+            saveState();
+            notify("Microphone permission denied.", "warning", 2200);
+          })
+          .finally(() => {
+            attachingMicPromise = null;
+          });
+      }
     }
 
     function cycleAudioFxMode() {
@@ -3011,6 +3447,7 @@
     renderTapesGallery();
     hydrateTapesFromDB();
     updatePreferenceControls();
+    updateFilmControlsUI();
     updateCaptureModeUI();
     window.requestAnimationFrame(render);
 

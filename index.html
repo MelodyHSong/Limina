@@ -24,10 +24,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>LIMINA — Found Footage Camera Studio</title>
 
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=43">
-  <link rel="apple-touch-icon" href="assets/logo.png?v=43">
-  <link rel="manifest" href="manifest.webmanifest?v=43">
-  <link rel="stylesheet" href="css/styles.css?v=43">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=47">
+  <link rel="apple-touch-icon" href="assets/logo.png?v=47">
+  <link rel="manifest" href="manifest.webmanifest?v=47">
+  <link rel="stylesheet" href="css/styles.css?v=47">
 </head>
 <body class="tab-camera">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -50,7 +50,7 @@
       <header class="pc-landing__hud">
         <div class="pc-landing__hud-left">
           <span class="pc-landing__channel">CH-00 // LIMINA</span>
-          <span class="pc-landing__meta-chip">V2.0.0</span>
+          <span class="pc-landing__meta-chip">V2.1.0</span>
           <span class="pc-landing__meta-chip">OFFLINE PWA</span>
         </div>
         <div class="pc-landing__hud-right">
@@ -624,6 +624,21 @@
             </span>
             <span class="rail-btn__label" id="rail-audiofx-label">FX Off</span>
           </button>
+
+          <button type="button" class="rail-btn rail-btn--hud-hide is-off" id="rail-film-btn" aria-label="Show or hide Film LUT, Halation, and Film Grain selector" aria-expanded="false" aria-controls="film-tray">
+            <span class="rail-btn__circle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="3" width="20" height="18" rx="2"></rect>
+                <line x1="7" y1="3" x2="7" y2="21"></line>
+                <line x1="17" y1="3" x2="17" y2="21"></line>
+                <line x1="2" y1="9" x2="7" y2="9"></line>
+                <line x1="2" y1="15" x2="7" y2="15"></line>
+                <line x1="17" y1="9" x2="22" y2="9"></line>
+                <line x1="17" y1="15" x2="22" y2="15"></line>
+              </svg>
+            </span>
+            <span class="rail-btn__label" id="rail-film-label">Film</span>
+          </button>
         </div>
 
         <!-- Bottom Floating Camera Controls -->
@@ -661,6 +676,39 @@
                   <button type="button" class="format-pill" data-quick-res="720p">720p</button>
                   <button type="button" class="format-pill is-active" data-quick-res="1080p">1080p</button>
                 </div>
+              </div>
+            </div>
+
+            <!-- Collapsible Darkroom Film Selector Tray (LUT, Halation & Film Grain) -->
+            <div class="camera-tray format-tray film-tray" id="film-tray" hidden aria-label="Camera Film LUT, Halation, and Grain Controls">
+              <div class="film-tray__head">
+                <span class="film-tray__title">FILM STOCK // DARKROOM</span>
+                <button type="button" class="film-tray__reset" id="film-reset-btn">Reset</button>
+              </div>
+              <div class="format-tray__row">
+                <span class="format-tray__label">LUT</span>
+                <div class="format-tray__pills" id="quick-film-lut-pills" role="group" aria-label="Film Stock LUT">
+                  <button type="button" class="format-pill is-active" data-film-lut="0">Off</button>
+                  <button type="button" class="format-pill" data-film-lut="1">Portra</button>
+                  <button type="button" class="format-pill" data-film-lut="2">800T</button>
+                  <button type="button" class="format-pill" data-film-lut="3">Velvia</button>
+                  <button type="button" class="format-pill" data-film-lut="4">HP5</button>
+                </div>
+              </div>
+              <div class="film-tray__slider-row" id="film-lut-mix-row" hidden>
+                <span class="format-tray__label">Mix</span>
+                <input type="range" class="film-tray__slider" id="film-lut-strength" min="0" max="100" step="1" value="85" aria-label="Film LUT Strength">
+                <span class="film-tray__val" id="film-lut-strength-val">85%</span>
+              </div>
+              <div class="film-tray__slider-row">
+                <span class="format-tray__label">Halo</span>
+                <input type="range" class="film-tray__slider" id="film-halation" min="0" max="100" step="1" value="0" aria-label="Film Halation">
+                <span class="film-tray__val" id="film-halation-val">0%</span>
+              </div>
+              <div class="film-tray__slider-row">
+                <span class="format-tray__label">Grain</span>
+                <input type="range" class="film-tray__slider" id="film-grain" min="0" max="100" step="1" value="0" aria-label="Film Grain">
+                <span class="film-tray__val" id="film-grain-val">0%</span>
               </div>
             </div>
           </div>
@@ -1207,7 +1255,7 @@ node scripts/sync-passcode.mjs</code></pre>
               <div class="doc-accordion__body">
                 <h4 class="doc-cat-heading">Liminal (6)</h4>
                 <ul class="feature-list" style="margin-top: 0;">
-                  <li><strong><code>CH-00</code> Backrooms VHS:</strong> Vertical stretch, barrel warp, jelly tape wave, YIQ chroma smear, scanlines &amp; grain.</li>
+                  <li><strong><code>CH-00</code> Backrooms VHS:</strong> Vertical stretch, barrel warp, diagonal distortion, YIQ chroma smear, separate VHS grain, optional jelly wave &amp; scanlines.</li>
                   <li><strong><code>PLR-37</code> Poolrooms:</strong> Submerged turquoise tile caustics, humid misty depth &amp; soft ceramic bloom.</li>
                   <li><strong><code>CAM-04</code> Sublevel CCTV:</strong> Wide security fisheye, rolling hum bar, low-light static &amp; green phosphor tint.</li>
                   <li><strong><code>ANL-96</code> Analog Horror:</strong> Crushed ink shadows, ghostly bleached highlights, horizontal VHS dropouts &amp; tape snow.</li>
@@ -1615,11 +1663,11 @@ SOFTWARE.</pre>
        ===================================================================== -->
   <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="js/dev-lock.js?v=43" defer></script>
-  <script src="js/filters.js?v=43" defer></script>
-  <script src="js/audio-fx.js?v=43" defer></script>
-  <script src="js/tapes-db.js?v=43" defer></script>
-  <script src="js/camera.js?v=43" defer></script>
-  <script src="js/main.js?v=43" defer></script>
+  <script src="js/dev-lock.js?v=47" defer></script>
+  <script src="js/filters.js?v=47" defer></script>
+  <script src="js/audio-fx.js?v=47" defer></script>
+  <script src="js/tapes-db.js?v=47" defer></script>
+  <script src="js/camera.js?v=47" defer></script>
+  <script src="js/main.js?v=47" defer></script>
 </body>
 </html>

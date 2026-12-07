@@ -8,7 +8,7 @@ All **29** real-time WebGL 1.0 shaders live in `js/filters.js` and are available
 
 | Filter ID | Display Name | Channel Code | Uniform Controls | Visual Signature |
 | :--- | :--- | :--- | :--- | :--- |
-| `backrooms` | **Backrooms VHS** | `CH-00` | `uStretch`, `uBarrel`, `uDiag`, `uWarp`, `uBleed`, `uGrain` | Authentic analog VHS tape tracking, subtle barrel & diagonal skew (`uDiag`), chroma bleed, and low-light grain. |
+| `backrooms` | **Backrooms VHS** | `CH-00` | `uStretch`, `uBarrel`, `uDiag`, `uWarp`, `uBleed`, `uGrain`, `uScanlines` | Tall liminal VHS optics (`1.50` stretch, `1.00` barrel, `0.95` diagonal skew), chroma bleed & halo, plus separate VHS Grain and opt-in Scanlines (`0.00` default). |
 | `poolrooms` | **Poolrooms** | `PLR-37` | `uCaustic`, `uMist`, `uGlow` | Dreamy tile-water caustic shimmer, humid depth mist, and soft aqua highlight glow. |
 | `cctv` | **Sublevel CCTV** | `CAM-04` | `uFisheye`, `uTint`, `uNoise`, `uContrast` | Wide security-camera fisheye lens, surveillance green/amber tint, crisp contrast, and sensor noise. |
 | `analoghorror` | **Analog Horror** | `ANL-96` | `uDread`, `uDropout`, `uNoise` | Crushed shadows, unsettling high-contrast tone curve, random horizontal tape dropouts, and heavy static. |
