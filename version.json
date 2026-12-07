@@ -1,5 +1,5 @@
 {
-  "version": "2.1.0-exp",
-  "build": "2026-12-07.46",
-  "notes": "Experimental Camera responsiveness overhaul: instant 0ms mic mute/unmute without restarting camera video, idle Film shader pre-compilation, 70% faster 8-tap Halation bloom, debounced localStorage saves, targeted slider UI updates, and zero live-canvas backdrop-filter blur lag on camera trays & right rail."
+  "version": "2.1.0",
+  "build": "2026-12-07.47",
+  "notes": "Limina v2.1.0 — Backrooms VHS shader overhaul (Vert Stretch 1.50, Lens Barrel 1.00, Diag Distortion 0.95, Jelly & Tape Wave 0.00, Chroma Bleed 1.00, separate VHS Grain & Scanlines 0.00 sliders); real-time Live Camera Darkroom Film Selector (Portra 400, CineStill 800T, Velvia 50, HP5 B&W LUTs + Halation + Analog Film Grain baked into photos & videos); and major camera responsiveness upgrades (instant 0ms mic mute, idle Film shader precompile, faster 8-tap Halation, debounced state saves & zero-blur trays)."
 }
