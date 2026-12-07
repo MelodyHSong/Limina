@@ -1,5 +1,5 @@
 {
-  "version": "2.2.0-dev",
-  "build": "2026-12-07.51",
-  "notes": "Fix iOS Safari & Standalone PWA cold-launch bottom viewport gap using 100lvh standalone shell lock, live visualViewport --app-vh settling for Safari tabs, and matching Darkroom // 3D shell height."
+  "version": "2.2.0",
+  "build": "2026-12-07.52",
+  "notes": "Limina v2.2.0 — FX Lab Live Slider Preview overhaul (locked split-pane preview, Presets | Sliders sub-tabs, built-in offline Liminal Corridor Sample Room, Hold RAW comparison & double-tap slider reset); Backrooms VHS granular stretch controls (Anamorphic 1.50, Vertical 0.00 & bi-directional Aspect Stretch H <-> V); and iOS Safari / Standalone PWA cold-launch 100lvh bottom viewport fix."
 }
