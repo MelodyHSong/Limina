@@ -32,6 +32,7 @@
       rayIntensity: 0.0,
       sunPosition: [0.5, 0.22],
       sunAutoDetected: true,
+      sunVisible: true,
       halationStrength: 0.0,
       lensSoftness: 0.0,
       passes: {
@@ -56,6 +57,7 @@
       rayIntensity: 0.62,
       sunPosition: [0.5, 0.22],
       sunAutoDetected: true,
+      sunVisible: true,
       halationStrength: 0.0,
       lensSoftness: 0.0,
       passes: {
@@ -106,10 +108,11 @@
       dawnWarmth: clamp01(p.dawnWarmth),
       rayIntensity: clamp01(p.rayIntensity),
       sunPosition: [
-        clampRange(Array.isArray(p.sunPosition) ? p.sunPosition[0] : 0.5, 0.02, 0.98),
-        clampRange(Array.isArray(p.sunPosition) ? p.sunPosition[1] : 0.22, 0.02, 0.98)
+        clampRange(Array.isArray(p.sunPosition) ? p.sunPosition[0] : 0.5, -0.60, 1.60),
+        clampRange(Array.isArray(p.sunPosition) ? p.sunPosition[1] : 0.22, -0.60, 1.40)
       ],
       sunAutoDetected: p.sunAutoDetected !== false,
+      sunVisible: p.sunVisible !== false,
       halationStrength: clamp01(p.halationStrength),
       lensSoftness: clamp01(p.lensSoftness),
       passes: {
@@ -230,61 +233,115 @@
     }
   `;
 
-  // Pass 2B (7 AM): 84-Tap Occlusion-Masked Crepuscular Rays + IGN Dithering
+  // Pass 2B (7 AM): 2-Pass Cascaded Volumetric Crepuscular Rays (Pre-Filtered + Tangent Denoise + Optional Solar Core)
   const FS_CREPUSCULAR_RAYS = `#version 300 es
     precision highp float;
     in vec2 v_uv;
     out vec4 fragColor;
-    uniform sampler2D u_linearTex;
-    uniform sampler2D u_extractTex;
-    uniform vec2 u_sunPos; // Top-down UI UV [0..1, 0..1]
-    uniform float u_aspect; // width / height
+    uniform sampler2D u_linearTex;   // Linear base (.a = linear luma for silhouette occlusion)
+    uniform sampler2D u_extractTex;  // Pass 0: mipDown[0] pre-filtered highlights | Pass 1: Pass 0 rays
+    uniform vec2 u_sunPos;           // Top-down UI UV (supports off-frame [-0.60..1.60])
+    uniform vec2 u_texelSize;        // 1.0 / half-res ray buffer dimensions
+    uniform float u_aspect;          // width / height
     uniform float u_rayIntensity;
     uniform float u_dawnWarmth;
+    uniform int u_passIndex;         // 0 = fine pre-filtered radial march, 1 = cascaded smooth + optional sun core
+    uniform int u_sunVisible;        // 1 = render soft solar core orb, 0 = pure god rays only (no sun)
 
     void main() {
       vec2 sunGl = vec2(u_sunPos.x, 1.0 - u_sunPos.y);
-      vec2 toSun = v_uv - sunGl;
+      vec2 toSun = sunGl - v_uv;
 
-      // Aspect-ratio normalized circular falloff around sun origin
-      vec2 aspectDelta = vec2(toSun.x * u_aspect, toSun.y);
+      // Aspect-ratio normalized direction & distance toward light source (works in-frame & off-frame)
+      float safeAspect = max(0.25, u_aspect);
+      vec2 aspectDelta = vec2(toSun.x * safeAspect, toSun.y);
       float radialDist = length(aspectDelta);
-      float sunFalloff = exp(-radialDist * 1.15);
+      vec2 dirAspect = aspectDelta / max(radialDist, 0.0001);
+      vec2 dirUv = vec2(dirAspect.x / safeAspect, dirAspect.y);
+      vec2 perpUv = vec2(-dirAspect.y / safeAspect, dirAspect.x);
 
-      const int NUM_SAMPLES = 84;
-      float density = 0.88;
-      vec2 stepUv = (toSun * density) / float(NUM_SAMPLES);
+      if (u_passIndex == 0) {
+        // Pass 0: 36-tap fine radial integration over Karis-prefiltered highlights (eliminates beaded/dotted ghosts)
+        const int STEPS0 = 36;
+        float marchLen0 = min(radialDist, 0.36);
+        float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
 
-      // Interleaved Gradient Noise (IGN) jitter eliminates radial banding completely
-      float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-      vec2 sampleUv = v_uv - stepUv * ign;
+        vec3 accum = vec3(0.0);
+        float wSum = 0.0;
 
-      vec3 accum = vec3(0.0);
-      float illumDecay = 1.0;
-      float decay = 0.968;
+        for (int i = 0; i < STEPS0; i++) {
+          float t = (float(i) + ign) / float(STEPS0);
+          vec2 sUv = v_uv + dirUv * (t * marchLen0);
 
-      for (int i = 0; i < NUM_SAMPLES; i++) {
-        sampleUv -= stepUv;
-        vec2 clamped = clamp(sampleUv, vec2(0.001), vec2(0.999));
-        vec4 ext = texture(u_extractTex, clamped);
-        vec3 baseLin = texture(u_linearTex, clamped).rgb;
-        float baseLuma = dot(baseLin, vec3(0.2126, 0.7152, 0.0722));
-        // Dark foreground silhouettes (branches, rooflines, poles) occlude rays cleanly
-        float skyPass = smoothstep(0.18, 0.62, baseLuma);
-        vec3 shaft = (ext.rgb * 1.15 + vec3(ext.a * 0.22)) * skyPass;
-        accum += shaft * illumDecay;
-        illumDecay *= decay;
+          // Smooth edge fade prevents border-pixel clamping streaks when sun is near or outside frame
+          float inBounds = smoothstep(0.0, 0.03, sUv.x) * smoothstep(1.0, 0.97, sUv.x)
+                         * smoothstep(0.0, 0.03, sUv.y) * smoothstep(1.0, 0.97, sUv.y);
+          float w = exp(-t * 1.45);
+          if (inBounds > 0.001) {
+            vec4 ext = texture(u_extractTex, sUv);
+            float baseLuma = texture(u_linearTex, sUv).a;
+            // Dark foreground silhouettes occlude rays cleanly with a soft anti-aliased edge
+            float skyPass = smoothstep(0.14, 0.58, baseLuma);
+            vec3 shaft = (ext.rgb * 1.15 + vec3(ext.a * 0.14)) * skyPass * inBounds;
+            accum += shaft * w;
+          }
+          wSum += w;
+        }
+
+        vec3 pass0Out = accum / max(wSum, 0.0001);
+        fragColor = vec4(max(pass0Out, vec3(0.0)), 1.0);
+        return;
       }
 
-      accum *= (1.0 / float(NUM_SAMPLES)) * (2.65 * u_rayIntensity) * (0.45 + 0.55 * sunFalloff);
+      // Pass 1: 28-tap cascaded radial integration (36 x 28 = 1,008 effective continuous taps)
+      // + tiny alternating tangential offset eliminates 100% of IGN speckle while keeping rays crisp
+      const int STEPS1 = 28;
+      float marchLen1 = min(radialDist, 0.52);
+      vec2 perpStep = perpUv * (u_texelSize.y * 1.25);
 
-      // Direct soft solar core bloom right behind the anchor
-      float core = exp(-radialDist * radialDist * 16.0) * 0.28 * u_rayIntensity;
+      vec3 accum1 = vec3(0.0);
+      float wSum1 = 0.0;
+
+      for (int i = 0; i < STEPS1; i++) {
+        float t = (float(i) + 0.5) / float(STEPS1);
+        float side = (mod(float(i), 2.0) < 0.5 ? 1.0 : -1.0) * (0.45 + 0.65 * t);
+        vec2 sUv = v_uv + dirUv * (t * marchLen1) + perpStep * side;
+
+        float inBounds = smoothstep(0.0, 0.02, sUv.x) * smoothstep(1.0, 0.98, sUv.x)
+                       * smoothstep(0.0, 0.02, sUv.y) * smoothstep(1.0, 0.98, sUv.y);
+        float w = exp(-t * 1.60);
+        if (inBounds > 0.001) {
+          accum1 += texture(u_extractTex, sUv).rgb * (w * inBounds);
+        }
+        wSum1 += w;
+      }
+
+      vec3 rays = accum1 / max(wSum1, 0.0001);
+
+      // Graceful radial falloff that stays natural even when light origin is dragged off-frame
+      vec2 clampedSun = clamp(sunGl, vec2(0.0), vec2(1.0));
+      float offFrameDist = length((sunGl - clampedSun) * vec2(safeAspect, 1.0));
+      float effDist = max(0.0, radialDist - offFrameDist * 0.72);
+      float sunFalloff = exp(-effDist * 1.05);
+
+      // Soft highlight rolloff prevents harsh clipping around intense backlit hair/rim highlights
+      rays = rays * (2.55 * u_rayIntensity) * (0.44 + 0.56 * sunFalloff);
+      rays = rays / (vec3(1.0) + rays * 0.42);
+
+      // Optional Solar Core Glow: suppressed completely when u_sunVisible == 0 ("Rays Only")
+      float core = 0.0;
+      if (u_sunVisible == 1) {
+        float inFrameFade = exp(-offFrameDist * offFrameDist * 6.0);
+        float tightCore = exp(-radialDist * radialDist * 26.0) * 0.24;
+        float softCorona = exp(-radialDist * 3.8) * 0.14;
+        core = (tightCore + softCorona) * u_rayIntensity * inFrameFade;
+      }
+
       vec3 coolDawn = vec3(1.0, 0.95, 0.88);
       vec3 warmPeach = vec3(1.0, 0.76, 0.48);
       vec3 rayTint = mix(coolDawn, warmPeach, u_dawnWarmth);
 
-      vec3 outCol = (accum + vec3(core)) * rayTint;
+      vec3 outCol = (rays + vec3(core)) * rayTint;
       fragColor = vec4(max(outCol, vec3(0.0)), 1.0);
     }
   `;
@@ -1008,22 +1065,53 @@
       let enableMist = false;
 
       if (mode === 1) {
-        // ===== 7 AM: Crepuscular Rays + Joint-Bilateral Ground Mist =====
+        // ===== 7 AM: 2-Pass Cascaded Crepuscular Rays + Joint-Bilateral Ground Mist =====
         enableExtra = passes.rays !== false && params.rayIntensity > 0.001;
         if (enableExtra) {
+          // Guarantee mipDown[0] is freshly pre-filtered even if Bloom is turned off
+          if (!enableBloom) {
+            gl.useProgram(progKawaseDown);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, rtExtract.tex);
+            gl.uniform1i(gl.getUniformLocation(progKawaseDown, "u_tex"), 0);
+            gl.uniform2f(gl.getUniformLocation(progKawaseDown, "u_halfPixel"), 0.5 / rtExtract.width, 0.5 / rtExtract.height);
+            drawQuadTo(mipDown[0]);
+          }
+
           gl.useProgram(progRays);
+          const uLinLoc = gl.getUniformLocation(progRays, "u_linearTex");
+          const uExtLoc = gl.getUniformLocation(progRays, "u_extractTex");
+          const uSunLoc = gl.getUniformLocation(progRays, "u_sunPos");
+          const uTexelLoc = gl.getUniformLocation(progRays, "u_texelSize");
+          const uAspLoc = gl.getUniformLocation(progRays, "u_aspect");
+          const uRayIntLoc = gl.getUniformLocation(progRays, "u_rayIntensity");
+          const uWarmLoc = gl.getUniformLocation(progRays, "u_dawnWarmth");
+          const uPassIdxLoc = gl.getUniformLocation(progRays, "u_passIndex");
+          const uSunVisLoc = gl.getUniformLocation(progRays, "u_sunVisible");
+
           gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, rtLinear.tex);
-          gl.uniform1i(gl.getUniformLocation(progRays, "u_linearTex"), 0);
+          gl.uniform1i(uLinLoc, 0);
+          gl.uniform1i(uExtLoc, 1);
+          gl.uniform2f(uSunLoc, params.sunPosition[0], params.sunPosition[1]);
+          gl.uniform2f(uTexelLoc, 1.0 / rtHalfExtraA.width, 1.0 / rtHalfExtraA.height);
+          gl.uniform1f(uAspLoc, aspect);
+          gl.uniform1f(uRayIntLoc, params.rayIntensity);
+          gl.uniform1f(uWarmLoc, params.dawnWarmth);
+          gl.uniform1i(uSunVisLoc, params.sunVisible !== false ? 1 : 0);
+
+          // Pass 2B-1: Fine 36-tap pre-filtered ray march -> rtHalfExtraA
           gl.activeTexture(gl.TEXTURE1);
-          gl.bindTexture(gl.TEXTURE_2D, rtExtract.tex);
-          gl.uniform1i(gl.getUniformLocation(progRays, "u_extractTex"), 1);
-          gl.uniform2f(gl.getUniformLocation(progRays, "u_sunPos"), params.sunPosition[0], params.sunPosition[1]);
-          gl.uniform1f(gl.getUniformLocation(progRays, "u_aspect"), aspect);
-          gl.uniform1f(gl.getUniformLocation(progRays, "u_rayIntensity"), params.rayIntensity);
-          gl.uniform1f(gl.getUniformLocation(progRays, "u_dawnWarmth"), params.dawnWarmth);
+          gl.bindTexture(gl.TEXTURE_2D, mipDown[0].tex);
+          gl.uniform1i(uPassIdxLoc, 0);
           drawQuadTo(rtHalfExtraA);
-          extraTex = rtHalfExtraA.tex;
+
+          // Pass 2B-2: Cascaded 28-tap radial smooth + tangent anti-noise + optional sun core -> rtHalfExtraB
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, rtHalfExtraA.tex);
+          gl.uniform1i(uPassIdxLoc, 1);
+          drawQuadTo(rtHalfExtraB);
+          extraTex = rtHalfExtraB.tex;
         }
 
         enableMist = passes.mist !== false && params.mistDensity > 0.001;

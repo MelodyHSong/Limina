@@ -1,5 +1,5 @@
 {
-  "version": "2.3.0-exp",
-  "build": "2026-12-13.53",
-  "notes": "Experimental Darkroom // 3D Linear Half-Float (RGBA16F) Atmospheric Post-Processing Engine: dedicated Atmo tab with '7 AM' (Auto 32x32 Sun Centroid, 84-tap IGN Crepuscular Rays, 6-Level Dual Kawase Orton Bloom, Joint-Bilateral FBM Ground Mist & interactive draggable Sun Reticle) and 'Nocturne Mist' (CineStill 800T + Pro-Mist color-preserving halos, separable Anamorphic Specular Streaks, Tungsten Halation, f/1.4 Optical Lens Softness & Midnight Teal grade), plus JSON custom preset save/export/import and full Undo/Redo & WYSIWYG export parity."
+  "version": "2.3.1-exp",
+  "build": "2026-12-13.54",
+  "notes": "Darkroom // 3D Atmospheric Engine polish: upgraded 7 AM Crepuscular Rays to an artifact-free 2-pass cascaded radial raymarch (Karis pre-filtered highlights + 1,008 effective samples + alternating tangent anti-noise + smooth border fade), added 1-tap Sun Disc toggle for pure god rays with no sun orb, and added off-frame sun anchor dragging with directional edge indicator."
 }

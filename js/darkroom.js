@@ -1759,18 +1759,42 @@
   function updateSunReticlePosition() {
     if (!state.atmo) return;
     const [sx, sy] = state.atmo.sunPosition || [0.5, 0.22];
+    const isOffFrame = sx < 0.0 || sx > 1.0 || sy < 0.0 || sy > 1.0;
+    const sunOn = state.atmo.sunVisible !== false;
+
     if (atmoSunCoordsEl) {
-      const modeTag = state.atmo.sunAutoDetected ? "AUTO" : "MANUAL";
+      const modeTag = isOffFrame
+        ? "OFF-FRAME"
+        : !sunOn
+          ? "RAYS ONLY"
+          : state.atmo.sunAutoDetected
+            ? "AUTO"
+            : "MANUAL";
       atmoSunCoordsEl.textContent = `${modeTag} ${Math.round(sx * 100)}% · ${Math.round(sy * 100)}%`;
     }
     if (sunReticleEl) {
       const visible = state.atmo.enabled && state.atmo.presetId === "7am" && showSunReticle && !state.holdRaw;
       sunReticleEl.hidden = !visible;
-      sunReticleEl.style.left = `${sx * 100}%`;
-      sunReticleEl.style.top = `${sy * 100}%`;
+      // Keep handle clamped inside canvas edges when dragged off-frame so user can always grab it back
+      const clampedX = Math.max(0.03, Math.min(0.97, sx));
+      const clampedY = Math.max(0.03, Math.min(0.97, sy));
+      sunReticleEl.style.left = `${clampedX * 100}%`;
+      sunReticleEl.style.top = `${clampedY * 100}%`;
+      sunReticleEl.classList.toggle("is-offframe", isOffFrame);
+      sunReticleEl.classList.toggle("is-no-sun", !sunOn);
+      if (isOffFrame) {
+        const angleDeg = (Math.atan2(sy - clampedY, sx - clampedX) * 180) / Math.PI;
+        sunReticleEl.style.setProperty("--off-angle", `${angleDeg.toFixed(1)}deg`);
+      }
     }
     if (sunReticleLabelEl) {
-      sunReticleLabelEl.textContent = state.atmo.sunAutoDetected ? "SUN · AUTO" : "SUN";
+      if (isOffFrame) {
+        sunReticleLabelEl.textContent = sunOn ? "OFF-FRAME" : "OFF · RAYS";
+      } else if (!sunOn) {
+        sunReticleLabelEl.textContent = "RAYS ONLY";
+      } else {
+        sunReticleLabelEl.textContent = state.atmo.sunAutoDetected ? "SUN · AUTO" : "SUN";
+      }
     }
   }
 
@@ -1825,6 +1849,14 @@
     setPct("ctrl-atmo-halationStrength", "val-atmo-halationStrength", a.halationStrength);
     setPct("ctrl-atmo-lensSoftness", "val-atmo-lensSoftness", a.lensSoftness);
     setPct("ctrl-atmo-shadowFloorN", "val-atmo-shadowFloorN", a.shadowFloor);
+
+    // Sun Disc toggle button state
+    const btnSunVis = document.getElementById("btn-atmo-toggle-sun");
+    if (btnSunVis) {
+      const sunOn = a.sunVisible !== false;
+      btnSunVis.classList.toggle("active", sunOn);
+      btnSunVis.setAttribute("aria-pressed", String(sunOn));
+    }
 
     // Pass toggle chips
     const passes = a.passes || {};
@@ -1942,6 +1974,17 @@
     });
   }
 
+  const btnToggleSun = document.getElementById("btn-atmo-toggle-sun");
+  if (btnToggleSun) {
+    btnToggleSun.addEventListener("click", () => {
+      if (!state.atmo) return;
+      state.atmo.sunVisible = !(state.atmo.sunVisible !== false);
+      syncAtmoUI();
+      pushHistory();
+      showToast(state.atmo.sunVisible ? "Sun disc glow enabled" : "Sun disc hidden — God rays only");
+    });
+  }
+
   const btnToggleReticle = document.getElementById("btn-atmo-toggle-reticle");
   if (btnToggleReticle) {
     btnToggleReticle.addEventListener("click", () => {
@@ -1966,8 +2009,8 @@
       if (!draggingSunReticle || !state.atmo) return;
       const rect = displayCanvas.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
-      const u = Math.max(0.02, Math.min(0.98, (e.clientX - rect.left) / rect.width));
-      const v = Math.max(0.02, Math.min(0.98, (e.clientY - rect.top) / rect.height));
+      const u = Math.max(-0.6, Math.min(1.6, (e.clientX - rect.left) / rect.width));
+      const v = Math.max(-0.6, Math.min(1.4, (e.clientY - rect.top) / rect.height));
       state.atmo.sunPosition = [u, v];
       state.atmo.sunAutoDetected = false;
       updateSunReticlePosition();
