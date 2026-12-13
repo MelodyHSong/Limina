@@ -35,6 +35,7 @@
       sunVisible: true,
       halationStrength: 0.0,
       lensSoftness: 0.0,
+      neonPop: 0.0,
       passes: {
         rays: true,
         bloom: true,
@@ -60,6 +61,7 @@
       sunVisible: true,
       halationStrength: 0.0,
       lensSoftness: 0.0,
+      neonPop: 0.0,
       passes: {
         rays: true,
         bloom: true,
@@ -82,8 +84,10 @@
       rayIntensity: 0.0,
       sunPosition: [0.5, 0.22],
       sunAutoDetected: true,
+      sunVisible: false,
       halationStrength: 0.68,
       lensSoftness: 0.46,
+      neonPop: 0.0,
       passes: {
         rays: false,
         bloom: true,
@@ -92,14 +96,44 @@
         streaks: true,
         softness: true
       }
+    },
+    "3am": {
+      version: 1,
+      presetId: "3am",
+      enabled: true,
+      bloomIntensity: 0.78,
+      bloomRadius: 0.76,
+      gradeStrength: 0.78,
+      shadowFloor: 0.64,
+      mistDensity: 0.62,
+      dawnWarmth: 0.0,
+      rayIntensity: 0.0,
+      sunPosition: [0.5, 0.22],
+      sunAutoDetected: true,
+      sunVisible: false,
+      halationStrength: 0.0,
+      lensSoftness: 0.34,
+      neonPop: 0.74,
+      passes: {
+        rays: false,
+        bloom: true,
+        mist: true,
+        halation: false,
+        streaks: false,
+        softness: true
+      }
     }
   };
 
   function cloneParams(p) {
+    const validPreset =
+      p.presetId === "7am" || p.presetId === "nocturne-mist" || p.presetId === "3am"
+        ? p.presetId
+        : "none";
     return {
       version: 1,
-      presetId: p.presetId === "7am" || p.presetId === "nocturne-mist" ? p.presetId : "none",
-      enabled: p.presetId === "7am" || p.presetId === "nocturne-mist" ? Boolean(p.enabled !== false) : false,
+      presetId: validPreset,
+      enabled: validPreset !== "none" ? Boolean(p.enabled !== false) : false,
       bloomIntensity: clamp01(p.bloomIntensity),
       bloomRadius: clamp01(p.bloomRadius),
       gradeStrength: clamp01(p.gradeStrength),
@@ -115,6 +149,7 @@
       sunVisible: p.sunVisible !== false,
       halationStrength: clamp01(p.halationStrength),
       lensSoftness: clamp01(p.lensSoftness),
+      neonPop: p.neonPop !== undefined ? clamp01(p.neonPop) : (validPreset === "3am" ? 0.74 : 0.0),
       passes: {
         rays: p.passes ? p.passes.rays !== false : true,
         bloom: p.passes ? p.passes.bloom !== false : true,
@@ -184,13 +219,15 @@
     uniform sampler2D u_linearTex;
     uniform float u_threshold;
     uniform float u_knee;
-    uniform int u_mode; // 1 = 7 AM, 2 = Nocturne Mist
+    uniform int u_mode; // 1 = 7 AM, 2 = Nocturne Mist, 3 = 3 AM Deep Fog
 
     void main() {
       vec3 lin = texture(u_linearTex, v_uv).rgb;
       float luma = dot(lin, vec3(0.2126, 0.7152, 0.0722));
       float peak = max(lin.r, max(lin.g, lin.b));
-      float metric = u_mode == 2 ? mix(luma, peak, 0.62) : mix(luma, peak, 0.35);
+      float metric = u_mode == 3 ? mix(luma, peak, 0.80)
+                   : u_mode == 2 ? mix(luma, peak, 0.62)
+                   : mix(luma, peak, 0.35);
 
       float soft = clamp(metric - u_threshold + u_knee, 0.0, 2.0 * u_knee);
       soft = (soft * soft) / max(0.0001, 4.0 * u_knee);
@@ -199,12 +236,12 @@
 
       vec3 extracted = lin * weight;
 
-      if (u_mode == 2) {
-        // Color-preserving Pro-Mist core boost: keep saturated reds/ambers/cyans rich
+      if (u_mode == 2 || u_mode == 3) {
+        // Color-preserving neon/Pro-Mist core boost: keeps red signals, amber arches & emerald signs vivid
         float maxC = max(extracted.r, max(extracted.g, extracted.b));
         float minC = min(extracted.r, min(extracted.g, extracted.b));
         float sat = (maxC - minC) / max(maxC, 0.0001);
-        extracted *= (1.0 + sat * 0.55);
+        extracted *= (1.0 + sat * (u_mode == 3 ? 0.78 : 0.55));
       }
 
       float mask = clamp(smoothstep(u_threshold * 0.82, u_threshold + u_knee * 1.45, metric), 0.0, 1.0);
@@ -458,7 +495,7 @@
     }
   `;
 
-  // Pass 4A (7 AM): Horizon-Weighted Multi-Octave FBM Ground Mist + Luminance Joint-Bilateral Filter
+  // Pass 4A (7 AM Dawn Mist & 3 AM Nocturnal Enveloping Fog): FBM + Luminance Joint-Bilateral Filter
   const FS_GROUND_MIST = `#version 300 es
     precision highp float;
     in vec2 v_uv;
@@ -468,6 +505,7 @@
     uniform float u_aspect;
     uniform float u_mistDensity;
     uniform float u_dawnWarmth;
+    uniform int u_mode;    // 1 = 7 AM Dawn Ground Mist, 3 = 3 AM Nocturnal Enveloping Fog
 
     float hash21(vec2 p) {
       p = fract(p * vec2(123.34, 456.21));
@@ -499,7 +537,18 @@
     }
 
     float computeRawMist(vec2 uv) {
-      // Upright FBO coordinates: y = 0 is bottom foreground, y = 1 is top sky.
+      if (u_mode == 3) {
+        // 3 AM Nocturnal Enveloping Fog: thick organic mist filling mid-to-upper atmosphere,
+        // tapering off the immediate bottom foreground road so silhouettes stay grounded
+        float vertEnv = smoothstep(0.04, 0.36, uv.y) * mix(0.72, 1.0, smoothstep(0.98, 0.42, uv.y));
+        vec2 noiseUv = vec2(uv.x * u_aspect, uv.y) * vec2(1.45, 2.05);
+        float n1 = fbm(noiseUv);
+        float n2 = fbm(noiseUv * 2.15 + vec2(n1 * 0.65, -n1 * 0.45));
+        float billow = smoothstep(0.18, 0.88, n1 * 0.64 + n2 * 0.36);
+        return vertEnv * mix(0.46, 1.0, billow);
+      }
+
+      // 7 AM Upright FBO coordinates: y = 0 is bottom foreground, y = 1 is top sky.
       // Lower-midground horizon envelope peaks around y = 0.28..0.42
       float horizonCenter = 0.34;
       float spread = mix(0.24, 0.38, u_mistDensity);
@@ -544,7 +593,22 @@
 
       float filteredMist = mistAccum / max(wAccum, 0.0001);
 
-      // Foreground contour resistance: dark, crisp-edged foreground objects reject fog wash
+      if (u_mode == 3) {
+        // 3 AM Silhouette protection: ink-black foreground objects & crisp contours stay dark and sharp
+        float darkFgMask = smoothstep(0.012, 0.15, centerLuma);
+        float contourResist = 1.0 - smoothstep(0.14, 0.72, edgeEnergy) * 0.68;
+        float fogMask = filteredMist * mix(0.10, 1.0, darkFgMask) * contourResist;
+
+        // Deep abyssal petrol-teal ambient fog base (gets illuminated from within by wide light scatter in Composite)
+        vec3 deepPetrolFog = vec3(0.012, 0.072, 0.092);
+        vec3 midCyanFog = vec3(0.032, 0.155, 0.185);
+        vec3 fogCol = mix(deepPetrolFog, midCyanFog, smoothstep(0.06, 0.42, centerLuma));
+        float strength = clamp(fogMask * u_mistDensity * 0.85, 0.0, 0.90);
+        fragColor = vec4(fogCol * strength, strength);
+        return;
+      }
+
+      // 7 AM Foreground contour resistance: dark, crisp-edged foreground objects reject fog wash
       float darkFgMask = smoothstep(0.025, 0.24, centerLuma);
       float contourResist = 1.0 - smoothstep(0.18, 0.85, edgeEnergy) * 0.62;
       float mistMask = filteredMist * mix(0.32, 1.0, darkFgMask) * contourResist;
@@ -604,10 +668,10 @@
 
     uniform sampler2D u_baseTex;      // Linearized (or optically softened) base
     uniform sampler2D u_bloomInner;   // Tight Dual Kawase mipUp[0]
-    uniform sampler2D u_bloomOuter;   // Wide Dual Kawase mipUp[3]
-    uniform sampler2D u_extraTex;     // 7 AM: Crepuscular Rays | Nocturne: Streaks + Halation
-    uniform sampler2D u_mistTex;      // 7 AM: Joint-Bilateral Ground Mist
-    uniform int u_mode;               // 1 = 7 AM, 2 = Nocturne Mist
+    uniform sampler2D u_bloomOuter;   // Wide Dual Kawase mipUp[3] (or mipUp[2] for 3 AM)
+    uniform sampler2D u_extraTex;     // 7 AM: Crepuscular Rays | Nocturne: Streaks+Halation | 3 AM: mipUp[4] Ultra-Wide Fog Scatter
+    uniform sampler2D u_mistTex;      // 7 AM: Ground Mist | 3 AM: Nocturnal Enveloping Fog
+    uniform int u_mode;               // 1 = 7 AM, 2 = Nocturne Mist, 3 = 3 AM Deep Fog
     uniform float u_aspect;
     uniform float u_bloomIntensity;
     uniform float u_bloomRadius;
@@ -615,6 +679,7 @@
     uniform float u_shadowFloor;
     uniform float u_dawnWarmth;
     uniform float u_halationStrength;
+    uniform float u_neonPop;
     uniform int u_enableBloom;
     uniform int u_enableExtra;
     uniform int u_enableMist;
@@ -635,9 +700,9 @@
     void main() {
       vec3 lin = texture(u_baseTex, v_uv).rgb;
 
-      // Combine inner tight core + wide velvety Dual Kawase bloom
+      // Combine inner tight core + wide velvety Dual Kawase bloom (for 7 AM & Nocturne Mist)
       vec3 bloom = vec3(0.0);
-      if (u_enableBloom == 1 && u_bloomIntensity > 0.001) {
+      if (u_mode != 3 && u_enableBloom == 1 && u_bloomIntensity > 0.001) {
         vec3 innerB = texture(u_bloomInner, v_uv).rgb;
         vec3 outerB = texture(u_bloomOuter, v_uv).rgb;
         bloom = mix(innerB, outerB, clamp(u_bloomRadius, 0.0, 1.0)) * (u_bloomIntensity * 1.15);
@@ -690,7 +755,7 @@
         }
 
         fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
-      } else {
+      } else if (u_mode == 2) {
         // ===== PRESET 2: "NOCTURNE MIST" (CineStill 800T + Pro-Mist Night Diffusion) =====
         if (u_enableBloom == 1 && u_bloomIntensity > 0.001) {
           // Color-preserving velvety Pro-Mist halo
@@ -738,6 +803,90 @@
           vec2 vc = (v_uv - 0.5) * vec2(u_aspect, 1.0);
           float vig = smoothstep(0.38, 1.18, length(vc));
           graded *= (1.0 - vig * u_shadowFloor * 0.58);
+
+          col = graded;
+        }
+
+        fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+      } else {
+        // ===== PRESET 3: "3 AM" (Deep Petrol-Cyan Midnight Fog + Selective Neon Mie Scatter) =====
+        vec3 wideScatter = vec3(0.0);
+        if (u_enableBloom == 1 && u_bloomIntensity > 0.001) {
+          vec3 innerB = texture(u_bloomInner, v_uv).rgb; // mipUp[0]: crisp neon core halo
+          vec3 midB = texture(u_bloomOuter, v_uv).rgb;   // mipUp[2]: dense circular fog cloud
+          vec3 hugeB = texture(u_extraTex, v_uv).rgb;    // mipUp[4]: massive sky-filling fog scatter
+          wideScatter = hugeB;
+
+          float reach = clamp(u_bloomRadius, 0.0, 1.0);
+          // Core & mid halos preserve exact neon hue (red traffic light, golden arches, green ASDA sign)
+          vec3 neonCloud = (innerB * 0.42 + midB * mix(0.65, 1.25, reach)) * (u_bloomIntensity * 1.15);
+
+          // Huge atmospheric scatter blends the light's color with luminous petrol-cyan fog scatter
+          float hugeEnergy = dot(hugeB, vec3(0.30, 0.55, 0.15)) + max(hugeB.r, max(hugeB.g, hugeB.b)) * 0.45;
+          vec3 petrolSkyGlow = vec3(0.04, 0.46, 0.56) * hugeEnergy;
+          vec3 skyCloud = mix(hugeB * 0.85, mix(hugeB, petrolSkyGlow, 0.62), u_gradeStrength) * (u_bloomIntensity * mix(0.45, 1.65, reach));
+
+          // Soft rolloff keeps massive fog clouds velvety instead of clipping white
+          vec3 totalScatter = neonCloud + skyCloud;
+          totalScatter = totalScatter / (vec3(1.0) + totalScatter * 0.45);
+          lin = screenBlend(lin, totalScatter);
+        }
+
+        if (u_enableMist == 1) {
+          vec4 fog = texture(u_mistTex, v_uv);
+          // Light-excited fog: bright signs & streetlights illuminate surrounding midnight mist from within
+          float scatterEnergy = max(wideScatter.r, max(wideScatter.g, wideScatter.b));
+          vec3 excitedFog = mix(fog.rgb, fog.rgb + vec3(0.035, 0.28, 0.34) * scatterEnergy * fog.a * 2.4, 0.85);
+          // Subtle aerial perspective veil over distant/midground regions (protected on ink-black foreground silhouettes)
+          lin = mix(lin, max(lin, excitedFog * 1.15), fog.a * 0.24);
+          lin = screenBlend(lin, excitedFog);
+        }
+
+        vec3 col = linearToSrgb(lin);
+
+        if (u_gradeStrength > 0.001 || u_shadowFloor > 0.001 || u_neonPop > 0.001) {
+          float g = u_gradeStrength;
+          float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+          float maxC = max(col.r, max(col.g, col.b));
+          float minC = min(col.r, min(col.g, col.b));
+          float sat = (maxC - minC) / max(maxC, 0.001);
+
+          // Selective Neon Survival Mask: pure reds, amber-oranges & electric greens slice through the teal fog
+          float redAmber = smoothstep(0.06, 0.38, col.r - col.b) * smoothstep(0.14, 0.62, col.r);
+          float vividGreen = smoothstep(0.08, 0.36, col.g - col.r) * smoothstep(0.18, 0.68, col.g);
+          float neonKeep = clamp(max(redAmber * 1.18, vividGreen * 0.96) * (0.42 + 0.58 * sat), 0.0, 1.0) * u_neonPop;
+
+          // Deep Petrol-Teal / Abyssal Cyan Atmospheric Ramp (signature UK midnight fog palette)
+          vec3 abyss = vec3(0.006, 0.024, 0.032);
+          vec3 petrolMid = vec3(0.045, 0.255, 0.305);
+          vec3 mistyCyan = vec3(0.36, 0.84, 0.86);
+          vec3 icyCore = vec3(0.84, 0.99, 0.98);
+
+          vec3 tealRamp = mix(abyss, petrolMid, smoothstep(0.0, 0.36, luma));
+          tealRamp = mix(tealRamp, mistyCyan, smoothstep(0.30, 0.78, luma));
+          tealRamp = mix(tealRamp, icyCore, smoothstep(0.76, 1.0, luma));
+
+          // Unify ambient world into monochrome petrol-teal while letting neon signs keep their vivid hue
+          float unifyAmt = g * (1.0 - neonKeep * 0.90);
+          vec3 graded = mix(col, tealRamp, unifyAmt * 0.82);
+
+          // Shift cool neutral highlights slightly toward seafoam-cyan
+          float hi = smoothstep(0.45, 0.98, luma);
+          graded = mix(graded, graded * vec3(0.86, 1.06, 1.09), hi * unifyAmt * 0.45);
+
+          // Amplify surviving neon reds, warm ambers & electric greens so they glow against the cyan soup
+          float l2 = dot(graded, vec3(0.2126, 0.7152, 0.0722));
+          graded = mix(graded, l2 + (graded - l2) * (1.0 + 0.52 * u_neonPop), neonKeep * 0.88);
+          graded += vec3(redAmber * 0.06, vividGreen * 0.04, 0.0) * neonKeep;
+
+          // Ink-Black Silhouette Depth: crisp crushed foreground blacks + bottom-anchored nocturnal vignette
+          float crush = u_shadowFloor * 0.082;
+          graded = max(vec3(0.0), (graded - crush) / max(0.45, 1.0 - crush));
+          vec2 vc = (v_uv - vec2(0.5, 0.52)) * vec2(u_aspect, 1.0);
+          float radVig = smoothstep(0.34, 1.15, length(vc));
+          float bottomFloor = smoothstep(0.30, 0.0, v_uv.y) * 0.42;
+          float totalDark = clamp(radVig * 0.64 + bottomFloor, 0.0, 0.86);
+          graded *= (1.0 - totalDark * u_shadowFloor * 0.72);
 
           col = graded;
         }
@@ -978,7 +1127,13 @@
         return null;
       }
 
-      const mode = params.presetId === "7am" ? 1 : params.presetId === "nocturne-mist" ? 2 : 0;
+      const mode = params.presetId === "7am"
+        ? 1
+        : params.presetId === "nocturne-mist"
+          ? 2
+          : params.presetId === "3am"
+            ? 3
+            : 0;
       if (mode === 0) {
         if (rtLinear) disposePool();
         return null;
@@ -1006,8 +1161,8 @@
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, rtLinear.tex);
       gl.uniform1i(gl.getUniformLocation(progExtract, "u_linearTex"), 0);
-      gl.uniform1f(gl.getUniformLocation(progExtract, "u_threshold"), mode === 1 ? 0.40 : 0.46);
-      gl.uniform1f(gl.getUniformLocation(progExtract, "u_knee"), mode === 1 ? 0.34 : 0.30);
+      gl.uniform1f(gl.getUniformLocation(progExtract, "u_threshold"), mode === 3 ? 0.24 : mode === 1 ? 0.40 : 0.46);
+      gl.uniform1f(gl.getUniformLocation(progExtract, "u_knee"), mode === 3 ? 0.32 : mode === 1 ? 0.34 : 0.30);
       gl.uniform1i(gl.getUniformLocation(progExtract, "u_mode"), mode);
       drawQuadTo(rtExtract);
 
@@ -1042,7 +1197,9 @@
         gl.uniform1i(uLowLoc, 0);
         gl.uniform1i(uHighLoc, 1);
 
-        const spread = 0.85 + params.bloomRadius * 0.65;
+        const spread = mode === 3
+          ? 1.05 + params.bloomRadius * 0.85
+          : 0.85 + params.bloomRadius * 0.65;
         let lowRt = mipDown[KAWASE_LEVELS - 1];
         for (let i = KAWASE_LEVELS - 2; i >= 0; i--) {
           const highRt = mipDown[i];
@@ -1053,7 +1210,7 @@
           gl.bindTexture(gl.TEXTURE_2D, highRt.tex);
           gl.uniform2f(uHpLoc, 0.5 / lowRt.width, 0.5 / lowRt.height);
           gl.uniform1f(uSpreadLoc, spread);
-          gl.uniform1f(uHighWLoc, mode === 2 ? 0.36 : 0.28);
+          gl.uniform1f(uHighWLoc, mode === 3 ? 0.22 : mode === 2 ? 0.36 : 0.28);
           drawQuadTo(destRt);
           lowRt = destRt;
         }
@@ -1124,9 +1281,10 @@
           gl.uniform1f(gl.getUniformLocation(progGroundMist, "u_aspect"), aspect);
           gl.uniform1f(gl.getUniformLocation(progGroundMist, "u_mistDensity"), params.mistDensity);
           gl.uniform1f(gl.getUniformLocation(progGroundMist, "u_dawnWarmth"), params.dawnWarmth);
+          gl.uniform1i(gl.getUniformLocation(progGroundMist, "u_mode"), 1);
           drawQuadTo(rtMist);
         }
-      } else {
+      } else if (mode === 2) {
         // ===== Nocturne Mist: Separable Horizontal Streaks + Tungsten Halation + Optical Lens Softness =====
         const doStreaks = passes.streaks !== false;
         const doHalation = passes.halation !== false;
@@ -1173,6 +1331,37 @@
           drawQuadTo(rtSoft);
           baseForCompositeTex = rtSoft.tex;
         }
+      } else {
+        // ===== 3 AM: Enveloping Nocturnal Petrol Fog + Droplet Optical Softness + 3-Tier Mie Scatter =====
+        enableMist = passes.mist !== false && params.mistDensity > 0.001;
+        if (enableMist) {
+          gl.useProgram(progGroundMist);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, rtLinear.tex);
+          gl.uniform1i(gl.getUniformLocation(progGroundMist, "u_linearTex"), 0);
+          gl.uniform2f(gl.getUniformLocation(progGroundMist, "u_sunPos"), 0.5, 0.25);
+          gl.uniform1f(gl.getUniformLocation(progGroundMist, "u_aspect"), aspect);
+          gl.uniform1f(gl.getUniformLocation(progGroundMist, "u_mistDensity"), params.mistDensity);
+          gl.uniform1f(gl.getUniformLocation(progGroundMist, "u_dawnWarmth"), 0.0);
+          gl.uniform1i(gl.getUniformLocation(progGroundMist, "u_mode"), 3);
+          drawQuadTo(rtMist);
+        }
+
+        // Moisture lens softness scales gently with fog density while keeping dark foreground silhouettes crisp
+        const fogSoft = Math.min(0.65, 0.14 + params.mistDensity * 0.42);
+        if (passes.softness !== false && fogSoft > 0.001) {
+          gl.useProgram(progSoftness);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, rtLinear.tex);
+          gl.uniform1i(gl.getUniformLocation(progSoftness, "u_linearTex"), 0);
+          gl.uniform1f(gl.getUniformLocation(progSoftness, "u_aspect"), aspect);
+          gl.uniform1f(gl.getUniformLocation(progSoftness, "u_lensSoftness"), fogSoft);
+          drawQuadTo(rtSoft);
+          baseForCompositeTex = rtSoft.tex;
+        }
+
+        // Reuse u_extraTex slot to pass massive 1/32-res mipUp[4] sky-filling fog scatter
+        extraTex = mipUp[mipUp.length - 1].tex;
       }
 
       // Pass 5: Atmospheric Composite (Linear -> sRGB output ready for Darkroom progGrade)
@@ -1186,7 +1375,8 @@
       gl.uniform1i(gl.getUniformLocation(progComposite, "u_bloomInner"), 1);
 
       gl.activeTexture(gl.TEXTURE2);
-      gl.bindTexture(gl.TEXTURE_2D, mipUp[Math.min(3, mipUp.length - 1)].tex);
+      const outerMipIdx = mode === 3 ? Math.min(2, mipUp.length - 1) : Math.min(3, mipUp.length - 1);
+      gl.bindTexture(gl.TEXTURE_2D, mipUp[outerMipIdx].tex);
       gl.uniform1i(gl.getUniformLocation(progComposite, "u_bloomOuter"), 2);
 
       gl.activeTexture(gl.TEXTURE3);
@@ -1205,6 +1395,7 @@
       gl.uniform1f(gl.getUniformLocation(progComposite, "u_shadowFloor"), params.shadowFloor);
       gl.uniform1f(gl.getUniformLocation(progComposite, "u_dawnWarmth"), params.dawnWarmth);
       gl.uniform1f(gl.getUniformLocation(progComposite, "u_halationStrength"), params.halationStrength);
+      gl.uniform1f(gl.getUniformLocation(progComposite, "u_neonPop"), params.neonPop !== undefined ? params.neonPop : 0.74);
       gl.uniform1i(gl.getUniformLocation(progComposite, "u_enableBloom"), enableBloom ? 1 : 0);
       gl.uniform1i(gl.getUniformLocation(progComposite, "u_enableExtra"), enableExtra ? 1 : 0);
       gl.uniform1i(gl.getUniformLocation(progComposite, "u_enableMist"), enableMist ? 1 : 0);

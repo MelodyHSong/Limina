@@ -1,5 +1,5 @@
 {
-  "version": "2.3.1-exp",
-  "build": "2026-12-13.54",
-  "notes": "Darkroom // 3D Atmospheric Engine polish: upgraded 7 AM Crepuscular Rays to an artifact-free 2-pass cascaded radial raymarch (Karis pre-filtered highlights + 1,008 effective samples + alternating tangent anti-noise + smooth border fade), added 1-tap Sun Disc toggle for pure god rays with no sun orb, and added off-frame sun anchor dragging with directional edge indicator."
+  "version": "2.3.2-exp",
+  "build": "2026-12-13.55",
+  "notes": "Darkroom // 3D Atmospheric Engine: added 3rd flagship preset '3 AM' (Deep Petrol-Cyan Midnight Fog with 3-tier isotropic Mie light scatter, enveloping joint-bilateral FBM nocturnal fog, selective red/amber/emerald neon pop, droplet softness, and ink-black silhouette depth) alongside '7 AM' and 'Nocturne Mist'."
 }

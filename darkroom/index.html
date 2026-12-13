@@ -23,10 +23,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>DARKROOM // 3D — LIMINA Photo Lab</title>
 
-  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=54">
-  <link rel="apple-touch-icon" href="../assets/logo.png?v=54">
-  <link rel="manifest" href="../manifest.webmanifest?v=54">
-  <link rel="stylesheet" href="../css/darkroom.css?v=54">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=55">
+  <link rel="apple-touch-icon" href="../assets/logo.png?v=55">
+  <link rel="manifest" href="../manifest.webmanifest?v=55">
+  <link rel="stylesheet" href="../css/darkroom.css?v=55">
 </head>
 <body>
   <div id="darkroom-shell">
@@ -355,6 +355,10 @@
                 <span>NOCTURNE MIST</span>
                 <span class="lut-code">800T • PRO-MIST</span>
               </button>
+              <button type="button" class="lut-pill" data-atmo-preset="3am">
+                <span>3 AM</span>
+                <span class="lut-code">DEEP FOG • TEAL NEON</span>
+              </button>
             </div>
           </div>
 
@@ -473,6 +477,57 @@
                   <span class="control-val" id="val-atmo-shadowFloorN">52%</span>
                 </div>
                 <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-shadowFloorN" min="0" max="100" step="1" value="52">
+              </div>
+            </div>
+
+            <!-- 3 AM CONTEXTUAL CONTROLS (DEEP PETROL-CYAN FOG + SELECTIVE NEON MIE SCATTER) -->
+            <div id="atmo-group-3am" hidden>
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">FOG DENSITY</span>
+                  <span class="control-val" id="val-atmo-mistDensity3">62%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-mistDensity3" min="0" max="100" step="1" value="62">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">LIGHT SCATTER</span>
+                  <span class="control-val" id="val-atmo-bloomIntensity3">78%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-bloomIntensity3" min="0" max="100" step="1" value="78">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">SCATTER REACH</span>
+                  <span class="control-val" id="val-atmo-bloomRadius3">76%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-bloomRadius3" min="0" max="100" step="1" value="76">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">PETROL TEAL GRADE</span>
+                  <span class="control-val" id="val-atmo-gradeStrength3">78%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-gradeStrength3" min="0" max="100" step="1" value="78">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">NEON POP</span>
+                  <span class="control-val" id="val-atmo-neonPop3">74%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-neonPop3" min="0" max="100" step="1" value="74">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">SILHOUETTE DEPTH</span>
+                  <span class="control-val" id="val-atmo-shadowFloor3">64%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-shadowFloor3" min="0" max="100" step="1" value="64">
               </div>
             </div>
 
@@ -626,9 +681,9 @@
 
   <div id="dr-toast" role="status" aria-live="polite"></div>
 
-  <script src="../js/filters.js?v=54" defer></script>
-  <script src="../js/tapes-db.js?v=54" defer></script>
-  <script src="../js/darkroom-atmo.js?v=54" defer></script>
-  <script src="../js/darkroom.js?v=54" defer></script>
+  <script src="../js/filters.js?v=55" defer></script>
+  <script src="../js/tapes-db.js?v=55" defer></script>
+  <script src="../js/darkroom-atmo.js?v=55" defer></script>
+  <script src="../js/darkroom.js?v=55" defer></script>
 </body>
 </html>
