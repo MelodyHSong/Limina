@@ -83,7 +83,10 @@
       burnStamp: false,
       stampEra: "real",
       activeShaderId: null, // Optional Limina 29-shader overlay
-      shaderValues: {}
+      shaderValues: {},
+      atmo: window.LiminaAtmoEngine
+        ? window.LiminaAtmoEngine.createDefaultParams("none")
+        : { version: 1, presetId: "none", enabled: false }
     };
   }
 
@@ -138,6 +141,18 @@
   const btnUndo = document.getElementById("btn-undo");
   const btnRedo = document.getElementById("btn-redo");
   const shortcutsModalEl = document.getElementById("dr-shortcuts-modal");
+  const sunReticleEl = document.getElementById("atmo-sun-reticle");
+  const sunReticleLabelEl = document.getElementById("atmo-sun-reticle-label");
+  const atmoFmtBadgeEl = document.getElementById("atmo-fmt-badge");
+  const atmoControlsModEl = document.getElementById("atmo-controls-module");
+  const atmoActiveTitleEl = document.getElementById("atmo-active-title");
+  const atmoGroup7amEl = document.getElementById("atmo-group-7am");
+  const atmoGroupNocturneEl = document.getElementById("atmo-group-nocturne");
+  const atmoSunCoordsEl = document.getElementById("val-sunPos");
+  const atmoSavedListEl = document.getElementById("atmo-saved-list");
+  let showSunReticle = true;
+  let isAtmoDragging = false;
+  let draggingSunReticle = false;
 
   let toastTimer = null;
   function showToast(msg) {
@@ -365,6 +380,21 @@
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+  // Shared Linear Half-Float (RGBA16F) Atmospheric Post-Processing Engine
+  const atmoEngine = window.LiminaAtmoEngine ? window.LiminaAtmoEngine.create(gl, quadVAO) : null;
+  if (atmoFmtBadgeEl) {
+    const caps = atmoEngine ? atmoEngine.getCapabilities() : null;
+    atmoFmtBadgeEl.textContent = caps && caps.ready ? caps.format : "UNAVAILABLE";
+  }
+
+  window.addEventListener("pagehide", () => {
+    if (atmoEngine) atmoEngine.dispose();
+  });
+  glCanvas.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    if (atmoEngine) atmoEngine.dispose();
+  });
 
   function createRenderTarget(w, h) {
     const tex = gl.createTexture();
@@ -933,6 +963,9 @@
     if (!item) return;
     activeRollId = id;
     uploadSourceToGPU(item.previewSource);
+    if (state.atmo && state.atmo.presetId === "7am" && state.atmo.sunAutoDetected) {
+      runAutoSunDetect(false);
+    }
     fitCanvasToStage(item.previewSource.width, item.previewSource.height);
     if (hudResEl) hudResEl.textContent = `${item.width}×${item.height}`;
     updateExportResReadout();
@@ -1085,16 +1118,27 @@
     ctx.restore();
   }
 
-  function renderWebGL2Pipeline(targetW, targetH, timeSec, allowSplit) {
+  function renderWebGL2Pipeline(targetW, targetH, timeSec, allowSplit, interactive = false) {
     if (!sourceTexture) return;
     ensureFBOs(targetW, targetH);
+
+    // Optional Upstream Atmospheric Render Graph (RGBA16F -> sRGB before Grade/LUT/Grain)
+    const atmoTex =
+      atmoEngine && state.atmo && state.atmo.enabled && state.atmo.presetId !== "none"
+        ? atmoEngine.render(sourceTexture, targetW, targetH, state.atmo, { interactive })
+        : null;
+    if (!atmoTex && atmoEngine && (!state.atmo || state.atmo.presetId === "none")) {
+      // Ensure pooled RGBA16F buffers stay freed when bypassed
+      atmoEngine.render(sourceTexture, targetW, targetH, state.atmo, { interactive: false });
+    }
+
     gl.bindVertexArray(quadVAO);
 
     // Pass 1: Primary Developer + 1D Spline Curve + 33^3 3D LUT
     gl.bindFramebuffer(gl.FRAMEBUFFER, rtGraded.fbo);
     gl.viewport(0, 0, targetW, targetH);
     gl.useProgram(progGrade);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sourceTexture);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atmoTex || sourceTexture);
     gl.uniform1i(gl.getUniformLocation(progGrade, "u_image"), 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, curveTexture);
     gl.uniform1i(gl.getUniformLocation(progGrade, "u_curveTex"), 1);
@@ -1106,7 +1150,7 @@
     gl.uniform1f(gl.getUniformLocation(progGrade, "u_tint"), state.tint);
     gl.uniform1f(gl.getUniformLocation(progGrade, "u_saturation"), state.saturation);
     gl.uniform1f(gl.getUniformLocation(progGrade, "u_lutStrength"), state.lutStrength);
-    gl.uniform1i(gl.getUniformLocation(progGrade, "u_flipY"), 1);
+    gl.uniform1i(gl.getUniformLocation(progGrade, "u_flipY"), atmoTex ? 0 : 1);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
     // Pass 2A: Halation Highlight Extract
@@ -1158,11 +1202,11 @@
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 
-  function compositeFrameToTarget(targetCanvas, targetCtx, w, h, timeSec, allowSplit) {
+  function compositeFrameToTarget(targetCanvas, targetCtx, w, h, timeSec, allowSplit, interactive = false) {
     const item = rollItems.find((r) => r.id === activeRollId);
     if (!item) return;
 
-    renderWebGL2Pipeline(w, h, timeSec, allowSplit);
+    renderWebGL2Pipeline(w, h, timeSec, allowSplit, interactive);
 
     let gradedCanvas = glCanvas;
     if (state.activeShaderId && !(allowSplit && state.holdRaw)) {
@@ -1259,7 +1303,7 @@
 
   function renderLoop(now) {
     if (sourceTexture && displayCanvas.width > 0 && displayCanvas.height > 0) {
-      compositeFrameToTarget(displayCanvas, displayCtx, displayCanvas.width, displayCanvas.height, now * 0.001, true);
+      compositeFrameToTarget(displayCanvas, displayCtx, displayCanvas.width, displayCanvas.height, now * 0.001, true, isAtmoDragging);
       updateHistogram(now);
     }
 
@@ -1342,7 +1386,7 @@
     outCanvas.height = outH;
     const outCtx = outCanvas.getContext("2d");
 
-    compositeFrameToTarget(outCanvas, outCtx, outW, outH, performance.now() * 0.001, false);
+    compositeFrameToTarget(outCanvas, outCtx, outW, outH, performance.now() * 0.001, false, false);
 
     const blob = await new Promise((resolve) => outCanvas.toBlob(resolve, mime, 0.95));
 
@@ -1512,6 +1556,7 @@
       stampEra: state.stampEra,
       activeShaderId: state.activeShaderId,
       shaderValues: state.shaderValues,
+      atmo: state.atmo,
       curves
     });
   }
@@ -1556,6 +1601,9 @@
       state.stampEra = snap.stampEra;
       state.activeShaderId = snap.activeShaderId;
       state.shaderValues = snap.shaderValues || state.shaderValues;
+      if (snap.atmo && window.LiminaAtmoEngine) {
+        state.atmo = window.LiminaAtmoEngine.cloneParams(snap.atmo);
+      }
       curves = snap.curves || defaultCurves();
 
       const setSlider = (id, val) => {
@@ -1590,6 +1638,7 @@
       if (sEra) sEra.value = state.stampEra;
 
       selectLutPreset(state.lutIndex);
+      if (typeof syncAtmoUI === "function") syncAtmoUI();
       updateCurveTextureAndCanvas();
       renderLiminaShaderUI();
       renderLiminaShaderSliders();
@@ -1682,11 +1731,17 @@
 
   function updateHudLabel() {
     if (!hudLutEl) return;
-    if (state.activeShaderId && liminaFilters[state.activeShaderId]) {
-      hudLutEl.textContent = liminaFilters[state.activeShaderId].shortName.toUpperCase();
-    } else {
-      hudLutEl.textContent = lutCatalog[state.lutIndex].name;
-    }
+    const atmoTag =
+      state.atmo && state.atmo.enabled && state.atmo.presetId === "7am"
+        ? "7 AM"
+        : state.atmo && state.atmo.enabled && state.atmo.presetId === "nocturne-mist"
+          ? "NOCTURNE"
+          : "";
+    const baseTag =
+      state.activeShaderId && liminaFilters[state.activeShaderId]
+        ? liminaFilters[state.activeShaderId].shortName.toUpperCase()
+        : lutCatalog[state.lutIndex].name;
+    hudLutEl.textContent = atmoTag ? `${atmoTag} · ${baseTag}` : baseTag;
   }
 
   document.querySelectorAll(".lut-pill[data-lut]").forEach((btn) => {
@@ -1695,6 +1750,369 @@
       pushHistory();
     });
   });
+
+  // =========================================================================
+  // 8B. ATMOSPHERIC ENGINE (RGBA16F) UI, SUN RETICLE & JSON PRESETS
+  // =========================================================================
+  const ATMO_STORAGE_KEY = "limina-darkroom-atmo-presets-v1";
+
+  function updateSunReticlePosition() {
+    if (!state.atmo) return;
+    const [sx, sy] = state.atmo.sunPosition || [0.5, 0.22];
+    if (atmoSunCoordsEl) {
+      const modeTag = state.atmo.sunAutoDetected ? "AUTO" : "MANUAL";
+      atmoSunCoordsEl.textContent = `${modeTag} ${Math.round(sx * 100)}% · ${Math.round(sy * 100)}%`;
+    }
+    if (sunReticleEl) {
+      const visible = state.atmo.enabled && state.atmo.presetId === "7am" && showSunReticle && !state.holdRaw;
+      sunReticleEl.hidden = !visible;
+      sunReticleEl.style.left = `${sx * 100}%`;
+      sunReticleEl.style.top = `${sy * 100}%`;
+    }
+    if (sunReticleLabelEl) {
+      sunReticleLabelEl.textContent = state.atmo.sunAutoDetected ? "SUN · AUTO" : "SUN";
+    }
+  }
+
+  function runAutoSunDetect(announce = true) {
+    if (!atmoEngine || !sourceTexture || !state.atmo) return;
+    const pos = atmoEngine.detectSunAnchor(sourceTexture);
+    state.atmo.sunPosition = pos;
+    state.atmo.sunAutoDetected = true;
+    updateSunReticlePosition();
+    if (announce) {
+      showToast(`Auto Sun detected (${Math.round(pos[0] * 100)}%, ${Math.round(pos[1] * 100)}%)`);
+    }
+  }
+
+  function syncAtmoUI() {
+    const a = state.atmo;
+    if (!a) return;
+    const activeId = a.enabled ? a.presetId : "none";
+
+    document.querySelectorAll("[data-atmo-preset]").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-atmo-preset") === activeId);
+    });
+
+    if (atmoControlsModEl) atmoControlsModEl.hidden = activeId === "none";
+    if (atmoGroup7amEl) atmoGroup7amEl.hidden = activeId !== "7am";
+    if (atmoGroupNocturneEl) atmoGroupNocturneEl.hidden = activeId !== "nocturne-mist";
+    if (atmoActiveTitleEl) {
+      atmoActiveTitleEl.textContent =
+        activeId === "7am" ? "7 AM • Dawn Atmosphere" : "Nocturne Mist • Pro-Mist 800T";
+    }
+
+    const setPct = (inputId, valId, norm) => {
+      const pct = Math.round((norm || 0) * 100);
+      const inp = document.getElementById(inputId);
+      const val = document.getElementById(valId);
+      if (inp) inp.value = String(pct);
+      if (val) val.textContent = `${pct}%`;
+    };
+
+    // 7 AM sliders
+    setPct("ctrl-atmo-mistDensity", "val-atmo-mistDensity", a.mistDensity);
+    setPct("ctrl-atmo-rayIntensity", "val-atmo-rayIntensity", a.rayIntensity);
+    setPct("ctrl-atmo-bloomIntensity7", "val-atmo-bloomIntensity7", a.bloomIntensity);
+    setPct("ctrl-atmo-bloomRadius7", "val-atmo-bloomRadius7", a.bloomRadius);
+    setPct("ctrl-atmo-dawnWarmth", "val-atmo-dawnWarmth", a.dawnWarmth);
+    setPct("ctrl-atmo-shadowFloor7", "val-atmo-shadowFloor7", a.shadowFloor);
+
+    // Nocturne Mist sliders
+    setPct("ctrl-atmo-bloomIntensityN", "val-atmo-bloomIntensityN", a.bloomIntensity);
+    setPct("ctrl-atmo-bloomRadiusN", "val-atmo-bloomRadiusN", a.bloomRadius);
+    setPct("ctrl-atmo-gradeStrengthN", "val-atmo-gradeStrengthN", a.gradeStrength);
+    setPct("ctrl-atmo-halationStrength", "val-atmo-halationStrength", a.halationStrength);
+    setPct("ctrl-atmo-lensSoftness", "val-atmo-lensSoftness", a.lensSoftness);
+    setPct("ctrl-atmo-shadowFloorN", "val-atmo-shadowFloorN", a.shadowFloor);
+
+    // Pass toggle chips
+    const passes = a.passes || {};
+    document.querySelectorAll("[data-atmo-pass]").forEach((btn) => {
+      const key = btn.getAttribute("data-atmo-pass");
+      const on = passes[key] !== false;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
+
+    updateSunReticlePosition();
+    updateHudLabel();
+  }
+
+  function selectAtmoPreset(presetId, announce = true) {
+    if (!window.LiminaAtmoEngine) return;
+    state.atmo = window.LiminaAtmoEngine.createDefaultParams(presetId);
+    if (presetId === "7am" && sourceTexture) {
+      runAutoSunDetect(false);
+    } else if (presetId === "none" && atmoEngine) {
+      atmoEngine.dispose();
+    }
+    syncAtmoUI();
+    pushHistory();
+    if (announce) {
+      const label = presetId === "7am" ? "7 AM Dawn" : presetId === "nocturne-mist" ? "Nocturne Mist" : "None (Bypass)";
+      showToast(`Atmosphere: ${label}`);
+    }
+  }
+
+  document.querySelectorAll("[data-atmo-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => selectAtmoPreset(btn.getAttribute("data-atmo-preset"), true));
+  });
+
+  function bindAtmoSlider(inputId, valId, propKey, defaultPresetKey) {
+    const el = document.getElementById(inputId);
+    const valEl = document.getElementById(valId);
+    if (!el || !valEl) return;
+
+    el.addEventListener("pointerdown", () => { isAtmoDragging = true; });
+    const endDrag = () => { isAtmoDragging = false; };
+    el.addEventListener("pointerup", endDrag);
+    el.addEventListener("pointercancel", endDrag);
+
+    el.addEventListener("input", () => {
+      const pct = Math.max(0, Math.min(100, parseFloat(el.value) || 0));
+      state.atmo[propKey] = pct * 0.01;
+      if (propKey === "dawnWarmth" && state.atmo.presetId === "7am") {
+        state.atmo.gradeStrength = 0.25 + 0.75 * (pct * 0.01);
+      }
+      valEl.textContent = `${Math.round(pct)}%`;
+    });
+
+    el.addEventListener("change", () => {
+      isAtmoDragging = false;
+      pushHistory();
+    });
+
+    const resetSingle = () => {
+      if (!window.LiminaAtmoEngine) return;
+      const defs = window.LiminaAtmoEngine.PRESET_DEFAULTS[defaultPresetKey] || window.LiminaAtmoEngine.PRESET_DEFAULTS.none;
+      const defVal = defs[propKey] || 0;
+      el.value = String(Math.round(defVal * 100));
+      el.dispatchEvent(new Event("input"));
+      pushHistory();
+      showToast(`Reset ${propKey}`);
+    };
+    el.addEventListener("dblclick", resetSingle);
+    const row = el.closest(".control-row");
+    const lbl = row && row.querySelector(".control-label");
+    if (lbl) {
+      lbl.title = "Double-click to reset";
+      lbl.addEventListener("dblclick", resetSingle);
+    }
+  }
+
+  bindAtmoSlider("ctrl-atmo-mistDensity", "val-atmo-mistDensity", "mistDensity", "7am");
+  bindAtmoSlider("ctrl-atmo-rayIntensity", "val-atmo-rayIntensity", "rayIntensity", "7am");
+  bindAtmoSlider("ctrl-atmo-bloomIntensity7", "val-atmo-bloomIntensity7", "bloomIntensity", "7am");
+  bindAtmoSlider("ctrl-atmo-bloomRadius7", "val-atmo-bloomRadius7", "bloomRadius", "7am");
+  bindAtmoSlider("ctrl-atmo-dawnWarmth", "val-atmo-dawnWarmth", "dawnWarmth", "7am");
+  bindAtmoSlider("ctrl-atmo-shadowFloor7", "val-atmo-shadowFloor7", "shadowFloor", "7am");
+
+  bindAtmoSlider("ctrl-atmo-bloomIntensityN", "val-atmo-bloomIntensityN", "bloomIntensity", "nocturne-mist");
+  bindAtmoSlider("ctrl-atmo-bloomRadiusN", "val-atmo-bloomRadiusN", "bloomRadius", "nocturne-mist");
+  bindAtmoSlider("ctrl-atmo-gradeStrengthN", "val-atmo-gradeStrengthN", "gradeStrength", "nocturne-mist");
+  bindAtmoSlider("ctrl-atmo-halationStrength", "val-atmo-halationStrength", "halationStrength", "nocturne-mist");
+  bindAtmoSlider("ctrl-atmo-lensSoftness", "val-atmo-lensSoftness", "lensSoftness", "nocturne-mist");
+  bindAtmoSlider("ctrl-atmo-shadowFloorN", "val-atmo-shadowFloorN", "shadowFloor", "nocturne-mist");
+
+  document.querySelectorAll("[data-atmo-pass]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.getAttribute("data-atmo-pass");
+      if (!state.atmo || !state.atmo.passes) return;
+      state.atmo.passes[key] = !(state.atmo.passes[key] !== false);
+      syncAtmoUI();
+      pushHistory();
+    });
+  });
+
+  const btnResetAtmo = document.getElementById("btn-reset-atmo");
+  if (btnResetAtmo) {
+    btnResetAtmo.addEventListener("click", () => {
+      if (!state.atmo || state.atmo.presetId === "none") return;
+      selectAtmoPreset(state.atmo.presetId, false);
+      showToast("Atmospheric preset reset to defaults");
+    });
+  }
+
+  const btnAutoSun = document.getElementById("btn-atmo-auto-sun");
+  if (btnAutoSun) {
+    btnAutoSun.addEventListener("click", () => {
+      runAutoSunDetect(true);
+      pushHistory();
+    });
+  }
+
+  const btnToggleReticle = document.getElementById("btn-atmo-toggle-reticle");
+  if (btnToggleReticle) {
+    btnToggleReticle.addEventListener("click", () => {
+      showSunReticle = !showSunReticle;
+      btnToggleReticle.classList.toggle("active", showSunReticle);
+      btnToggleReticle.setAttribute("aria-pressed", String(showSunReticle));
+      updateSunReticlePosition();
+    });
+  }
+
+  // Interactive Draggable Sun-Origin Canvas Reticle (7 AM)
+  if (sunReticleEl) {
+    sunReticleEl.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      draggingSunReticle = true;
+      isAtmoDragging = true;
+      sunReticleEl.classList.add("is-dragging");
+      sunReticleEl.setPointerCapture(e.pointerId);
+    });
+
+    sunReticleEl.addEventListener("pointermove", (e) => {
+      if (!draggingSunReticle || !state.atmo) return;
+      const rect = displayCanvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const u = Math.max(0.02, Math.min(0.98, (e.clientX - rect.left) / rect.width));
+      const v = Math.max(0.02, Math.min(0.98, (e.clientY - rect.top) / rect.height));
+      state.atmo.sunPosition = [u, v];
+      state.atmo.sunAutoDetected = false;
+      updateSunReticlePosition();
+    });
+
+    const endSunDrag = () => {
+      if (!draggingSunReticle) return;
+      draggingSunReticle = false;
+      isAtmoDragging = false;
+      sunReticleEl.classList.remove("is-dragging");
+      pushHistory();
+    };
+    sunReticleEl.addEventListener("pointerup", endSunDrag);
+    sunReticleEl.addEventListener("pointercancel", endSunDrag);
+    sunReticleEl.addEventListener("dblclick", (e) => {
+      e.stopPropagation();
+      runAutoSunDetect(true);
+      pushHistory();
+    });
+  }
+
+  // Custom Atmospheric Preset Serialization (localStorage + JSON Export/Import)
+  function loadSavedAtmoPresets() {
+    try {
+      const raw = window.localStorage.getItem(ATMO_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveAtmoPresetsList(list) {
+    try {
+      window.localStorage.setItem(ATMO_STORAGE_KEY, JSON.stringify(list));
+    } catch {
+      // Ignore quota errors
+    }
+  }
+
+  function renderAtmoSavedPresets() {
+    if (!atmoSavedListEl) return;
+    const list = loadSavedAtmoPresets();
+    atmoSavedListEl.innerHTML = "";
+    for (const entry of list) {
+      const chip = document.createElement("div");
+      chip.className = "atmo-saved-chip";
+      const applyBtn = document.createElement("button");
+      applyBtn.type = "button";
+      applyBtn.textContent = entry.name;
+      applyBtn.title = `Load ${entry.name} (${entry.params.presetId})`;
+      applyBtn.addEventListener("click", () => {
+        if (!window.LiminaAtmoEngine) return;
+        state.atmo = window.LiminaAtmoEngine.cloneParams(entry.params);
+        if (state.atmo.presetId === "7am" && state.atmo.sunAutoDetected && sourceTexture) {
+          runAutoSunDetect(false);
+        }
+        syncAtmoUI();
+        pushHistory();
+        showToast(`Applied Atmo preset "${entry.name}"`);
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "atmo-saved-chip__del";
+      delBtn.textContent = "×";
+      delBtn.setAttribute("aria-label", `Delete ${entry.name}`);
+      delBtn.addEventListener("click", () => {
+        const next = loadSavedAtmoPresets().filter((x) => x.id !== entry.id);
+        saveAtmoPresetsList(next);
+        renderAtmoSavedPresets();
+      });
+
+      chip.append(applyBtn, delBtn);
+      atmoSavedListEl.appendChild(chip);
+    }
+  }
+
+  const btnAtmoSave = document.getElementById("btn-atmo-save-preset");
+  if (btnAtmoSave) {
+    btnAtmoSave.addEventListener("click", () => {
+      if (!state.atmo || state.atmo.presetId === "none") {
+        showToast("Select 7 AM or Nocturne Mist first to save a custom look.");
+        return;
+      }
+      const defName = state.atmo.presetId === "7am" ? "7 AM Custom" : "Nocturne Custom";
+      const name = (window.prompt("Name this Atmospheric preset:", defName) || "").trim();
+      if (!name) return;
+      const list = loadSavedAtmoPresets();
+      list.unshift({
+        id: `atmo_${Date.now()}`,
+        name: name.slice(0, 28),
+        params: window.LiminaAtmoEngine.cloneParams(state.atmo)
+      });
+      saveAtmoPresetsList(list.slice(0, 16));
+      renderAtmoSavedPresets();
+      showToast(`Saved "${name.slice(0, 28)}"`);
+    });
+  }
+
+  const btnAtmoExportJson = document.getElementById("btn-atmo-export-json");
+  if (btnAtmoExportJson) {
+    btnAtmoExportJson.addEventListener("click", () => {
+      const payload = JSON.stringify(state.atmo, null, 2);
+      const blob = new Blob([payload], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `limina-atmo-${state.atmo.presetId || "preset"}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1200);
+      showToast("Exported Atmospheric JSON preset");
+    });
+  }
+
+  const atmoJsonInput = document.getElementById("input-atmo-json");
+  const btnAtmoImportJson = document.getElementById("btn-atmo-import-json");
+  if (btnAtmoImportJson && atmoJsonInput) {
+    btnAtmoImportJson.addEventListener("click", () => {
+      atmoJsonInput.value = "";
+      atmoJsonInput.click();
+    });
+    atmoJsonInput.addEventListener("change", async () => {
+      const file = atmoJsonInput.files && atmoJsonInput.files[0];
+      if (!file || !window.LiminaAtmoEngine) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        const params = parsed && parsed.params ? parsed.params : parsed;
+        if (!params || (params.presetId !== "7am" && params.presetId !== "nocturne-mist" && params.presetId !== "none")) {
+          throw new Error("Invalid Limina Atmospheric JSON preset");
+        }
+        state.atmo = window.LiminaAtmoEngine.cloneParams(params);
+        if (state.atmo.presetId === "7am" && state.atmo.sunAutoDetected && sourceTexture) {
+          runAutoSunDetect(false);
+        }
+        syncAtmoUI();
+        pushHistory();
+        showToast(`Imported Atmo JSON (${state.atmo.presetId})`);
+      } catch (err) {
+        showToast(err.message || "Could not import JSON preset");
+      }
+    });
+  }
 
   // Limina 29-Shader Panel inside Darkroom
   let activeShaderCat = "all";
@@ -1969,6 +2387,11 @@
     document.querySelectorAll(".hw-slider").forEach((s) => s.dispatchEvent(new Event("input")));
 
     selectLutPreset(1);
+    if (window.LiminaAtmoEngine) {
+      state.atmo = window.LiminaAtmoEngine.createDefaultParams("none");
+      if (atmoEngine) atmoEngine.dispose();
+      syncAtmoUI();
+    }
     updateCurveTextureAndCanvas();
     renderLiminaShaderUI();
     renderLiminaShaderSliders();
@@ -2003,7 +2426,11 @@
   splitLine.addEventListener("pointerup", () => { draggingSplit = false; });
 
   const btnHoldRaw = document.getElementById("btn-hold-raw");
-  const setRaw = (on) => { state.holdRaw = on; btnHoldRaw.classList.toggle("active", on); };
+  const setRaw = (on) => {
+    state.holdRaw = on;
+    btnHoldRaw.classList.toggle("active", on);
+    updateSunReticlePosition();
+  };
   btnHoldRaw.addEventListener("pointerdown", () => setRaw(true));
   btnHoldRaw.addEventListener("pointerup", () => setRaw(false));
   btnHoldRaw.addEventListener("pointerleave", () => setRaw(false));
@@ -2023,7 +2450,7 @@
   }, { passive: false });
 
   canvasStage.addEventListener("pointerdown", (e) => {
-    if (draggingSplit || e.target.closest("button") || e.target.closest("#split-line")) return;
+    if (draggingSplit || draggingSunReticle || e.target.closest("button") || e.target.closest("#split-line") || e.target.closest("#atmo-sun-reticle")) return;
     panning = true;
     panStartX = e.clientX; panStartY = e.clientY;
     basePanX = state.panX; basePanY = state.panY;
@@ -2037,7 +2464,7 @@
   window.addEventListener("pointerup", () => { panning = false; });
 
   canvasStage.addEventListener("dblclick", (e) => {
-    if (draggingSplit || e.target.closest("button") || e.target.closest("#split-line")) return;
+    if (draggingSplit || draggingSunReticle || e.target.closest("button") || e.target.closest("#split-line") || e.target.closest("#atmo-sun-reticle")) return;
     if (Math.abs(state.zoom - 1.0) > 0.05) {
       resetPanZoom();
     } else {
@@ -2364,8 +2791,10 @@
     } else if (key === "2") {
       switchInspectorTab("film");
     } else if (key === "3") {
-      switchInspectorTab("shaders");
+      switchInspectorTab("atmo");
     } else if (key === "4") {
+      switchInspectorTab("shaders");
+    } else if (key === "5") {
       switchInspectorTab("export");
     }
   });
@@ -2410,6 +2839,8 @@
   // =========================================================================
   async function boot() {
     updateCurveTextureAndCanvas();
+    syncAtmoUI();
+    renderAtmoSavedPresets();
     renderLiminaShaderUI();
     renderLiminaShaderSliders();
 

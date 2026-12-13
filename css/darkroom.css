@@ -648,9 +648,9 @@ aside.dr-inspector {
   top: 0;
   z-index: 10;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 4px;
-  padding: 0.5rem 0.65rem;
+  padding: 0.5rem 0.55rem;
   background: var(--bg-panel);
   border-bottom: 1px solid var(--border-hairline);
 }
@@ -660,11 +660,11 @@ aside.dr-inspector {
   background: var(--bg-recess);
   color: var(--text-secondary);
   border-radius: 6px;
-  padding: 0.42rem 0.25rem;
+  padding: 0.42rem 0.15rem;
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.63rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   cursor: pointer;
 }
@@ -1011,6 +1011,180 @@ input[type="range"].hw-slider::-webkit-slider-thumb {
 #dr-toast.show {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
+}
+
+/* ATMOSPHERIC ENGINE (RGBA16F) SUN RETICLE & ATMO PANEL */
+.atmo-sun-reticle {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  z-index: 18;
+  cursor: grab;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.atmo-sun-reticle.is-dragging {
+  cursor: grabbing;
+}
+
+.atmo-sun-reticle__ring {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 2px solid #ffd5a5;
+  box-shadow: 0 0 0 1px rgba(10, 12, 16, 0.85), 0 0 16px rgba(255, 195, 110, 0.65);
+  transition: transform 0.12s ease;
+}
+
+.atmo-sun-reticle.is-dragging .atmo-sun-reticle__ring {
+  transform: scale(1.18);
+  border-color: #eed038;
+}
+
+.atmo-sun-reticle__core {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff7df;
+  border: 1.5px solid #121519;
+  box-shadow: 0 0 10px #ffd5a5;
+}
+
+.atmo-sun-reticle__label {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(10, 12, 16, 0.86);
+  border: 1px solid rgba(255, 213, 165, 0.55);
+  color: #ffd5a5;
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.atmo-fmt-badge {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  padding: 0.14rem 0.42rem;
+  border-radius: 4px;
+  background: var(--bg-recess);
+  border: 1px solid var(--border-strong);
+  color: var(--amber);
+}
+
+.atmo-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.atmo-sun-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.42rem 0.55rem;
+  margin-bottom: 0.7rem;
+  border-radius: 6px;
+  background: var(--bg-recess);
+  border: 1px solid var(--border-strong);
+}
+
+.atmo-sun-coords {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: var(--amber);
+}
+
+.atmo-sun-bar__btns {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.atmo-pass-details {
+  margin-top: 0.65rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 6px;
+  background: var(--bg-recess);
+  border: 1px solid var(--border-hairline);
+}
+
+.atmo-pass-summary {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.atmo-pass-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.3rem;
+  margin-top: 0.5rem;
+}
+
+.atmo-json-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.atmo-saved-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+}
+
+.atmo-saved-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.22rem 0.45rem;
+  border-radius: 5px;
+  background: var(--bg-recess);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--text-primary);
+}
+
+.atmo-saved-chip button {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.atmo-saved-chip__del {
+  color: var(--text-muted) !important;
+  font-weight: 800;
+  padding-left: 0.15rem !important;
+}
+
+.atmo-saved-chip__del:hover {
+  color: #ff7a70 !important;
 }
 
 /* KEYBOARD SHORTCUTS MODAL (PC WORKSTATION) */

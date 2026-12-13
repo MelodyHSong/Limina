@@ -23,10 +23,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>DARKROOM // 3D — LIMINA Photo Lab</title>
 
-  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=52">
-  <link rel="apple-touch-icon" href="../assets/logo.png?v=52">
-  <link rel="manifest" href="../manifest.webmanifest?v=52">
-  <link rel="stylesheet" href="../css/darkroom.css?v=52">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=53">
+  <link rel="apple-touch-icon" href="../assets/logo.png?v=53">
+  <link rel="manifest" href="../manifest.webmanifest?v=53">
+  <link rel="stylesheet" href="../css/darkroom.css?v=53">
 </head>
 <body>
   <div id="darkroom-shell">
@@ -75,6 +75,7 @@
     <input type="file" id="input-photo-multi" accept="image/*" multiple hidden>
     <input type="file" id="input-folder-fallback" webkitdirectory multiple hidden>
     <input type="file" id="input-cube-lut" accept=".cube,.CUBE,text/plain" hidden>
+    <input type="file" id="input-atmo-json" accept=".json,application/json" hidden>
 
     <!-- WORKSPACE -->
     <div class="dr-workspace">
@@ -103,6 +104,11 @@
             <canvas id="dr-canvas"></canvas>
             <div id="split-line" title="Drag to compare Raw vs Graded">
               <div id="split-knob">◀▶</div>
+            </div>
+            <div id="atmo-sun-reticle" class="atmo-sun-reticle" hidden title="Drag to reposition 7 AM sun origin (double-click for Auto)">
+              <span class="atmo-sun-reticle__ring"></span>
+              <span class="atmo-sun-reticle__core"></span>
+              <span class="atmo-sun-reticle__label" id="atmo-sun-reticle-label">SUN</span>
             </div>
           </div>
 
@@ -138,6 +144,7 @@
         <div class="dr-tabs" role="tablist" aria-label="Darkroom Tool Sections">
           <button type="button" class="dr-tab-btn is-active" data-dr-tab="grade" role="tab" aria-selected="true">Grade</button>
           <button type="button" class="dr-tab-btn" data-dr-tab="film" role="tab" aria-selected="false">Film</button>
+          <button type="button" class="dr-tab-btn" data-dr-tab="atmo" role="tab" aria-selected="false">Atmo</button>
           <button type="button" class="dr-tab-btn" data-dr-tab="shaders" role="tab" aria-selected="false">Limina</button>
           <button type="button" class="dr-tab-btn" data-dr-tab="export" role="tab" aria-selected="false">Export</button>
         </div>
@@ -326,7 +333,174 @@
           </div>
         </div>
 
-        <!-- PANEL 3: LIMINA SHADERS (ALL 29 FOUND-FOOTAGE SHADERS STACKED ON DARKROOM GRADE) -->
+        <!-- PANEL 3: ATMOSPHERE (LINEAR RGBA16F POST-PROCESSING: 7 AM & NOCTURNE MIST) -->
+        <div class="dr-panel" data-dr-panel="atmo" hidden>
+          <div class="dr-module">
+            <div class="dr-module-head">
+              <div class="dr-module-title">Atmospheric Engine</div>
+              <span class="atmo-fmt-badge" id="atmo-fmt-badge">RGBA16F</span>
+            </div>
+
+            <div class="atmo-preset-grid" id="atmo-preset-grid" role="group" aria-label="Atmospheric Presets">
+              <button type="button" class="lut-pill active" data-atmo-preset="none">
+                <span>NONE (BYPASS)</span>
+                <span class="lut-code">ATMO-00 • OFF</span>
+              </button>
+              <button type="button" class="lut-pill" data-atmo-preset="7am">
+                <span>7 AM</span>
+                <span class="lut-code">DAWN • RAYS + MIST</span>
+              </button>
+              <button type="button" class="lut-pill" data-atmo-preset="nocturne-mist">
+                <span>NOCTURNE MIST</span>
+                <span class="lut-code">800T • PRO-MIST</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="dr-module" id="atmo-controls-module" hidden>
+            <div class="dr-module-head">
+              <div class="dr-module-title" id="atmo-active-title">7 AM • Dawn Atmosphere</div>
+              <button type="button" id="btn-reset-atmo" class="hw-btn hw-btn--sm">Reset Atmo</button>
+            </div>
+
+            <!-- 7 AM CONTEXTUAL CONTROLS -->
+            <div id="atmo-group-7am" hidden>
+              <div class="atmo-sun-bar">
+                <span class="atmo-sun-coords" id="val-sunPos">AUTO 50% · 22%</span>
+                <div class="atmo-sun-bar__btns">
+                  <button type="button" id="btn-atmo-auto-sun" class="hw-btn hw-btn--sm">Auto Sun</button>
+                  <button type="button" id="btn-atmo-toggle-reticle" class="hw-btn hw-btn--sm active" aria-pressed="true">Handle</button>
+                </div>
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">ATMOSPHERE / MIST</span>
+                  <span class="control-val" id="val-atmo-mistDensity">52%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-mistDensity" min="0" max="100" step="1" value="52">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">SUN BLOOM &amp; RAYS</span>
+                  <span class="control-val" id="val-atmo-rayIntensity">62%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-rayIntensity" min="0" max="100" step="1" value="62">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">ORTON GLOW</span>
+                  <span class="control-val" id="val-atmo-bloomIntensity7">58%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-bloomIntensity7" min="0" max="100" step="1" value="58">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">BLOOM RADIUS</span>
+                  <span class="control-val" id="val-atmo-bloomRadius7">68%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-bloomRadius7" min="0" max="100" step="1" value="68">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">DAWN WARMTH</span>
+                  <span class="control-val" id="val-atmo-dawnWarmth">68%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-dawnWarmth" min="0" max="100" step="1" value="68">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">HAZE FADE (SHADOW LIFT)</span>
+                  <span class="control-val" id="val-atmo-shadowFloor7">42%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-shadowFloor7" min="0" max="100" step="1" value="42">
+              </div>
+            </div>
+
+            <!-- NOCTURNE MIST CONTEXTUAL CONTROLS -->
+            <div id="atmo-group-nocturne" hidden>
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">PRO-MIST DIFFUSION</span>
+                  <span class="control-val" id="val-atmo-bloomIntensityN">66%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-bloomIntensityN" min="0" max="100" step="1" value="66">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">HALO RADIUS</span>
+                  <span class="control-val" id="val-atmo-bloomRadiusN">72%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-bloomRadiusN" min="0" max="100" step="1" value="72">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">NOCTURNE TEAL GRADE</span>
+                  <span class="control-val" id="val-atmo-gradeStrengthN">72%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-gradeStrengthN" min="0" max="100" step="1" value="72">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">HALATION &amp; STREAKS</span>
+                  <span class="control-val" id="val-atmo-halationStrength">68%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-halationStrength" min="0" max="100" step="1" value="68">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">LENS SOFTNESS (FOG BLUR)</span>
+                  <span class="control-val" id="val-atmo-lensSoftness">46%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-lensSoftness" min="0" max="100" step="1" value="46">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">SHADOW DEPTH</span>
+                  <span class="control-val" id="val-atmo-shadowFloorN">52%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-shadowFloorN" min="0" max="100" step="1" value="52">
+              </div>
+            </div>
+
+            <!-- INDIVIDUAL GPU PASS TOGGLES -->
+            <details class="atmo-pass-details">
+              <summary class="atmo-pass-summary">Render Pass Switches (Low-Power / Debug)</summary>
+              <div class="atmo-pass-grid" id="atmo-pass-grid">
+                <button type="button" class="hw-btn hw-btn--sm active" data-atmo-pass="bloom" aria-pressed="true">Bloom</button>
+                <button type="button" class="hw-btn hw-btn--sm active" data-atmo-pass="rays" aria-pressed="true">Rays</button>
+                <button type="button" class="hw-btn hw-btn--sm active" data-atmo-pass="mist" aria-pressed="true">Mist</button>
+                <button type="button" class="hw-btn hw-btn--sm active" data-atmo-pass="halation" aria-pressed="true">Halation</button>
+                <button type="button" class="hw-btn hw-btn--sm active" data-atmo-pass="streaks" aria-pressed="true">Streaks</button>
+                <button type="button" class="hw-btn hw-btn--sm active" data-atmo-pass="softness" aria-pressed="true">Softness</button>
+              </div>
+            </details>
+          </div>
+
+          <div class="dr-module">
+            <div class="dr-module-head">
+              <div class="dr-module-title">Custom Atmo Presets (JSON)</div>
+            </div>
+            <div class="atmo-json-actions">
+              <button type="button" id="btn-atmo-save-preset" class="hw-btn hw-btn--sm primary">Save Look</button>
+              <button type="button" id="btn-atmo-export-json" class="hw-btn hw-btn--sm">Export JSON</button>
+              <button type="button" id="btn-atmo-import-json" class="hw-btn hw-btn--sm">Import JSON</button>
+            </div>
+            <div class="atmo-saved-list" id="atmo-saved-list"></div>
+          </div>
+        </div>
+
+        <!-- PANEL 4: LIMINA SHADERS (ALL 29 FOUND-FOOTAGE SHADERS STACKED ON DARKROOM GRADE) -->
         <div class="dr-panel" data-dr-panel="shaders" hidden>
           <div class="dr-module">
             <div class="dr-module-head">
@@ -431,7 +605,7 @@
         <div class="dr-shortcut-row"><span>Fit Photo / Reset Zoom</span><span><kbd>F</kbd> / <kbd>0</kbd></span></div>
         <div class="dr-shortcut-row"><span>Zoom In / Out</span><span><kbd>+</kbd> / <kbd>-</kbd></span></div>
         <div class="dr-shortcut-row"><span>Previous / Next Photo</span><span><kbd>←</kbd> / <kbd>→</kbd></span></div>
-        <div class="dr-shortcut-row"><span>Switch Inspector Tabs</span><span><kbd>1</kbd>–<kbd>4</kbd></span></div>
+        <div class="dr-shortcut-row"><span>Switch Inspector Tabs</span><span><kbd>1</kbd>–<kbd>5</kbd></span></div>
         <div class="dr-shortcut-row"><span>Undo / Redo Edit</span><span><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>⇧Z</kbd></span></div>
         <div class="dr-shortcut-row"><span>Export Master</span><span><kbd>Ctrl</kbd>+<kbd>S</kbd></span></div>
         <div class="dr-shortcut-row"><span>Copy Graded PNG</span><span><kbd>Ctrl</kbd>+<kbd>C</kbd></span></div>
@@ -449,8 +623,9 @@
 
   <div id="dr-toast" role="status" aria-live="polite"></div>
 
-  <script src="../js/filters.js?v=52" defer></script>
-  <script src="../js/tapes-db.js?v=52" defer></script>
-  <script src="../js/darkroom.js?v=52" defer></script>
+  <script src="../js/filters.js?v=53" defer></script>
+  <script src="../js/tapes-db.js?v=53" defer></script>
+  <script src="../js/darkroom-atmo.js?v=53" defer></script>
+  <script src="../js/darkroom.js?v=53" defer></script>
 </body>
 </html>

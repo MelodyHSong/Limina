@@ -1,0 +1,1146 @@
+// ☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆
+// ☆ Author: ☆ MelodyHSong ☆
+// ☆ Language: JavaScript (ES6+) / WebGL2 (GLSL ES 3.00)
+// ☆ File Name: js/darkroom-atmo.js
+// ☆ Date: 2026-12-13
+// ☆
+// ☆ Description: Shared Linear Half-Float (RGBA16F) WebGL2
+// ☆              Atmospheric Post-Processing Engine for Limina
+// ☆              Darkroom // 3D. Supports "7 AM" (Warm Backlit
+// ☆              Dawn: Auto Sun Centroid, 84-tap IGN Crepuscular
+// ☆              Rays, 6-Level Dual Kawase Orton Bloom, Joint-
+// ☆              Bilateral FBM Ground Mist) and "Nocturne Mist"
+// ☆              (CineStill 800T + Black Pro-Mist: Color-Preserving
+// ☆              Halos, Separable Anamorphic Streaks, Tungsten
+// ☆              Halation, Optical f/1.4 Softness & Midnight Teal).
+// ☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆☆
+
+(() => {
+  "use strict";
+
+  const PRESET_DEFAULTS = {
+    none: {
+      version: 1,
+      presetId: "none",
+      enabled: false,
+      bloomIntensity: 0.0,
+      bloomRadius: 0.55,
+      gradeStrength: 0.0,
+      shadowFloor: 0.0,
+      mistDensity: 0.0,
+      dawnWarmth: 0.5,
+      rayIntensity: 0.0,
+      sunPosition: [0.5, 0.22],
+      sunAutoDetected: true,
+      halationStrength: 0.0,
+      lensSoftness: 0.0,
+      passes: {
+        rays: true,
+        bloom: true,
+        mist: true,
+        halation: true,
+        streaks: true,
+        softness: true
+      }
+    },
+    "7am": {
+      version: 1,
+      presetId: "7am",
+      enabled: true,
+      bloomIntensity: 0.58,
+      bloomRadius: 0.68,
+      gradeStrength: 0.64,
+      shadowFloor: 0.42,
+      mistDensity: 0.52,
+      dawnWarmth: 0.68,
+      rayIntensity: 0.62,
+      sunPosition: [0.5, 0.22],
+      sunAutoDetected: true,
+      halationStrength: 0.0,
+      lensSoftness: 0.0,
+      passes: {
+        rays: true,
+        bloom: true,
+        mist: true,
+        halation: false,
+        streaks: false,
+        softness: false
+      }
+    },
+    "nocturne-mist": {
+      version: 1,
+      presetId: "nocturne-mist",
+      enabled: true,
+      bloomIntensity: 0.66,
+      bloomRadius: 0.72,
+      gradeStrength: 0.72,
+      shadowFloor: 0.52,
+      mistDensity: 0.0,
+      dawnWarmth: 0.0,
+      rayIntensity: 0.0,
+      sunPosition: [0.5, 0.22],
+      sunAutoDetected: true,
+      halationStrength: 0.68,
+      lensSoftness: 0.46,
+      passes: {
+        rays: false,
+        bloom: true,
+        mist: false,
+        halation: true,
+        streaks: true,
+        softness: true
+      }
+    }
+  };
+
+  function cloneParams(p) {
+    return {
+      version: 1,
+      presetId: p.presetId === "7am" || p.presetId === "nocturne-mist" ? p.presetId : "none",
+      enabled: p.presetId === "7am" || p.presetId === "nocturne-mist" ? Boolean(p.enabled !== false) : false,
+      bloomIntensity: clamp01(p.bloomIntensity),
+      bloomRadius: clamp01(p.bloomRadius),
+      gradeStrength: clamp01(p.gradeStrength),
+      shadowFloor: clamp01(p.shadowFloor),
+      mistDensity: clamp01(p.mistDensity),
+      dawnWarmth: clamp01(p.dawnWarmth),
+      rayIntensity: clamp01(p.rayIntensity),
+      sunPosition: [
+        clampRange(Array.isArray(p.sunPosition) ? p.sunPosition[0] : 0.5, 0.02, 0.98),
+        clampRange(Array.isArray(p.sunPosition) ? p.sunPosition[1] : 0.22, 0.02, 0.98)
+      ],
+      sunAutoDetected: p.sunAutoDetected !== false,
+      halationStrength: clamp01(p.halationStrength),
+      lensSoftness: clamp01(p.lensSoftness),
+      passes: {
+        rays: p.passes ? p.passes.rays !== false : true,
+        bloom: p.passes ? p.passes.bloom !== false : true,
+        mist: p.passes ? p.passes.mist !== false : true,
+        halation: p.passes ? p.passes.halation !== false : true,
+        streaks: p.passes ? p.passes.streaks !== false : true,
+        softness: p.passes ? p.passes.softness !== false : true
+      }
+    };
+  }
+
+  function clamp01(v) {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0;
+  }
+
+  function clampRange(v, lo, hi) {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : (lo + hi) * 0.5;
+  }
+
+  function createDefaultParams(presetId = "none") {
+    const base = PRESET_DEFAULTS[presetId] || PRESET_DEFAULTS.none;
+    return cloneParams(base);
+  }
+
+  // =========================================================================
+  // GLSL ES 3.00 SHADERS (LINEAR HALF-FLOAT RENDER GRAPH)
+  // =========================================================================
+  const VS_QUAD = `#version 300 es
+    precision highp float;
+    layout(location = 0) in vec2 a_pos;
+    out vec2 v_uv;
+    void main() {
+      v_uv = a_pos * 0.5 + 0.5;
+      gl_Position = vec4(a_pos, 0.0, 1.0);
+    }
+  `;
+
+  // Pass 0: Exact piecewise sRGB -> Linear with single Y-flip into upright FBO space
+  const FS_LINEARIZE = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+    uniform sampler2D u_source;
+
+    vec3 srgbToLinear(vec3 c) {
+      vec3 lo = c / 12.92;
+      vec3 hi = pow((c + 0.055) / 1.055, vec3(2.4));
+      return mix(lo, hi, step(vec3(0.04045), c));
+    }
+
+    void main() {
+      vec2 srcUv = vec2(v_uv.x, 1.0 - v_uv.y);
+      vec3 srgb = clamp(texture(u_source, srcUv).rgb, 0.0, 1.0);
+      vec3 lin = srgbToLinear(srgb);
+      float luma = dot(lin, vec3(0.2126, 0.7152, 0.0722));
+      fragColor = vec4(lin, luma);
+    }
+  `;
+
+  // Pass 1: Soft-Knee Luminance Extract (preserves saturated light cores in .rgb, mask in .a)
+  const FS_EXTRACT = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+    uniform sampler2D u_linearTex;
+    uniform float u_threshold;
+    uniform float u_knee;
+    uniform int u_mode; // 1 = 7 AM, 2 = Nocturne Mist
+
+    void main() {
+      vec3 lin = texture(u_linearTex, v_uv).rgb;
+      float luma = dot(lin, vec3(0.2126, 0.7152, 0.0722));
+      float peak = max(lin.r, max(lin.g, lin.b));
+      float metric = u_mode == 2 ? mix(luma, peak, 0.62) : mix(luma, peak, 0.35);
+
+      float soft = clamp(metric - u_threshold + u_knee, 0.0, 2.0 * u_knee);
+      soft = (soft * soft) / max(0.0001, 4.0 * u_knee);
+      float contrib = max(soft, metric - u_threshold);
+      float weight = contrib / max(metric, 0.0001);
+
+      vec3 extracted = lin * weight;
+
+      if (u_mode == 2) {
+        // Color-preserving Pro-Mist core boost: keep saturated reds/ambers/cyans rich
+        float maxC = max(extracted.r, max(extracted.g, extracted.b));
+        float minC = min(extracted.r, min(extracted.g, extracted.b));
+        float sat = (maxC - minC) / max(maxC, 0.0001);
+        extracted *= (1.0 + sat * 0.55);
+      }
+
+      float mask = clamp(smoothstep(u_threshold * 0.82, u_threshold + u_knee * 1.45, metric), 0.0, 1.0);
+      fragColor = vec4(max(extracted, vec3(0.0)), mask);
+    }
+  `;
+
+  // Pass 2A (7 AM, on-demand): 32x32 Upper-Frame Sun-Anchor Reduction
+  const FS_SUN_REDUCE = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+    uniform sampler2D u_source;
+
+    void main() {
+      // Sample top-down source image over the upper 65% sky/horizon band
+      float u = v_uv.x;
+      float vTopDown = v_uv.y * 0.65;
+      vec3 c = texture(u_source, vec2(u, vTopDown)).rgb;
+      float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      float hi = smoothstep(0.52, 0.98, luma);
+      // Slight preference for upper horizon and horizontal interior
+      float horizonBias = mix(0.65, 1.0, 1.0 - abs(vTopDown - 0.24) * 1.6);
+      float w = hi * hi * max(0.15, horizonBias);
+      fragColor = vec4(w, hi, luma, 1.0);
+    }
+  `;
+
+  // Pass 2B (7 AM): 84-Tap Occlusion-Masked Crepuscular Rays + IGN Dithering
+  const FS_CREPUSCULAR_RAYS = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+    uniform sampler2D u_linearTex;
+    uniform sampler2D u_extractTex;
+    uniform vec2 u_sunPos; // Top-down UI UV [0..1, 0..1]
+    uniform float u_aspect; // width / height
+    uniform float u_rayIntensity;
+    uniform float u_dawnWarmth;
+
+    void main() {
+      vec2 sunGl = vec2(u_sunPos.x, 1.0 - u_sunPos.y);
+      vec2 toSun = v_uv - sunGl;
+
+      // Aspect-ratio normalized circular falloff around sun origin
+      vec2 aspectDelta = vec2(toSun.x * u_aspect, toSun.y);
+      float radialDist = length(aspectDelta);
+      float sunFalloff = exp(-radialDist * 1.15);
+
+      const int NUM_SAMPLES = 84;
+      float density = 0.88;
+      vec2 stepUv = (toSun * density) / float(NUM_SAMPLES);
+
+      // Interleaved Gradient Noise (IGN) jitter eliminates radial banding completely
+      float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+      vec2 sampleUv = v_uv - stepUv * ign;
+
+      vec3 accum = vec3(0.0);
+      float illumDecay = 1.0;
+      float decay = 0.968;
+
+      for (int i = 0; i < NUM_SAMPLES; i++) {
+        sampleUv -= stepUv;
+        vec2 clamped = clamp(sampleUv, vec2(0.001), vec2(0.999));
+        vec4 ext = texture(u_extractTex, clamped);
+        vec3 baseLin = texture(u_linearTex, clamped).rgb;
+        float baseLuma = dot(baseLin, vec3(0.2126, 0.7152, 0.0722));
+        // Dark foreground silhouettes (branches, rooflines, poles) occlude rays cleanly
+        float skyPass = smoothstep(0.18, 0.62, baseLuma);
+        vec3 shaft = (ext.rgb * 1.15 + vec3(ext.a * 0.22)) * skyPass;
+        accum += shaft * illumDecay;
+        illumDecay *= decay;
+      }
+
+      accum *= (1.0 / float(NUM_SAMPLES)) * (2.65 * u_rayIntensity) * (0.45 + 0.55 * sunFalloff);
+
+      // Direct soft solar core bloom right behind the anchor
+      float core = exp(-radialDist * radialDist * 16.0) * 0.28 * u_rayIntensity;
+      vec3 coolDawn = vec3(1.0, 0.95, 0.88);
+      vec3 warmPeach = vec3(1.0, 0.76, 0.48);
+      vec3 rayTint = mix(coolDawn, warmPeach, u_dawnWarmth);
+
+      vec3 outCol = (accum + vec3(core)) * rayTint;
+      fragColor = vec4(max(outCol, vec3(0.0)), 1.0);
+    }
+  `;
+
+  // Pass 2C (Nocturne Mist): Separable Horizontal Anamorphic Specular Streaks + Remjet-Free Halation
+  const FS_STREAKS_H = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+    uniform sampler2D u_tex;
+    uniform float u_aspect;
+    uniform float u_passIndex; // 0.0 = tight/halation extract, 1.0 = wide streak extend
+    uniform float u_halationStrength;
+    uniform int u_enableStreaks;
+    uniform int u_enableHalation;
+
+    void main() {
+      // Diagonal- & aspect-normalized horizontal step so portrait/landscape streaks match identically
+      float normX = 1.0 / max(0.4, u_aspect);
+      float baseStep = (u_passIndex < 0.5 ? 0.0038 : 0.0105) * normX;
+
+      vec3 streakSum = vec3(0.0);
+      vec3 haloSum = vec3(0.0);
+
+      if (u_enableStreaks == 1) {
+        float w0 = 0.18;
+        vec3 c0 = texture(u_tex, v_uv).rgb;
+        float spike0 = smoothstep(0.32, 0.85, max(c0.r, max(c0.g, c0.b)));
+        streakSum += c0 * (u_passIndex < 0.5 ? spike0 : 1.0) * w0;
+
+        for (int i = 1; i <= 7; i++) {
+          float fi = float(i);
+          float w = exp(-fi * 0.36) * 0.14;
+          vec2 off = vec2(baseStep * fi, 0.0);
+          vec3 sL = texture(u_tex, clamp(v_uv - off, vec2(0.001), vec2(0.999))).rgb;
+          vec3 sR = texture(u_tex, clamp(v_uv + off, vec2(0.001), vec2(0.999))).rgb;
+          if (u_passIndex < 0.5) {
+            float mL = smoothstep(0.32, 0.85, max(sL.r, max(sL.g, sL.b)));
+            float mR = smoothstep(0.32, 0.85, max(sR.r, max(sR.g, sR.b)));
+            sL *= mL;
+            sR *= mR;
+          }
+          streakSum += (sL + sR) * w;
+        }
+        // Subtle cool cyan/amber anamorphic glass tint
+        streakSum *= mix(vec3(0.82, 0.97, 1.08), vec3(1.05, 0.94, 0.88), 0.35);
+      }
+
+      if (u_enableHalation == 1 && u_passIndex < 0.5) {
+        // Asymmetric red/magenta remjet-free tungsten halation around high-contrast light edges
+        vec2 hSc = vec2(normX, 1.0);
+        float r1 = 0.0065;
+        float r2 = 0.0155;
+        vec3 h = vec3(0.0);
+        h += texture(u_tex, clamp(v_uv + vec2(r1, 0.0) * hSc, 0.001, 0.999)).rgb * 0.16;
+        h += texture(u_tex, clamp(v_uv - vec2(r1, 0.0) * hSc, 0.001, 0.999)).rgb * 0.16;
+        h += texture(u_tex, clamp(v_uv + vec2(0.0, r1) * hSc, 0.001, 0.999)).rgb * 0.14;
+        h += texture(u_tex, clamp(v_uv - vec2(0.0, r1) * hSc, 0.001, 0.999)).rgb * 0.14;
+        h += texture(u_tex, clamp(v_uv + vec2(r2, r1) * hSc, 0.001, 0.999)).rgb * 0.10;
+        h += texture(u_tex, clamp(v_uv - vec2(r2, r1) * hSc, 0.001, 0.999)).rgb * 0.10;
+        h += texture(u_tex, clamp(v_uv + vec2(-r1, r2) * hSc, 0.001, 0.999)).rgb * 0.10;
+        h += texture(u_tex, clamp(v_uv + vec2(r1, -r2) * hSc, 0.001, 0.999)).rgb * 0.10;
+        float hEnergy = max(h.r, max(h.g, h.b));
+        haloSum = vec3(1.18, 0.18, 0.28) * pow(max(0.0, hEnergy), 1.15) * (0.95 + 0.55 * u_halationStrength);
+      }
+
+      fragColor = vec4(max(streakSum + haloSum, vec3(0.0)), 1.0);
+    }
+  `;
+
+  // Pass 3A: Dual Kawase Downsample (5-tap Karis-like energy-conserving filter)
+  const FS_KAWASE_DOWN = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+    uniform sampler2D u_tex;
+    uniform vec2 u_halfPixel;
+
+    void main() {
+      vec3 sum = texture(u_tex, v_uv).rgb * 4.0;
+      sum += texture(u_tex, clamp(v_uv - u_halfPixel, 0.001, 0.999)).rgb;
+      sum += texture(u_tex, clamp(v_uv + u_halfPixel, 0.001, 0.999)).rgb;
+      sum += texture(u_tex, clamp(v_uv + vec2(u_halfPixel.x, -u_halfPixel.y), 0.001, 0.999)).rgb;
+      sum += texture(u_tex, clamp(v_uv - vec2(u_halfPixel.x, -u_halfPixel.y), 0.001, 0.999)).rgb;
+      fragColor = vec4(sum * 0.125, 1.0);
+    }
+  `;
+
+  // Pass 3B: Dual Kawase Upsample (8-tap tent filter + progressive mip blend)
+  const FS_KAWASE_UP = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+    uniform sampler2D u_lowTex;
+    uniform sampler2D u_highTex;
+    uniform vec2 u_halfPixel;
+    uniform float u_spread;
+    uniform float u_highWeight;
+
+    void main() {
+      vec2 hp = u_halfPixel * u_spread;
+      vec3 sum = vec3(0.0);
+      sum += texture(u_lowTex, clamp(v_uv + vec2(-hp.x * 2.0, 0.0), 0.001, 0.999)).rgb;
+      sum += texture(u_lowTex, clamp(v_uv + vec2(-hp.x, hp.y), 0.001, 0.999)).rgb * 2.0;
+      sum += texture(u_lowTex, clamp(v_uv + vec2(0.0, hp.y * 2.0), 0.001, 0.999)).rgb;
+      sum += texture(u_lowTex, clamp(v_uv + vec2(hp.x, hp.y), 0.001, 0.999)).rgb * 2.0;
+      sum += texture(u_lowTex, clamp(v_uv + vec2(hp.x * 2.0, 0.0), 0.001, 0.999)).rgb;
+      sum += texture(u_lowTex, clamp(v_uv + vec2(hp.x, -hp.y), 0.001, 0.999)).rgb * 2.0;
+      sum += texture(u_lowTex, clamp(v_uv + vec2(0.0, -hp.y * 2.0), 0.001, 0.999)).rgb;
+      sum += texture(u_lowTex, clamp(v_uv + vec2(-hp.x, -hp.y), 0.001, 0.999)).rgb * 2.0;
+      vec3 up = sum / 12.0;
+      vec3 hi = texture(u_highTex, v_uv).rgb;
+      fragColor = vec4(mix(up, hi, u_highWeight), 1.0);
+    }
+  `;
+
+  // Pass 4A (7 AM): Horizon-Weighted Multi-Octave FBM Ground Mist + Luminance Joint-Bilateral Filter
+  const FS_GROUND_MIST = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+    uniform sampler2D u_linearTex;
+    uniform vec2 u_sunPos; // Top-down UI UV
+    uniform float u_aspect;
+    uniform float u_mistDensity;
+    uniform float u_dawnWarmth;
+
+    float hash21(vec2 p) {
+      p = fract(p * vec2(123.34, 456.21));
+      p += dot(p, p + 45.32);
+      return fract(p.x * p.y);
+    }
+
+    float vnoise(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      float a = hash21(i);
+      float b = hash21(i + vec2(1.0, 0.0));
+      float c = hash21(i + vec2(0.0, 1.0));
+      float d = hash21(i + vec2(1.0, 1.0));
+      return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+    }
+
+    float fbm(vec2 p) {
+      float sum = 0.0;
+      float amp = 0.52;
+      mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+      for (int i = 0; i < 4; i++) {
+        sum += amp * vnoise(p);
+        p = rot * p * 2.04 + vec2(13.7, 7.3);
+        amp *= 0.5;
+      }
+      return sum;
+    }
+
+    float computeRawMist(vec2 uv) {
+      // Upright FBO coordinates: y = 0 is bottom foreground, y = 1 is top sky.
+      // Lower-midground horizon envelope peaks around y = 0.28..0.42
+      float horizonCenter = 0.34;
+      float spread = mix(0.24, 0.38, u_mistDensity);
+      float dH = (uv.y - horizonCenter) / spread;
+      float vertEnv = exp(-dH * dH * 1.35);
+      // Taper gently at very bottom foreground so immediate ground stays grounded
+      vertEnv *= smoothstep(0.0, 0.14, uv.y);
+
+      vec2 noiseUv = vec2(uv.x * u_aspect, uv.y) * vec2(2.6, 4.2);
+      float n1 = fbm(noiseUv);
+      float n2 = fbm(noiseUv * 1.9 + vec2(n1 * 0.75, -n1 * 0.4));
+      float wisp = smoothstep(0.22, 0.86, n1 * 0.62 + n2 * 0.38);
+      return vertEnv * mix(0.42, 1.0, wisp);
+    }
+
+    void main() {
+      vec3 centerLin = texture(u_linearTex, v_uv).rgb;
+      float centerLuma = dot(centerLin, vec3(0.2126, 0.7152, 0.0722));
+
+      // Luminance-guided Joint-Bilateral Filter: sharp dark/high-contrast foreground edges resist mist bleed
+      vec2 stepUv = vec2(1.0 / max(0.4, u_aspect), 1.0) * 0.0085;
+      float mistAccum = 0.0;
+      float wAccum = 0.0;
+      float edgeEnergy = 0.0;
+
+      for (int dy = -1; dy <= 1; dy++) {
+        for (int dx = -1; dx <= 1; dx++) {
+          vec2 off = vec2(float(dx), float(dy)) * stepUv;
+          vec2 suv = clamp(v_uv + off, vec2(0.001), vec2(0.999));
+          vec3 sLin = texture(u_linearTex, suv).rgb;
+          float sLuma = dot(sLin, vec3(0.2126, 0.7152, 0.0722));
+          float diff = abs(sLuma - centerLuma);
+          edgeEnergy += diff;
+
+          float spatialW = (dx == 0 && dy == 0) ? 1.0 : ((dx == 0 || dy == 0) ? 0.65 : 0.42);
+          float rangeW = exp(-(diff * diff) * 42.0);
+          float w = spatialW * rangeW;
+          mistAccum += computeRawMist(suv) * w;
+          wAccum += w;
+        }
+      }
+
+      float filteredMist = mistAccum / max(wAccum, 0.0001);
+
+      // Foreground contour resistance: dark, crisp-edged foreground objects reject fog wash
+      float darkFgMask = smoothstep(0.025, 0.24, centerLuma);
+      float contourResist = 1.0 - smoothstep(0.18, 0.85, edgeEnergy) * 0.62;
+      float mistMask = filteredMist * mix(0.32, 1.0, darkFgMask) * contourResist;
+
+      // Backlit sun scatter warms mist closest to the sun anchor
+      vec2 sunGl = vec2(u_sunPos.x, 1.0 - u_sunPos.y);
+      float sunProx = exp(-length((v_uv - sunGl) * vec2(u_aspect, 1.0)) * 1.45);
+      vec3 coolFog = vec3(0.68, 0.76, 0.82);
+      vec3 goldenFog = vec3(1.0, 0.74, 0.46);
+      vec3 mistColor = mix(coolFog, goldenFog, clamp(u_dawnWarmth * 0.78 + sunProx * 0.42, 0.0, 1.0));
+
+      float strength = clamp(mistMask * u_mistDensity * 0.68, 0.0, 0.82);
+      fragColor = vec4(mistColor * strength, strength);
+    }
+  `;
+
+  // Pass 4B (Nocturne Mist): Luminance-Weighted f/1.4 Optical Lens Softness
+  const FS_OPTICAL_SOFTNESS = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+    uniform sampler2D u_linearTex;
+    uniform float u_aspect;
+    uniform float u_lensSoftness;
+
+    void main() {
+      vec3 center = texture(u_linearTex, v_uv).rgb;
+      float luma = dot(center, vec3(0.2126, 0.7152, 0.0722));
+      // Keep deep dark foreground silhouettes crisp; diffuse glowing midtones/highlights
+      float softMask = smoothstep(0.06, 0.48, luma) * u_lensSoftness;
+
+      if (softMask < 0.002) {
+        fragColor = vec4(center, 1.0);
+        return;
+      }
+
+      vec2 sc = vec2(1.0 / max(0.4, u_aspect), 1.0) * (0.0032 + 0.0046 * u_lensSoftness);
+      vec3 blur = center * 0.24;
+      blur += texture(u_linearTex, clamp(v_uv + vec2(sc.x, 0.0), 0.001, 0.999)).rgb * 0.11;
+      blur += texture(u_linearTex, clamp(v_uv - vec2(sc.x, 0.0), 0.001, 0.999)).rgb * 0.11;
+      blur += texture(u_linearTex, clamp(v_uv + vec2(0.0, sc.y), 0.001, 0.999)).rgb * 0.11;
+      blur += texture(u_linearTex, clamp(v_uv - vec2(0.0, sc.y), 0.001, 0.999)).rgb * 0.11;
+      blur += texture(u_linearTex, clamp(v_uv + vec2(sc.x, sc.y) * 0.75, 0.001, 0.999)).rgb * 0.08;
+      blur += texture(u_linearTex, clamp(v_uv + vec2(-sc.x, sc.y) * 0.75, 0.001, 0.999)).rgb * 0.08;
+      blur += texture(u_linearTex, clamp(v_uv + vec2(sc.x, -sc.y) * 0.75, 0.001, 0.999)).rgb * 0.08;
+      blur += texture(u_linearTex, clamp(v_uv + vec2(-sc.x, -sc.y) * 0.75, 0.001, 0.999)).rgb * 0.08;
+
+      fragColor = vec4(mix(center, blur, clamp(softMask * 0.72, 0.0, 0.78)), 1.0);
+    }
+  `;
+
+  // Pass 5: Atmospheric Composite (Linear screen-blends + independent preset grade -> exact sRGB)
+  const FS_ATMO_COMPOSITE = `#version 300 es
+    precision highp float;
+    in vec2 v_uv;
+    out vec4 fragColor;
+
+    uniform sampler2D u_baseTex;      // Linearized (or optically softened) base
+    uniform sampler2D u_bloomInner;   // Tight Dual Kawase mipUp[0]
+    uniform sampler2D u_bloomOuter;   // Wide Dual Kawase mipUp[3]
+    uniform sampler2D u_extraTex;     // 7 AM: Crepuscular Rays | Nocturne: Streaks + Halation
+    uniform sampler2D u_mistTex;      // 7 AM: Joint-Bilateral Ground Mist
+    uniform int u_mode;               // 1 = 7 AM, 2 = Nocturne Mist
+    uniform float u_aspect;
+    uniform float u_bloomIntensity;
+    uniform float u_bloomRadius;
+    uniform float u_gradeStrength;
+    uniform float u_shadowFloor;
+    uniform float u_dawnWarmth;
+    uniform float u_halationStrength;
+    uniform int u_enableBloom;
+    uniform int u_enableExtra;
+    uniform int u_enableMist;
+
+    vec3 linearToSrgb(vec3 c) {
+      c = max(c, vec3(0.0));
+      vec3 lo = c * 12.92;
+      vec3 hi = 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055;
+      return mix(lo, hi, step(vec3(0.0031308), c));
+    }
+
+    vec3 screenBlend(vec3 base, vec3 addCol) {
+      vec3 clampedBase = clamp(base, 0.0, 1.0);
+      vec3 clampedAdd = clamp(addCol, 0.0, 0.96);
+      return 1.0 - (1.0 - clampedBase) * (1.0 - clampedAdd);
+    }
+
+    void main() {
+      vec3 lin = texture(u_baseTex, v_uv).rgb;
+
+      // Combine inner tight core + wide velvety Dual Kawase bloom
+      vec3 bloom = vec3(0.0);
+      if (u_enableBloom == 1 && u_bloomIntensity > 0.001) {
+        vec3 innerB = texture(u_bloomInner, v_uv).rgb;
+        vec3 outerB = texture(u_bloomOuter, v_uv).rgb;
+        bloom = mix(innerB, outerB, clamp(u_bloomRadius, 0.0, 1.0)) * (u_bloomIntensity * 1.15);
+      }
+
+      if (u_mode == 1) {
+        // ===== PRESET 1: "7 AM" (Warm Backlit Dawn Atmosphere) =====
+        if (u_enableBloom == 1 && u_bloomIntensity > 0.001) {
+          vec3 ortonTint = mix(vec3(1.0, 0.96, 0.90), vec3(1.0, 0.835, 0.647), u_dawnWarmth);
+          lin = screenBlend(lin, bloom * ortonTint);
+        }
+
+        if (u_enableExtra == 1) {
+          vec3 rays = texture(u_extraTex, v_uv).rgb;
+          lin = screenBlend(lin, rays);
+        }
+
+        if (u_enableMist == 1) {
+          vec4 mist = texture(u_mistTex, v_uv);
+          lin = screenBlend(lin, mist.rgb);
+        }
+
+        // Convert to perceptual sRGB for dawn color grade & milky shadow lift
+        vec3 col = linearToSrgb(lin);
+
+        if (u_gradeStrength > 0.001 || u_shadowFloor > 0.001) {
+          float g = u_gradeStrength;
+          float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+          float hi = smoothstep(0.42, 0.98, luma);
+          float sh = 1.0 - smoothstep(0.0, 0.45, luma);
+
+          // Soften harsh midday contrast
+          vec3 graded = mix(col, (col - 0.50) * (1.0 - 0.14 * g) + 0.51, g);
+
+          // Shift greens toward warm olive & skies/highlights toward peach-amber (#FFD5A5)
+          float greenDominance = clamp(graded.g - max(graded.r, graded.b), 0.0, 1.0);
+          graded.r += greenDominance * 0.24 * g * (0.4 + 0.6 * u_dawnWarmth);
+          graded.b -= greenDominance * 0.14 * g;
+
+          vec3 warmShift = mix(vec3(1.02, 1.01, 0.99), vec3(1.09, 1.01, 0.87), u_dawnWarmth);
+          graded *= mix(vec3(1.0), warmShift, g * (0.45 + 0.55 * hi));
+
+          // Milky morning shadow floor lift
+          float liftAmt = u_shadowFloor * 0.115;
+          vec3 liftTint = mix(vec3(0.92, 0.96, 1.0), vec3(1.06, 0.98, 0.88), u_dawnWarmth);
+          graded = graded * (1.0 - liftAmt) + (liftAmt * liftTint);
+          graded += sh * (0.025 * g) * vec3(1.0, 0.95, 0.86);
+
+          col = graded;
+        }
+
+        fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+      } else {
+        // ===== PRESET 2: "NOCTURNE MIST" (CineStill 800T + Pro-Mist Night Diffusion) =====
+        if (u_enableBloom == 1 && u_bloomIntensity > 0.001) {
+          // Color-preserving velvety Pro-Mist halo
+          lin = screenBlend(lin, bloom * 1.18);
+        }
+
+        if (u_enableExtra == 1 && u_halationStrength > 0.001) {
+          vec3 streakHalo = texture(u_extraTex, v_uv).rgb * (0.45 + 0.95 * u_halationStrength);
+          lin = screenBlend(lin, streakHalo);
+        }
+
+        vec3 col = linearToSrgb(lin);
+
+        if (u_gradeStrength > 0.001 || u_shadowFloor > 0.001) {
+          float g = u_gradeStrength;
+          float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+          float sh = 1.0 - smoothstep(0.0, 0.50, luma);
+          float hi = smoothstep(0.50, 0.98, luma);
+
+          // Push deep shadows & night skies toward emerald-teal (#041418 .. #0E2D32)
+          vec3 tealShadow = vec3(0.016, 0.078, 0.094);
+          vec3 midTeal = vec3(0.055, 0.176, 0.196);
+          vec3 graded = col;
+          graded = mix(graded, graded * vec3(0.84, 1.03, 1.09) + tealShadow * 0.45, sh * g * 0.88);
+
+          // Shift neutral cool lights toward icy mint-cyan (#6FFFE9), warm lights toward crimson & amber-gold
+          float warmth = clamp((col.r - col.b) * 1.6 + 0.25, 0.0, 1.0);
+          vec3 mintCyan = vec3(0.435, 1.0, 0.914);
+          vec3 warmAmber = vec3(1.14, 0.86, 0.62);
+          vec3 hiTarget = mix(graded * mix(vec3(1.0), mintCyan * 1.12, 0.42), graded * warmAmber, warmth);
+          graded = mix(graded, hiTarget, hi * g * 0.68);
+
+          // Boost warm tungsten / taillight crimson-amber saturation
+          float warmMask = smoothstep(0.10, 0.55, col.r - col.b) * smoothstep(0.18, 0.85, col.r);
+          float l2 = dot(graded, vec3(0.2126, 0.7152, 0.0722));
+          graded = mix(graded, l2 + (graded - l2) * 1.38, warmMask * g * 0.75);
+
+          // Subtle nocturnal cyan veil in hazy midtones
+          float veilMask = smoothstep(0.12, 0.55, luma) * (1.0 - hi * 0.65);
+          graded = mix(graded, graded + midTeal * 0.14, veilMask * g * 0.45);
+
+          // Shadow Depth: crush deep blacks slightly + dark nocturnal vignette keeping foreground grounded
+          float crush = u_shadowFloor * 0.065;
+          graded = max(vec3(0.0), (graded - crush) / max(0.5, 1.0 - crush));
+          vec2 vc = (v_uv - 0.5) * vec2(u_aspect, 1.0);
+          float vig = smoothstep(0.38, 1.18, length(vc));
+          graded *= (1.0 - vig * u_shadowFloor * 0.58);
+
+          col = graded;
+        }
+
+        fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+      }
+    }
+  `;
+
+  // =========================================================================
+  // ENGINE FACTORY
+  // =========================================================================
+  function create(gl, quadVAO) {
+    if (!gl || !quadVAO) return null;
+
+    function compile(type, src, label) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        console.error(`Darkroom Atmo GLSL compile error (${label}):`, gl.getShaderInfoLog(sh));
+        gl.deleteShader(sh);
+        return null;
+      }
+      return sh;
+    }
+
+    function makeProg(fsSrc, label) {
+      const vs = compile(gl.VERTEX_SHADER, VS_QUAD, "VS_QUAD");
+      const fs = compile(gl.FRAGMENT_SHADER, fsSrc, label);
+      if (!vs || !fs) return null;
+      const prog = gl.createProgram();
+      gl.attachShader(prog, vs);
+      gl.attachShader(prog, fs);
+      gl.linkProgram(prog);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        console.error(`Darkroom Atmo GLSL link error (${label}):`, gl.getProgramInfoLog(prog));
+        gl.deleteProgram(prog);
+        return null;
+      }
+      return prog;
+    }
+
+    // Probe RGBA16F renderability + linear filtering (iOS Safari safe fallback to RGBA8)
+    function probeRenderFormat() {
+      gl.getExtension("EXT_color_buffer_half_float");
+      gl.getExtension("EXT_color_buffer_float");
+      gl.getExtension("OES_texture_half_float_linear");
+      gl.getExtension("OES_texture_float_linear");
+
+      const testTex = gl.createTexture();
+      const testFbo = gl.createFramebuffer();
+      let okHalfFloat = false;
+      try {
+        gl.bindTexture(gl.TEXTURE_2D, testTex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, 4, 4, 0, gl.RGBA, gl.HALF_FLOAT, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, testFbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, testTex, 0);
+        okHalfFloat = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      } catch {
+        okHalfFloat = false;
+      } finally {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.deleteFramebuffer(testFbo);
+        gl.deleteTexture(testTex);
+      }
+
+      return okHalfFloat
+        ? { internalFormat: gl.RGBA16F, type: gl.HALF_FLOAT, label: "RGBA16F" }
+        : { internalFormat: gl.RGBA8, type: gl.UNSIGNED_BYTE, label: "RGBA8" };
+    }
+
+    const fmt = probeRenderFormat();
+
+    const progLinearize = makeProg(FS_LINEARIZE, "FS_LINEARIZE");
+    const progExtract = makeProg(FS_EXTRACT, "FS_EXTRACT");
+    const progSunReduce = makeProg(FS_SUN_REDUCE, "FS_SUN_REDUCE");
+    const progRays = makeProg(FS_CREPUSCULAR_RAYS, "FS_CREPUSCULAR_RAYS");
+    const progStreaks = makeProg(FS_STREAKS_H, "FS_STREAKS_H");
+    const progKawaseDown = makeProg(FS_KAWASE_DOWN, "FS_KAWASE_DOWN");
+    const progKawaseUp = makeProg(FS_KAWASE_UP, "FS_KAWASE_UP");
+    const progGroundMist = makeProg(FS_GROUND_MIST, "FS_GROUND_MIST");
+    const progSoftness = makeProg(FS_OPTICAL_SOFTNESS, "FS_OPTICAL_SOFTNESS");
+    const progComposite = makeProg(FS_ATMO_COMPOSITE, "FS_ATMO_COMPOSITE");
+
+    const allProgramsReady = Boolean(
+      progLinearize && progExtract && progSunReduce && progRays && progStreaks &&
+      progKawaseDown && progKawaseUp && progGroundMist && progSoftness && progComposite
+    );
+
+    // Lazy FBO Pool
+    const KAWASE_LEVELS = 6;
+    let poolW = 0;
+    let poolH = 0;
+    let rtLinear = null;
+    let rtExtract = null;
+    let rtHalfExtraA = null;
+    let rtHalfExtraB = null;
+    let rtMist = null;
+    let rtSoft = null;
+    let rtComposite = null;
+    let mipDown = [];
+    let mipUp = [];
+    let rtSun32 = null;
+
+    function createRT(w, h, forceRGBA8 = false) {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      const internalFmt = forceRGBA8 ? gl.RGBA8 : fmt.internalFormat;
+      const pixType = forceRGBA8 ? gl.UNSIGNED_BYTE : fmt.type;
+      gl.texImage2D(gl.TEXTURE_2D, 0, internalFmt, w, h, 0, gl.RGBA, pixType, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const fbo = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      return { fbo, tex, width: w, height: h };
+    }
+
+    function destroyRT(rt) {
+      if (!rt) return;
+      gl.deleteFramebuffer(rt.fbo);
+      gl.deleteTexture(rt.tex);
+    }
+
+    function disposePool() {
+      destroyRT(rtLinear); rtLinear = null;
+      destroyRT(rtExtract); rtExtract = null;
+      destroyRT(rtHalfExtraA); rtHalfExtraA = null;
+      destroyRT(rtHalfExtraB); rtHalfExtraB = null;
+      destroyRT(rtMist); rtMist = null;
+      destroyRT(rtSoft); rtSoft = null;
+      destroyRT(rtComposite); rtComposite = null;
+      for (const rt of mipDown) destroyRT(rt);
+      for (const rt of mipUp) destroyRT(rt);
+      mipDown = [];
+      mipUp = [];
+      poolW = 0;
+      poolH = 0;
+    }
+
+    function dispose() {
+      disposePool();
+      destroyRT(rtSun32);
+      rtSun32 = null;
+    }
+
+    function ensurePool(w, h) {
+      if (rtLinear && poolW === w && poolH === h) return;
+      disposePool();
+      poolW = w;
+      poolH = h;
+
+      rtLinear = createRT(w, h, false);
+      rtExtract = createRT(w, h, false);
+      const hw = Math.max(2, Math.floor(w * 0.5));
+      const hh = Math.max(2, Math.floor(h * 0.5));
+      rtHalfExtraA = createRT(hw, hh, false);
+      rtHalfExtraB = createRT(hw, hh, false);
+      rtMist = createRT(hw, hh, false);
+      rtSoft = createRT(w, h, false);
+      // Composite outputs exact sRGB for Darkroom's downstream progGrade
+      rtComposite = createRT(w, h, false);
+
+      let mw = w;
+      let mh = h;
+      for (let i = 0; i < KAWASE_LEVELS; i++) {
+        mw = Math.max(2, Math.floor(mw * 0.5));
+        mh = Math.max(2, Math.floor(mh * 0.5));
+        mipDown.push(createRT(mw, mh, false));
+      }
+      for (let i = 0; i < KAWASE_LEVELS - 1; i++) {
+        mipUp.push(createRT(mipDown[i].width, mipDown[i].height, false));
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+
+    // On-demand 32x32 Upper-Frame Sun-Anchor Centroid (never called per frame)
+    function detectSunAnchor(sourceTex) {
+      if (!allProgramsReady || !sourceTex) return [0.5, 0.22];
+      if (!rtSun32) rtSun32 = createRT(32, 32, true);
+
+      gl.bindVertexArray(quadVAO);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, rtSun32.fbo);
+      gl.viewport(0, 0, 32, 32);
+      gl.useProgram(progSunReduce);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, sourceTex);
+      gl.uniform1i(gl.getUniformLocation(progSunReduce, "u_source"), 0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+      const pixels = new Uint8Array(32 * 32 * 4);
+      gl.readPixels(0, 0, 32, 32, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+      let sumW = 0;
+      let sumX = 0;
+      let sumY = 0;
+      for (let y = 0; y < 32; y++) {
+        for (let x = 0; x < 32; x++) {
+          const idx = (y * 32 + x) * 4;
+          const w = pixels[idx] / 255.0;
+          if (w > 0.02) {
+            const u = (x + 0.5) / 32.0;
+            const vTopDown = ((y + 0.5) / 32.0) * 0.65;
+            sumW += w;
+            sumX += u * w;
+            sumY += vTopDown * w;
+          }
+        }
+      }
+
+      if (sumW < 0.05) return [0.5, 0.22];
+      return [
+        clampRange(sumX / sumW, 0.08, 0.92),
+        clampRange(sumY / sumW, 0.06, 0.58)
+      ];
+    }
+
+    function drawQuadTo(rt) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, rt.fbo);
+      gl.viewport(0, 0, rt.width, rt.height);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+
+    // Main Render Entry: executes upstream of Darkroom's progGrade and returns output texture
+    function render(sourceTex, targetW, targetH, params, opts = {}) {
+      if (!allProgramsReady || !sourceTex || !params || !params.enabled || params.presetId === "none") {
+        if (rtLinear) disposePool();
+        return null;
+      }
+
+      const mode = params.presetId === "7am" ? 1 : params.presetId === "nocturne-mist" ? 2 : 0;
+      if (mode === 0) {
+        if (rtLinear) disposePool();
+        return null;
+      }
+
+      // Interactive half-res evaluation during active drag; full target resolution on release & export
+      const scale = opts.interactive ? 0.5 : 1.0;
+      const runW = Math.max(4, Math.round((targetW * scale) / 2) * 2);
+      const runH = Math.max(4, Math.round((targetH * scale) / 2) * 2);
+      const aspect = targetW / Math.max(1.0, targetH);
+      const passes = params.passes || {};
+
+      ensurePool(runW, runH);
+      gl.bindVertexArray(quadVAO);
+
+      // Pass 0: Linearize Base (sRGB -> Linear, Y-flip once)
+      gl.useProgram(progLinearize);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, sourceTex);
+      gl.uniform1i(gl.getUniformLocation(progLinearize, "u_source"), 0);
+      drawQuadTo(rtLinear);
+
+      // Pass 1: Soft-Knee Luma Extract
+      gl.useProgram(progExtract);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, rtLinear.tex);
+      gl.uniform1i(gl.getUniformLocation(progExtract, "u_linearTex"), 0);
+      gl.uniform1f(gl.getUniformLocation(progExtract, "u_threshold"), mode === 1 ? 0.40 : 0.46);
+      gl.uniform1f(gl.getUniformLocation(progExtract, "u_knee"), mode === 1 ? 0.34 : 0.30);
+      gl.uniform1i(gl.getUniformLocation(progExtract, "u_mode"), mode);
+      drawQuadTo(rtExtract);
+
+      // Pass 3: 6-Level Dual Kawase Bloom Pyramid (shared by both presets)
+      const enableBloom = passes.bloom !== false && params.bloomIntensity > 0.001;
+      if (enableBloom) {
+        gl.useProgram(progKawaseDown);
+        let prevTex = rtExtract.tex;
+        let prevW = rtExtract.width;
+        let prevH = rtExtract.height;
+        const locTex = gl.getUniformLocation(progKawaseDown, "u_tex");
+        const locHp = gl.getUniformLocation(progKawaseDown, "u_halfPixel");
+        gl.uniform1i(locTex, 0);
+
+        for (let i = 0; i < KAWASE_LEVELS; i++) {
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, prevTex);
+          gl.uniform2f(locHp, 0.5 / prevW, 0.5 / prevH);
+          drawQuadTo(mipDown[i]);
+          prevTex = mipDown[i].tex;
+          prevW = mipDown[i].width;
+          prevH = mipDown[i].height;
+        }
+
+        // Upsample chain: mipDown[5] -> mipUp[4] -> mipUp[3] -> mipUp[2] -> mipUp[1] -> mipUp[0]
+        gl.useProgram(progKawaseUp);
+        const uLowLoc = gl.getUniformLocation(progKawaseUp, "u_lowTex");
+        const uHighLoc = gl.getUniformLocation(progKawaseUp, "u_highTex");
+        const uHpLoc = gl.getUniformLocation(progKawaseUp, "u_halfPixel");
+        const uSpreadLoc = gl.getUniformLocation(progKawaseUp, "u_spread");
+        const uHighWLoc = gl.getUniformLocation(progKawaseUp, "u_highWeight");
+        gl.uniform1i(uLowLoc, 0);
+        gl.uniform1i(uHighLoc, 1);
+
+        const spread = 0.85 + params.bloomRadius * 0.65;
+        let lowRt = mipDown[KAWASE_LEVELS - 1];
+        for (let i = KAWASE_LEVELS - 2; i >= 0; i--) {
+          const highRt = mipDown[i];
+          const destRt = mipUp[i];
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, lowRt.tex);
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, highRt.tex);
+          gl.uniform2f(uHpLoc, 0.5 / lowRt.width, 0.5 / lowRt.height);
+          gl.uniform1f(uSpreadLoc, spread);
+          gl.uniform1f(uHighWLoc, mode === 2 ? 0.36 : 0.28);
+          drawQuadTo(destRt);
+          lowRt = destRt;
+        }
+      }
+
+      let baseForCompositeTex = rtLinear.tex;
+      let extraTex = rtHalfExtraA.tex;
+      let enableExtra = false;
+      let enableMist = false;
+
+      if (mode === 1) {
+        // ===== 7 AM: Crepuscular Rays + Joint-Bilateral Ground Mist =====
+        enableExtra = passes.rays !== false && params.rayIntensity > 0.001;
+        if (enableExtra) {
+          gl.useProgram(progRays);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, rtLinear.tex);
+          gl.uniform1i(gl.getUniformLocation(progRays, "u_linearTex"), 0);
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, rtExtract.tex);
+          gl.uniform1i(gl.getUniformLocation(progRays, "u_extractTex"), 1);
+          gl.uniform2f(gl.getUniformLocation(progRays, "u_sunPos"), params.sunPosition[0], params.sunPosition[1]);
+          gl.uniform1f(gl.getUniformLocation(progRays, "u_aspect"), aspect);
+          gl.uniform1f(gl.getUniformLocation(progRays, "u_rayIntensity"), params.rayIntensity);
+          gl.uniform1f(gl.getUniformLocation(progRays, "u_dawnWarmth"), params.dawnWarmth);
+          drawQuadTo(rtHalfExtraA);
+          extraTex = rtHalfExtraA.tex;
+        }
+
+        enableMist = passes.mist !== false && params.mistDensity > 0.001;
+        if (enableMist) {
+          gl.useProgram(progGroundMist);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, rtLinear.tex);
+          gl.uniform1i(gl.getUniformLocation(progGroundMist, "u_linearTex"), 0);
+          gl.uniform2f(gl.getUniformLocation(progGroundMist, "u_sunPos"), params.sunPosition[0], params.sunPosition[1]);
+          gl.uniform1f(gl.getUniformLocation(progGroundMist, "u_aspect"), aspect);
+          gl.uniform1f(gl.getUniformLocation(progGroundMist, "u_mistDensity"), params.mistDensity);
+          gl.uniform1f(gl.getUniformLocation(progGroundMist, "u_dawnWarmth"), params.dawnWarmth);
+          drawQuadTo(rtMist);
+        }
+      } else {
+        // ===== Nocturne Mist: Separable Horizontal Streaks + Tungsten Halation + Optical Lens Softness =====
+        const doStreaks = passes.streaks !== false;
+        const doHalation = passes.halation !== false;
+        enableExtra = (doStreaks || doHalation) && params.halationStrength > 0.001;
+        if (enableExtra) {
+          gl.useProgram(progStreaks);
+          const uTexLoc = gl.getUniformLocation(progStreaks, "u_tex");
+          const uAspLoc = gl.getUniformLocation(progStreaks, "u_aspect");
+          const uPassLoc = gl.getUniformLocation(progStreaks, "u_passIndex");
+          const uHaloLoc = gl.getUniformLocation(progStreaks, "u_halationStrength");
+          const uEnStrLoc = gl.getUniformLocation(progStreaks, "u_enableStreaks");
+          const uEnHalLoc = gl.getUniformLocation(progStreaks, "u_enableHalation");
+          gl.uniform1i(uTexLoc, 0);
+          gl.uniform1f(uAspLoc, aspect);
+          gl.uniform1f(uHaloLoc, params.halationStrength);
+          gl.uniform1i(uEnStrLoc, doStreaks ? 1 : 0);
+          gl.uniform1i(uEnHalLoc, doHalation ? 1 : 0);
+
+          // Pass 2C-1: Specular spike horizontal streak + remjet-free halation
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, rtExtract.tex);
+          gl.uniform1f(uPassLoc, 0.0);
+          drawQuadTo(rtHalfExtraA);
+
+          // Pass 2C-2: Extended horizontal anamorphic streak blur
+          if (doStreaks) {
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, rtHalfExtraA.tex);
+            gl.uniform1f(uPassLoc, 1.0);
+            drawQuadTo(rtHalfExtraB);
+            extraTex = rtHalfExtraB.tex;
+          } else {
+            extraTex = rtHalfExtraA.tex;
+          }
+        }
+
+        if (passes.softness !== false && params.lensSoftness > 0.001) {
+          gl.useProgram(progSoftness);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, rtLinear.tex);
+          gl.uniform1i(gl.getUniformLocation(progSoftness, "u_linearTex"), 0);
+          gl.uniform1f(gl.getUniformLocation(progSoftness, "u_aspect"), aspect);
+          gl.uniform1f(gl.getUniformLocation(progSoftness, "u_lensSoftness"), params.lensSoftness);
+          drawQuadTo(rtSoft);
+          baseForCompositeTex = rtSoft.tex;
+        }
+      }
+
+      // Pass 5: Atmospheric Composite (Linear -> sRGB output ready for Darkroom progGrade)
+      gl.useProgram(progComposite);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, baseForCompositeTex);
+      gl.uniform1i(gl.getUniformLocation(progComposite, "u_baseTex"), 0);
+
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, mipUp[0].tex);
+      gl.uniform1i(gl.getUniformLocation(progComposite, "u_bloomInner"), 1);
+
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, mipUp[Math.min(3, mipUp.length - 1)].tex);
+      gl.uniform1i(gl.getUniformLocation(progComposite, "u_bloomOuter"), 2);
+
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_2D, extraTex);
+      gl.uniform1i(gl.getUniformLocation(progComposite, "u_extraTex"), 3);
+
+      gl.activeTexture(gl.TEXTURE4);
+      gl.bindTexture(gl.TEXTURE_2D, rtMist.tex);
+      gl.uniform1i(gl.getUniformLocation(progComposite, "u_mistTex"), 4);
+
+      gl.uniform1i(gl.getUniformLocation(progComposite, "u_mode"), mode);
+      gl.uniform1f(gl.getUniformLocation(progComposite, "u_aspect"), aspect);
+      gl.uniform1f(gl.getUniformLocation(progComposite, "u_bloomIntensity"), params.bloomIntensity);
+      gl.uniform1f(gl.getUniformLocation(progComposite, "u_bloomRadius"), params.bloomRadius);
+      gl.uniform1f(gl.getUniformLocation(progComposite, "u_gradeStrength"), params.gradeStrength);
+      gl.uniform1f(gl.getUniformLocation(progComposite, "u_shadowFloor"), params.shadowFloor);
+      gl.uniform1f(gl.getUniformLocation(progComposite, "u_dawnWarmth"), params.dawnWarmth);
+      gl.uniform1f(gl.getUniformLocation(progComposite, "u_halationStrength"), params.halationStrength);
+      gl.uniform1i(gl.getUniformLocation(progComposite, "u_enableBloom"), enableBloom ? 1 : 0);
+      gl.uniform1i(gl.getUniformLocation(progComposite, "u_enableExtra"), enableExtra ? 1 : 0);
+      gl.uniform1i(gl.getUniformLocation(progComposite, "u_enableMist"), enableMist ? 1 : 0);
+
+      drawQuadTo(rtComposite);
+      return rtComposite.tex;
+    }
+
+    return {
+      render,
+      detectSunAnchor,
+      dispose,
+      getCapabilities: () => ({
+        ready: allProgramsReady,
+        format: fmt.label,
+        halfFloat: fmt.label === "RGBA16F"
+      })
+    };
+  }
+
+  window.LiminaAtmoEngine = {
+    create,
+    createDefaultParams,
+    cloneParams,
+    PRESET_DEFAULTS
+  };
+})();

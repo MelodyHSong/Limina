@@ -1,5 +1,5 @@
 {
-  "version": "2.2.0",
-  "build": "2026-12-07.52",
-  "notes": "Limina v2.2.0 — FX Lab Live Slider Preview overhaul (locked split-pane preview, Presets | Sliders sub-tabs, built-in offline Liminal Corridor Sample Room, Hold RAW comparison & double-tap slider reset); Backrooms VHS granular stretch controls (Anamorphic 1.50, Vertical 0.00 & bi-directional Aspect Stretch H <-> V); and iOS Safari / Standalone PWA cold-launch 100lvh bottom viewport fix."
+  "version": "2.3.0-exp",
+  "build": "2026-12-13.53",
+  "notes": "Experimental Darkroom // 3D Linear Half-Float (RGBA16F) Atmospheric Post-Processing Engine: dedicated Atmo tab with '7 AM' (Auto 32x32 Sun Centroid, 84-tap IGN Crepuscular Rays, 6-Level Dual Kawase Orton Bloom, Joint-Bilateral FBM Ground Mist & interactive draggable Sun Reticle) and 'Nocturne Mist' (CineStill 800T + Pro-Mist color-preserving halos, separable Anamorphic Specular Streaks, Tungsten Halation, f/1.4 Optical Lens Softness & Midnight Teal grade), plus JSON custom preset save/export/import and full Undo/Redo & WYSIWYG export parity."
 }
