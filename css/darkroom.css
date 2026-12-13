@@ -1130,15 +1130,6 @@ input[type="range"].hw-slider::-webkit-slider-thumb {
   gap: 0.35rem;
 }
 
-.atmo-preset-bypass {
-  grid-column: 1 / -1;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  padding-top: 0.38rem;
-  padding-bottom: 0.38rem;
-}
-
 .atmo-sun-bar {
   display: flex;
   flex-wrap: wrap;

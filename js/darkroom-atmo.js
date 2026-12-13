@@ -148,12 +148,42 @@
         streaks: false,
         softness: true
       }
+    },
+    monsoon: {
+      version: 1,
+      presetId: "monsoon",
+      enabled: true,
+      bloomIntensity: 0.56,
+      bloomRadius: 0.44,
+      gradeStrength: 0.72,
+      shadowFloor: 0.54,
+      mistDensity: 0.28,
+      dawnWarmth: 0.0,
+      rayIntensity: 0.0,
+      sunPosition: [0.5, 0.22],
+      sunAutoDetected: true,
+      sunVisible: false,
+      halationStrength: 0.68,
+      lensSoftness: 0.0,
+      neonPop: 0.64,
+      passes: {
+        rays: false,
+        bloom: true,
+        mist: false,
+        halation: false,
+        streaks: true,
+        softness: false
+      }
     }
   };
 
   function cloneParams(p) {
     const validPreset =
-      p.presetId === "7am" || p.presetId === "nocturne-mist" || p.presetId === "3am" || p.presetId === "zero-g"
+      p.presetId === "7am" ||
+      p.presetId === "nocturne-mist" ||
+      p.presetId === "3am" ||
+      p.presetId === "zero-g" ||
+      p.presetId === "monsoon"
         ? p.presetId
         : "none";
     return {
@@ -177,7 +207,7 @@
       lensSoftness: clamp01(p.lensSoftness),
       neonPop: p.neonPop !== undefined
         ? clamp01(p.neonPop)
-        : (validPreset === "3am" ? 0.74 : validPreset === "zero-g" ? 0.68 : 0.0),
+        : (validPreset === "3am" ? 0.74 : validPreset === "zero-g" ? 0.68 : validPreset === "monsoon" ? 0.64 : 0.0),
       passes: {
         rays: p.passes ? p.passes.rays !== false : true,
         bloom: p.passes ? p.passes.bloom !== false : true,
@@ -247,13 +277,14 @@
     uniform sampler2D u_linearTex;
     uniform float u_threshold;
     uniform float u_knee;
-    uniform int u_mode; // 1 = 7 AM, 2 = Nocturne Mist, 3 = 3 AM Deep Fog, 4 = ZERO-G Cleanroom
+    uniform int u_mode; // 1 = 7 AM, 2 = Nocturne Mist, 3 = 3 AM Deep Fog, 4 = ZERO-G, 5 = MONSOON
 
     void main() {
       vec3 lin = texture(u_linearTex, v_uv).rgb;
       float luma = dot(lin, vec3(0.2126, 0.7152, 0.0722));
       float peak = max(lin.r, max(lin.g, lin.b));
       float metric = u_mode == 3 ? mix(luma, peak, 0.80)
+                   : u_mode == 5 ? mix(luma, peak, 0.72)
                    : u_mode == 2 ? mix(luma, peak, 0.62)
                    : u_mode == 4 ? mix(luma, peak, 0.52)
                    : mix(luma, peak, 0.35);
@@ -265,12 +296,12 @@
 
       vec3 extracted = lin * weight;
 
-      if (u_mode == 2 || u_mode == 3 || u_mode == 4) {
+      if (u_mode == 2 || u_mode == 3 || u_mode == 4 || u_mode == 5) {
         // Color-preserving neon/Pro-Mist/Glimmerglass core boost
         float maxC = max(extracted.r, max(extracted.g, extracted.b));
         float minC = min(extracted.r, min(extracted.g, extracted.b));
         float sat = (maxC - minC) / max(maxC, 0.0001);
-        float boost = u_mode == 3 ? 0.78 : u_mode == 2 ? 0.55 : 0.46;
+        float boost = u_mode == 3 ? 0.78 : u_mode == 5 ? 0.68 : u_mode == 2 ? 0.55 : 0.46;
         extracted *= (1.0 + sat * boost);
         if (u_mode == 4) {
           // Keep cleanroom white LED strips crisp pearlescent icy-white
@@ -417,91 +448,195 @@
     }
   `;
 
-  // Pass 2C (Nocturne Mist): Separable Horizontal Anamorphic Specular Streaks + Remjet-Free Halation
+  // Pass 2C (Nocturne Mist: Horizontal Anamorphic Streaks + Smooth Halation | MONSOON: Wet-Pavement Vertical Shimmer)
   const FS_STREAKS_H = `#version 300 es
     precision highp float;
     in vec2 v_uv;
     out vec4 fragColor;
-    uniform sampler2D u_tex;
+    uniform sampler2D u_tex;       // Pre-filtered mipDown[0] (Pass 0) or rtHalfExtraA (Pass 1)
+    uniform sampler2D u_haloTex;   // Pre-filtered mipDown[1] for smooth dot-free halation
     uniform float u_aspect;
-    uniform float u_passIndex; // 0.0 = tight/halation extract, 1.0 = wide streak extend
+    uniform float u_passIndex;     // 0.0 = tight/halation, 1.0 = extended cascade
     uniform float u_halationStrength;
     uniform int u_enableStreaks;
     uniform int u_enableHalation;
+    uniform int u_vertical;        // 0 = Nocturne horizontal streaks, 1 = MONSOON vertical wet-pavement shimmer
+
+    float hash21s(vec2 p) {
+      p = fract(p * vec2(127.1, 311.7));
+      p += dot(p, p + 34.5);
+      return fract(p.x * p.y);
+    }
+
+    float vnoiseS(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(hash21s(i), hash21s(i + vec2(1.0, 0.0)), f.x),
+        mix(hash21s(i + vec2(0.0, 1.0)), hash21s(i + vec2(1.0, 1.0)), f.x),
+        f.y
+      );
+    }
 
     void main() {
-      // Diagonal- & aspect-normalized horizontal step so portrait/landscape streaks match identically
       float normX = 1.0 / max(0.4, u_aspect);
-      float baseStep = (u_passIndex < 0.5 ? 0.0038 : 0.0105) * normX;
-
       vec3 streakSum = vec3(0.0);
       vec3 haloSum = vec3(0.0);
 
-      if (u_enableStreaks == 1) {
-        float w0 = 0.18;
+      if (u_vertical == 1) {
+        // MONSOON: Vertical Wet-Pavement Reflection Ribbons (marches upward from lights onto lower wet road)
+        float stepY = (u_passIndex < 0.5 ? 0.0042 : 0.0115);
+        float wSum = 0.0;
         vec3 c0 = texture(u_tex, v_uv).rgb;
-        float spike0 = smoothstep(0.32, 0.85, max(c0.r, max(c0.g, c0.b)));
-        streakSum += c0 * (u_passIndex < 0.5 ? spike0 : 1.0) * w0;
+        float spike0 = u_passIndex < 0.5 ? smoothstep(0.18, 0.72, max(c0.r, max(c0.g, c0.b))) : 1.0;
+        streakSum += c0 * spike0 * 0.22;
+        wSum += 0.22;
 
-        for (int i = 1; i <= 7; i++) {
+        // Subtle horizontal asphalt ripple perturbation breaks vertical streaks into shimmering wet reflections
+        float r1 = vnoiseS(vec2(v_uv.x * u_aspect * 16.0, v_uv.y * 46.0));
+        float r2 = vnoiseS(vec2(v_uv.x * u_aspect * 38.0 + 7.3, v_uv.y * 92.0));
+        float ripple = smoothstep(0.24, 0.84, r1 * 0.62 + r2 * 0.38);
+        float jitterX = (r1 - 0.5) * 0.0055 * normX;
+
+        for (int i = 1; i <= 10; i++) {
           float fi = float(i);
-          float w = exp(-fi * 0.36) * 0.14;
+          float w = exp(-fi * 0.26);
+          // Sample upward (+Y) so lights stretch downward onto the wet street below them
+          vec2 sUv = v_uv + vec2(jitterX * (fi * 0.22), stepY * fi);
+          float inB = smoothstep(0.0, 0.02, sUv.x) * smoothstep(1.0, 0.98, sUv.x)
+                    * smoothstep(0.0, 0.02, sUv.y) * smoothstep(1.0, 0.98, sUv.y);
+          if (inB > 0.001) {
+            vec3 s = texture(u_tex, sUv).rgb;
+            if (u_passIndex < 0.5) {
+              s *= smoothstep(0.18, 0.72, max(s.r, max(s.g, s.b)));
+            }
+            streakSum += s * (w * inB);
+          }
+          wSum += w;
+        }
+
+        streakSum /= max(wSum, 0.001);
+        if (u_passIndex > 0.5) {
+          // Weight wet reflection ribbons toward lower 62% road zone + asphalt ripple sparkle
+          float roadMask = smoothstep(0.72, 0.14, v_uv.y);
+          streakSum *= roadMask * mix(0.42, 1.38, ripple);
+        }
+        fragColor = vec4(max(streakSum, vec3(0.0)), 1.0);
+        return;
+      }
+
+      // NOCTURNE MIST: Overlapping 11-tap Horizontal Anamorphic Streaks (pre-filtered input -> zero beaded dots)
+      if (u_enableStreaks == 1) {
+        float baseStep = (u_passIndex < 0.5 ? 0.0028 : 0.0076) * normX;
+        float wSum = 0.24;
+        vec3 c0 = texture(u_tex, v_uv).rgb;
+        float spike0 = u_passIndex < 0.5 ? smoothstep(0.30, 0.84, max(c0.r, max(c0.g, c0.b))) : 1.0;
+        streakSum += c0 * spike0 * 0.24;
+
+        for (int i = 1; i <= 10; i++) {
+          float fi = float(i);
+          float w = exp(-fi * 0.28) * 0.14;
           vec2 off = vec2(baseStep * fi, 0.0);
-          vec3 sL = texture(u_tex, clamp(v_uv - off, vec2(0.001), vec2(0.999))).rgb;
-          vec3 sR = texture(u_tex, clamp(v_uv + off, vec2(0.001), vec2(0.999))).rgb;
+          vec2 uvL = v_uv - off;
+          vec2 uvR = v_uv + off;
+          float inL = smoothstep(0.0, 0.02, uvL.x) * smoothstep(1.0, 0.98, uvL.x);
+          float inR = smoothstep(0.0, 0.02, uvR.x) * smoothstep(1.0, 0.98, uvR.x);
+          vec3 sL = inL > 0.001 ? texture(u_tex, uvL).rgb * inL : vec3(0.0);
+          vec3 sR = inR > 0.001 ? texture(u_tex, uvR).rgb * inR : vec3(0.0);
           if (u_passIndex < 0.5) {
-            float mL = smoothstep(0.32, 0.85, max(sL.r, max(sL.g, sL.b)));
-            float mR = smoothstep(0.32, 0.85, max(sR.r, max(sR.g, sR.b)));
-            sL *= mL;
-            sR *= mR;
+            sL *= smoothstep(0.30, 0.84, max(sL.r, max(sL.g, sL.b)));
+            sR *= smoothstep(0.30, 0.84, max(sR.r, max(sR.g, sR.b)));
           }
           streakSum += (sL + sR) * w;
+          wSum += w * 2.0;
         }
-        // Subtle cool cyan/amber anamorphic glass tint
-        streakSum *= mix(vec3(0.82, 0.97, 1.08), vec3(1.05, 0.94, 0.88), 0.35);
+        streakSum = (streakSum / max(wSum, 0.001)) * 1.45;
+        // Subtle warm/cool neutral anamorphic glass sheen without turning warm bulbs cyan
+        streakSum *= vec3(0.94, 0.99, 1.04);
       }
 
       if (u_enableHalation == 1 && u_passIndex < 0.5) {
-        // Asymmetric red/magenta remjet-free tungsten halation around high-contrast light edges
-        vec2 hSc = vec2(normX, 1.0);
-        float r1 = 0.0065;
-        float r2 = 0.0155;
-        vec3 h = vec3(0.0);
-        h += texture(u_tex, clamp(v_uv + vec2(r1, 0.0) * hSc, 0.001, 0.999)).rgb * 0.16;
-        h += texture(u_tex, clamp(v_uv - vec2(r1, 0.0) * hSc, 0.001, 0.999)).rgb * 0.16;
-        h += texture(u_tex, clamp(v_uv + vec2(0.0, r1) * hSc, 0.001, 0.999)).rgb * 0.14;
-        h += texture(u_tex, clamp(v_uv - vec2(0.0, r1) * hSc, 0.001, 0.999)).rgb * 0.14;
-        h += texture(u_tex, clamp(v_uv + vec2(r2, r1) * hSc, 0.001, 0.999)).rgb * 0.10;
-        h += texture(u_tex, clamp(v_uv - vec2(r2, r1) * hSc, 0.001, 0.999)).rgb * 0.10;
-        h += texture(u_tex, clamp(v_uv + vec2(-r1, r2) * hSc, 0.001, 0.999)).rgb * 0.10;
-        h += texture(u_tex, clamp(v_uv + vec2(r1, -r2) * hSc, 0.001, 0.999)).rgb * 0.10;
+        // Smooth continuous remjet-free crimson halation sampled from quarter-res mipDown[1] (zero dot-ring ghosts)
+        vec2 hSc = vec2(normX, 1.0) * 0.0095;
+        vec3 h = texture(u_haloTex, v_uv).rgb * 0.25;
+        h += texture(u_haloTex, clamp(v_uv + vec2(hSc.x, 0.0), 0.001, 0.999)).rgb * 0.125;
+        h += texture(u_haloTex, clamp(v_uv - vec2(hSc.x, 0.0), 0.001, 0.999)).rgb * 0.125;
+        h += texture(u_haloTex, clamp(v_uv + vec2(0.0, hSc.y), 0.001, 0.999)).rgb * 0.125;
+        h += texture(u_haloTex, clamp(v_uv - vec2(0.0, hSc.y), 0.001, 0.999)).rgb * 0.125;
+        h += texture(u_haloTex, clamp(v_uv + vec2(hSc.x, hSc.y) * 0.85, 0.001, 0.999)).rgb * 0.0625;
+        h += texture(u_haloTex, clamp(v_uv + vec2(-hSc.x, hSc.y) * 0.85, 0.001, 0.999)).rgb * 0.0625;
+        h += texture(u_haloTex, clamp(v_uv + vec2(hSc.x, -hSc.y) * 0.85, 0.001, 0.999)).rgb * 0.0625;
+        h += texture(u_haloTex, clamp(v_uv + vec2(-hSc.x, -hSc.y) * 0.85, 0.001, 0.999)).rgb * 0.0625;
         float hEnergy = max(h.r, max(h.g, h.b));
-        haloSum = vec3(1.18, 0.18, 0.28) * pow(max(0.0, hEnergy), 1.15) * (0.95 + 0.55 * u_halationStrength);
+        haloSum = vec3(1.16, 0.19, 0.24) * pow(max(0.0, hEnergy), 1.15) * (0.92 + 0.52 * u_halationStrength);
       }
 
       fragColor = vec4(max(streakSum + haloSum, vec3(0.0)), 1.0);
     }
   `;
 
-  // Pass 3A: Dual Kawase Downsample (5-tap Karis-like energy-conserving filter)
+  // Pass 3A: 13-Tap Jorge Jimenez Anti-Aliased Downsample (with Karis anti-firefly averaging on mip 0)
+  // Eliminates point-light grid aliasing, vertical/horizontal ghost stripes, and blocky mip artifacts
   const FS_KAWASE_DOWN = `#version 300 es
     precision highp float;
     in vec2 v_uv;
     out vec4 fragColor;
     uniform sampler2D u_tex;
-    uniform vec2 u_halfPixel;
+    uniform vec2 u_halfPixel; // 0.5 / prevTexDimensions
+    uniform int u_karis;      // 1 on level 0 to suppress harsh point-bulb fireflies
+
+    float karisWeight(vec3 c) {
+      float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+      return 1.0 / (1.0 + max(0.0, l));
+    }
+
+    vec3 tap(vec2 off) {
+      return texture(u_tex, clamp(v_uv + off, vec2(0.001), vec2(0.999))).rgb;
+    }
 
     void main() {
-      vec3 sum = texture(u_tex, v_uv).rgb * 4.0;
-      sum += texture(u_tex, clamp(v_uv - u_halfPixel, 0.001, 0.999)).rgb;
-      sum += texture(u_tex, clamp(v_uv + u_halfPixel, 0.001, 0.999)).rgb;
-      sum += texture(u_tex, clamp(v_uv + vec2(u_halfPixel.x, -u_halfPixel.y), 0.001, 0.999)).rgb;
-      sum += texture(u_tex, clamp(v_uv - vec2(u_halfPixel.x, -u_halfPixel.y), 0.001, 0.999)).rgb;
-      fragColor = vec4(sum * 0.125, 1.0);
+      vec2 hp = u_halfPixel;
+      vec2 tp = hp * 2.0; // full source texel step
+
+      vec3 a = tap(vec2(-tp.x,  tp.y));
+      vec3 b = tap(vec2( 0.0,   tp.y));
+      vec3 c = tap(vec2( tp.x,  tp.y));
+      vec3 d = tap(vec2(-tp.x,  0.0 ));
+      vec3 e = tap(vec2( 0.0,   0.0 ));
+      vec3 f = tap(vec2( tp.x,  0.0 ));
+      vec3 g = tap(vec2(-tp.x, -tp.y));
+      vec3 h = tap(vec2( 0.0,  -tp.y));
+      vec3 i = tap(vec2( tp.x, -tp.y));
+
+      vec3 j = tap(vec2(-hp.x,  hp.y));
+      vec3 k = tap(vec2( hp.x,  hp.y));
+      vec3 l = tap(vec2(-hp.x, -hp.y));
+      vec3 m = tap(vec2( hp.x, -hp.y));
+
+      vec3 g0 = (j + k + l + m) * 0.25;
+      vec3 g1 = (a + b + d + e) * 0.25;
+      vec3 g2 = (b + c + e + f) * 0.25;
+      vec3 g3 = (d + e + g + h) * 0.25;
+      vec3 g4 = (e + f + h + i) * 0.25;
+
+      vec3 outCol;
+      if (u_karis == 1) {
+        float w0 = karisWeight(g0) * 0.50;
+        float w1 = karisWeight(g1) * 0.125;
+        float w2 = karisWeight(g2) * 0.125;
+        float w3 = karisWeight(g3) * 0.125;
+        float w4 = karisWeight(g4) * 0.125;
+        outCol = (g0 * w0 + g1 * w1 + g2 * w2 + g3 * w3 + g4 * w4) / max(w0 + w1 + w2 + w3 + w4, 0.0001);
+      } else {
+        outCol = g0 * 0.50 + (g1 + g2 + g3 + g4) * 0.125;
+      }
+
+      fragColor = vec4(max(outCol, vec3(0.0)), 1.0);
     }
   `;
 
-  // Pass 3B: Dual Kawase Upsample (8-tap tent filter + progressive mip blend)
+  // Pass 3B: 9-Tap 3x3 Tent Upsample Filter (includes center weight 4/16 -> zero hollow-ring or waffle patterns)
   const FS_KAWASE_UP = `#version 300 es
     precision highp float;
     in vec2 v_uv;
@@ -512,18 +647,17 @@
     uniform float u_spread;
     uniform float u_highWeight;
 
+    vec3 tapLow(vec2 off) {
+      return texture(u_lowTex, clamp(v_uv + off, vec2(0.001), vec2(0.999))).rgb;
+    }
+
     void main() {
-      vec2 hp = u_halfPixel * u_spread;
-      vec3 sum = vec3(0.0);
-      sum += texture(u_lowTex, clamp(v_uv + vec2(-hp.x * 2.0, 0.0), 0.001, 0.999)).rgb;
-      sum += texture(u_lowTex, clamp(v_uv + vec2(-hp.x, hp.y), 0.001, 0.999)).rgb * 2.0;
-      sum += texture(u_lowTex, clamp(v_uv + vec2(0.0, hp.y * 2.0), 0.001, 0.999)).rgb;
-      sum += texture(u_lowTex, clamp(v_uv + vec2(hp.x, hp.y), 0.001, 0.999)).rgb * 2.0;
-      sum += texture(u_lowTex, clamp(v_uv + vec2(hp.x * 2.0, 0.0), 0.001, 0.999)).rgb;
-      sum += texture(u_lowTex, clamp(v_uv + vec2(hp.x, -hp.y), 0.001, 0.999)).rgb * 2.0;
-      sum += texture(u_lowTex, clamp(v_uv + vec2(0.0, -hp.y * 2.0), 0.001, 0.999)).rgb;
-      sum += texture(u_lowTex, clamp(v_uv + vec2(-hp.x, -hp.y), 0.001, 0.999)).rgb * 2.0;
-      vec3 up = sum / 12.0;
+      // Safe clamped 3x3 tent footprint prevents octagonal/waffle ringing on bright rows of bulbs
+      vec2 d = u_halfPixel * (2.0 * clamp(u_spread, 0.60, 1.32));
+      vec3 sum = tapLow(vec2(0.0, 0.0)) * 4.0;
+      sum += (tapLow(vec2(-d.x, 0.0)) + tapLow(vec2(d.x, 0.0)) + tapLow(vec2(0.0, -d.y)) + tapLow(vec2(0.0, d.y))) * 2.0;
+      sum += tapLow(vec2(-d.x, -d.y)) + tapLow(vec2(d.x, -d.y)) + tapLow(vec2(-d.x, d.y)) + tapLow(vec2(d.x, d.y));
+      vec3 up = sum * 0.0625; // / 16.0
       vec3 hi = texture(u_highTex, v_uv).rgb;
       fragColor = vec4(mix(up, hi, u_highWeight), 1.0);
     }
@@ -723,10 +857,10 @@
 
     uniform sampler2D u_baseTex;      // Linearized (or optically softened) base
     uniform sampler2D u_bloomInner;   // Tight Dual Kawase mipUp[0]
-    uniform sampler2D u_bloomOuter;   // Wide Dual Kawase mipUp[3] (or mipUp[2] for 3 AM)
-    uniform sampler2D u_extraTex;     // 7 AM: Crepuscular Rays | Nocturne: Streaks+Halation | 3 AM: mipUp[4] Ultra-Wide Fog Scatter
+    uniform sampler2D u_bloomOuter;   // Wide Dual Kawase mipUp[3] (or mipUp[2] for 3 AM & MONSOON)
+    uniform sampler2D u_extraTex;     // 7 AM: Rays | Nocturne: Streaks+Halation | 3 AM: mipUp[4] | MONSOON: Wet Shimmer
     uniform sampler2D u_mistTex;      // 7 AM: Ground Mist | 3 AM: Nocturnal Enveloping Fog
-    uniform int u_mode;               // 1 = 7 AM, 2 = Nocturne Mist, 3 = 3 AM Deep Fog, 4 = ZERO-G Cleanroom
+    uniform int u_mode;               // 1 = 7 AM, 2 = Nocturne Mist, 3 = 3 AM, 4 = ZERO-G, 5 = MONSOON
     uniform float u_aspect;
     uniform float u_bloomIntensity;
     uniform float u_bloomRadius;
@@ -735,6 +869,7 @@
     uniform float u_dawnWarmth;
     uniform float u_halationStrength;
     uniform float u_neonPop;
+    uniform float u_rainAmt;
     uniform int u_enableBloom;
     uniform int u_enableExtra;
     uniform int u_enableMist;
@@ -752,16 +887,51 @@
       return 1.0 - (1.0 - clampedBase) * (1.0 - clampedAdd);
     }
 
+    // 1-LSB Triangular PDF Dithering eliminates dark-sky 8-bit gradient banding across all presets
+    float tpdfDither(vec2 p) {
+      float d1 = fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
+      float d2 = fract(52.9829189 * fract(dot(p + vec2(17.0, 31.0), vec2(0.06711056, 0.00583715))));
+      return (d1 + d2 - 1.0) / 255.0;
+    }
+
+    float rainHash(vec2 p) {
+      p = fract(p * vec2(123.34, 456.21));
+      p += dot(p, p + 45.32);
+      return fract(p.x * p.y);
+    }
+
+    // Light-caught falling rain streak layer (only glistens inside glowing streetlight/neon cones)
+    float rainLayer(vec2 uv, float cols, float rows, float tilt) {
+      vec2 p = vec2(uv.x * u_aspect + uv.y * tilt, uv.y);
+      vec2 grid = vec2(p.x * cols, p.y * rows);
+      vec2 id = floor(grid);
+      vec2 f = fract(grid);
+      float rnd = rainHash(id);
+      if (rnd < 0.76) return 0.0;
+      float xOff = fract(rnd * 19.37) * 0.72 + 0.14;
+      float yOff = fract(rnd * 43.11) * 0.35;
+      float dx = abs(f.x - xOff);
+      float streakX = smoothstep(0.075, 0.012, dx);
+      float streakY = smoothstep(yOff, yOff + 0.12, f.y) * smoothstep(yOff + 0.62, yOff + 0.24, f.y);
+      return streakX * streakY * smoothstep(0.76, 0.98, rnd);
+    }
+
     void main() {
       vec3 lin = texture(u_baseTex, v_uv).rgb;
 
-      // Combine inner tight core + wide velvety Dual Kawase bloom (for 7 AM & Nocturne Mist)
+      // Combine inner tight core + wide velvety 3x3 tent bloom
+      vec3 innerB = vec3(0.0);
+      vec3 outerB = vec3(0.0);
       vec3 bloom = vec3(0.0);
-      if (u_mode != 3 && u_enableBloom == 1 && u_bloomIntensity > 0.001) {
-        vec3 innerB = texture(u_bloomInner, v_uv).rgb;
-        vec3 outerB = texture(u_bloomOuter, v_uv).rgb;
-        bloom = mix(innerB, outerB, clamp(u_bloomRadius, 0.0, 1.0)) * (u_bloomIntensity * 1.15);
+      if (u_enableBloom == 1 && u_bloomIntensity > 0.001) {
+        innerB = texture(u_bloomInner, v_uv).rgb;
+        outerB = texture(u_bloomOuter, v_uv).rgb;
+        if (u_mode != 3) {
+          bloom = mix(innerB, outerB, clamp(u_bloomRadius, 0.0, 1.0)) * (u_bloomIntensity * 1.15);
+        }
       }
+
+      vec3 outFinal = vec3(0.0);
 
       if (u_mode == 1) {
         // ===== PRESET 1: "7 AM" (Warm Backlit Dawn Atmosphere) =====
@@ -809,7 +979,7 @@
           col = graded;
         }
 
-        fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+        outFinal = col;
       } else if (u_mode == 2) {
         // ===== PRESET 2: "NOCTURNE MIST" (CineStill 800T + Pro-Mist Night Diffusion) =====
         if (u_enableBloom == 1 && u_bloomIntensity > 0.001) {
@@ -830,23 +1000,30 @@
           float sh = 1.0 - smoothstep(0.0, 0.50, luma);
           float hi = smoothstep(0.50, 0.98, luma);
 
+          // Bloom-guided chromaticity + incandescent white-core protection:
+          // Prevents clipped white-hot centers of warm tungsten bulbs from flipping cyan!
+          vec3 haloSrgb = linearToSrgb(min((innerB + outerB) * 1.1, vec3(1.0)));
+          vec3 chromaRef = col + haloSrgb * 0.72;
+          float minC = min(col.r, min(col.g, col.b));
+          float whiteCore = smoothstep(0.66, 0.95, minC);
+
           // Push deep shadows & night skies toward emerald-teal (#041418 .. #0E2D32)
           vec3 tealShadow = vec3(0.016, 0.078, 0.094);
           vec3 midTeal = vec3(0.055, 0.176, 0.196);
           vec3 graded = col;
           graded = mix(graded, graded * vec3(0.84, 1.03, 1.09) + tealShadow * 0.45, sh * g * 0.88);
 
-          // Shift neutral cool lights toward icy mint-cyan (#6FFFE9), warm lights toward crimson & amber-gold
-          float warmth = clamp((col.r - col.b) * 1.6 + 0.25, 0.0, 1.0);
-          vec3 mintCyan = vec3(0.435, 1.0, 0.914);
-          vec3 warmAmber = vec3(1.14, 0.86, 0.62);
-          vec3 hiTarget = mix(graded * mix(vec3(1.0), mintCyan * 1.12, 0.42), graded * warmAmber, warmth);
-          graded = mix(graded, hiTarget, hi * g * 0.68);
+          // Shift genuinely cool lights toward icy mint-cyan, warm tungsten bulbs toward golden-amber (protecting white-hot filament cores)
+          float warmth = smoothstep(-0.08, 0.24, chromaRef.r - chromaRef.b);
+          vec3 coolTint = mix(vec3(1.0), vec3(0.62, 1.02, 0.98), 0.55 * (1.0 - whiteCore * 0.85));
+          vec3 warmTint = mix(vec3(1.08, 0.94, 0.76), vec3(1.02, 0.99, 0.94), whiteCore * 0.80);
+          vec3 hiTarget = graded * mix(coolTint, warmTint, warmth);
+          graded = mix(graded, hiTarget, hi * g * 0.65);
 
-          // Boost warm tungsten / taillight crimson-amber saturation
-          float warmMask = smoothstep(0.10, 0.55, col.r - col.b) * smoothstep(0.18, 0.85, col.r);
+          // Boost warm tungsten / taillight crimson-amber saturation (outside clipped white filament cores)
+          float warmMask = smoothstep(0.08, 0.48, chromaRef.r - chromaRef.b) * smoothstep(0.18, 0.82, chromaRef.r) * (1.0 - whiteCore * 0.75);
           float l2 = dot(graded, vec3(0.2126, 0.7152, 0.0722));
-          graded = mix(graded, l2 + (graded - l2) * 1.38, warmMask * g * 0.75);
+          graded = mix(graded, l2 + (graded - l2) * 1.36, warmMask * g * 0.75);
 
           // Subtle nocturnal cyan veil in hazy midtones
           float veilMask = smoothstep(0.12, 0.55, luma) * (1.0 - hi * 0.65);
@@ -862,13 +1039,12 @@
           col = graded;
         }
 
-        fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+        outFinal = col;
       } else if (u_mode == 3) {
         // ===== PRESET 3: "3 AM" (Deep Petrol-Cyan Midnight Fog + Selective Neon Mie Scatter) =====
         vec3 wideScatter = vec3(0.0);
         if (u_enableBloom == 1 && u_bloomIntensity > 0.001) {
-          vec3 innerB = texture(u_bloomInner, v_uv).rgb; // mipUp[0]: crisp neon core halo
-          vec3 midB = texture(u_bloomOuter, v_uv).rgb;   // mipUp[2]: dense circular fog cloud
+          vec3 midB = outerB;                             // mipUp[2]: dense circular fog cloud
           vec3 hugeB = texture(u_extraTex, v_uv).rgb;    // mipUp[4]: massive sky-filling fog scatter
           wideScatter = hugeB;
 
@@ -905,34 +1081,44 @@
           float maxC = max(col.r, max(col.g, col.b));
           float minC = min(col.r, min(col.g, col.b));
           float sat = (maxC - minC) / max(maxC, 0.001);
+          float whiteCore = smoothstep(0.68, 0.96, minC);
+
+          // Bloom-guided chromaticity: white-hot centers of warm/red/amber bulbs inherit their halo warmth so they NEVER turn cyan!
+          vec3 haloSrgb = linearToSrgb(min((innerB + outerB) * 1.25, vec3(1.0)));
+          vec3 chromaRef = col + haloSrgb * 0.78;
+          float refMax = max(chromaRef.r, max(chromaRef.g, chromaRef.b));
+          float refMin = min(chromaRef.r, min(chromaRef.g, chromaRef.b));
+          float refSat = (refMax - refMin) / max(refMax, 0.001);
 
           // Selective Neon Survival Mask: pure reds, amber-oranges & electric greens slice through the teal fog
-          float redAmber = smoothstep(0.06, 0.38, col.r - col.b) * smoothstep(0.14, 0.62, col.r);
-          float vividGreen = smoothstep(0.08, 0.36, col.g - col.r) * smoothstep(0.18, 0.68, col.g);
-          float neonKeep = clamp(max(redAmber * 1.18, vividGreen * 0.96) * (0.42 + 0.58 * sat), 0.0, 1.0) * u_neonPop;
+          float redAmber = smoothstep(0.05, 0.34, chromaRef.r - chromaRef.b) * smoothstep(0.14, 0.58, chromaRef.r);
+          float vividGreen = smoothstep(0.08, 0.36, chromaRef.g - chromaRef.r) * smoothstep(0.18, 0.68, chromaRef.g);
+          float neonKeep = clamp(max(redAmber * 1.22, vividGreen * 0.96) * (0.45 + 0.55 * max(sat, refSat)), 0.0, 1.0) * u_neonPop;
+          // Also keep pure incandescent white bulb centers natural warm-white instead of cyan
+          neonKeep = max(neonKeep, whiteCore * smoothstep(-0.04, 0.16, chromaRef.r - chromaRef.b) * 0.92);
 
           // Deep Petrol-Teal / Abyssal Cyan Atmospheric Ramp (signature UK midnight fog palette)
           vec3 abyss = vec3(0.006, 0.024, 0.032);
           vec3 petrolMid = vec3(0.045, 0.255, 0.305);
           vec3 mistyCyan = vec3(0.36, 0.84, 0.86);
-          vec3 icyCore = vec3(0.84, 0.99, 0.98);
+          vec3 icyCore = vec3(0.92, 0.99, 0.99);
 
           vec3 tealRamp = mix(abyss, petrolMid, smoothstep(0.0, 0.36, luma));
           tealRamp = mix(tealRamp, mistyCyan, smoothstep(0.30, 0.78, luma));
-          tealRamp = mix(tealRamp, icyCore, smoothstep(0.76, 1.0, luma));
+          tealRamp = mix(tealRamp, icyCore, smoothstep(0.78, 1.0, luma));
 
-          // Unify ambient world into monochrome petrol-teal while letting neon signs keep their vivid hue
-          float unifyAmt = g * (1.0 - neonKeep * 0.90);
+          // Unify ambient world into monochrome petrol-teal while letting neon signs & warm bulb cores keep their natural hue
+          float unifyAmt = g * (1.0 - neonKeep * 0.94);
           vec3 graded = mix(col, tealRamp, unifyAmt * 0.82);
 
-          // Shift cool neutral highlights slightly toward seafoam-cyan
+          // Shift cool neutral highlights slightly toward seafoam-cyan (protected on white-hot cores)
           float hi = smoothstep(0.45, 0.98, luma);
-          graded = mix(graded, graded * vec3(0.86, 1.06, 1.09), hi * unifyAmt * 0.45);
+          graded = mix(graded, graded * vec3(0.86, 1.06, 1.09), hi * unifyAmt * (1.0 - whiteCore * 0.85) * 0.45);
 
           // Amplify surviving neon reds, warm ambers & electric greens so they glow against the cyan soup
           float l2 = dot(graded, vec3(0.2126, 0.7152, 0.0722));
-          graded = mix(graded, l2 + (graded - l2) * (1.0 + 0.52 * u_neonPop), neonKeep * 0.88);
-          graded += vec3(redAmber * 0.06, vividGreen * 0.04, 0.0) * neonKeep;
+          graded = mix(graded, l2 + (graded - l2) * (1.0 + 0.50 * u_neonPop), neonKeep * (1.0 - whiteCore * 0.72) * 0.88);
+          graded += vec3(redAmber * 0.05, vividGreen * 0.035, 0.0) * neonKeep * (1.0 - whiteCore * 0.8);
 
           // Ink-Black Silhouette Depth: crisp crushed foreground blacks + bottom-anchored nocturnal vignette
           float crush = u_shadowFloor * 0.082;
@@ -946,8 +1132,8 @@
           col = graded;
         }
 
-        fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
-      } else {
+        outFinal = col;
+      } else if (u_mode == 4) {
         // ===== PRESET 4: "ZERO-G" (High-Key Clinical Cleanroom + White-Mist + Aqua/Rose Dual-Neon Split) =====
         if (u_enableBloom == 1 && u_bloomIntensity > 0.001) {
           // Pearlescent White-Mist / Glimmerglass bloom: crisp icy-white LED core + airy pastel cloud
@@ -1029,11 +1215,102 @@
           float softEdge = smoothstep(0.52, 1.32, length(vc));
           graded = mix(graded, graded * vec3(0.88, 0.94, 0.99), softEdge * u_shadowFloor * 0.42);
 
+          // Protect incandescent white LED strip cores from over-tinting
+          float whiteCoreZ = smoothstep(0.76, 0.98, minC);
+          col = mix(graded, mix(graded, col, 0.55), whiteCoreZ * 0.75);
+        }
+
+        outFinal = col;
+      } else {
+        // ===== PRESET 5: "MONSOON" (Wet-Asphalt Vertical Shimmer + 4-Way Electric Street Neon + Matte Indigo Film) =====
+        if (u_enableBloom == 1 && u_bloomIntensity > 0.001) {
+          // Crisp, tight electric LED & reflection halos (not foggy washout)
+          vec3 tightGlow = (innerB * 0.72 + outerB * 0.42) * (u_bloomIntensity * 1.15);
+          tightGlow = tightGlow / (vec3(1.0) + tightGlow * 0.38);
+          lin = screenBlend(lin, tightGlow);
+        }
+
+        if (u_enableExtra == 1 && u_halationStrength > 0.001) {
+          // Broken vertical wet-pavement reflection ribbons in lower road zone
+          vec3 wetRibbon = texture(u_extraTex, v_uv).rgb * (u_halationStrength * 1.35);
+          wetRibbon = wetRibbon / (vec3(1.0) + wetRibbon * 0.40);
+          lin = screenBlend(lin, wetRibbon);
+        }
+
+        // Light-caught falling rain streaks: ONLY glisten where bright streetlights/bloom illuminate the air!
+        if (u_rainAmt > 0.005) {
+          float lightField = max(innerB.r, max(innerB.g, innerB.b)) * 0.75 + max(outerB.r, max(outerB.g, outerB.b)) * 1.15;
+          float litMask = smoothstep(0.035, 0.34, lightField);
+          if (litMask > 0.005) {
+            float rNear = rainLayer(v_uv, 92.0, 14.0, 0.11);
+            float rFar = rainLayer(v_uv + vec2(0.37, 0.19), 156.0, 22.0, 0.09);
+            float rainSparkle = (rNear * 0.68 + rFar * 0.45) * litMask * u_rainAmt * 0.55;
+            vec3 rainTint = mix(vec3(0.68, 0.80, 1.0), normalize(max(outerB + innerB, vec3(0.05))) * 1.15, 0.55);
+            lin = screenBlend(lin, rainTint * rainSparkle);
+          }
+        }
+
+        vec3 col = linearToSrgb(lin);
+
+        if (u_gradeStrength > 0.001 || u_shadowFloor > 0.001 || u_neonPop > 0.001) {
+          float g = u_gradeStrength;
+          float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+          float sh = 1.0 - smoothstep(0.0, 0.44, luma);
+          float hi = smoothstep(0.42, 0.96, luma);
+          float minC = min(col.r, min(col.g, col.b));
+          float whiteCore = smoothstep(0.68, 0.96, minC);
+
+          // Bloom-guided light chromaticity so warm headlights/rickshaws stay warm gold to their core
+          vec3 haloSrgb = linearToSrgb(min((innerB + outerB) * 1.15, vec3(1.0)));
+          vec3 chromaRef = col + haloSrgb * 0.65;
+
+          vec3 graded = col;
+
+          // 1. Dusty Charcoal-Teal Shadow Base (muted street shadows so neon reflections pop!)
+          graded = mix(graded, graded * vec3(0.84, 0.96, 1.02), sh * g * 0.72);
+
+          // 2. 4-Way Electric Street Neon Palette:
+          //    - Cool LEDs & blue reflections -> Electric Cobalt / Ultraviolet-Indigo (#4C66FF)
+          //    - Sodium headlights & rickshaws -> Rich Marigold-Amber (#FFB338)
+          //    - Taillights & billboards -> Saturated Ruby-Crimson (#FF2A4A)
+          //    - Storefronts & signals -> Vivid Emerald-Cyan (#00E8A8)
+          float coolLed = smoothstep(-0.02, 0.24, chromaRef.b - chromaRef.r) * smoothstep(0.20, 0.85, max(chromaRef.b, chromaRef.g));
+          float warmAmp = smoothstep(0.06, 0.34, chromaRef.r - chromaRef.b) * smoothstep(0.18, 0.80, chromaRef.r);
+          float emGreen = smoothstep(0.06, 0.32, chromaRef.g - max(chromaRef.r, chromaRef.b * 0.92)) * smoothstep(0.16, 0.75, chromaRef.g);
+
+          // Shift cool streetlamps & wet cyan reflections toward electric cobalt-indigo (protected on white cores)
+          vec3 indigoShift = vec3(graded.r * 0.86 + graded.b * 0.14, graded.g * 0.92, min(1.0, graded.b * 1.18 + 0.08 * coolLed));
+          graded = mix(graded, indigoShift, coolLed * g * (1.0 - whiteCore * 0.82) * 0.78);
+
+          // Enrich amber headlights, ruby taillights & emerald neon signs
+          vec3 warmRich = vec3(min(1.0, graded.r * 1.10), graded.g * 1.01, graded.b * 0.86);
+          graded = mix(graded, warmRich, warmAmp * g * (1.0 - whiteCore * 0.78) * 0.72);
+
+          float neonMask = clamp(max(coolLed, max(warmAmp, emGreen)), 0.0, 1.0) * (1.0 - whiteCore * 0.78);
+          float l2 = dot(graded, vec3(0.2126, 0.7152, 0.0722));
+          graded = mix(graded, l2 + (graded - l2) * (1.0 + 0.46 * g), neonMask * 0.85);
+
+          // 3. Wet Specular Punch: crisp glossy S-curve micro-contrast on wet puddles & highlights
+          if (u_neonPop > 0.001) {
+            float specCurve = smoothstep(0.24, 0.92, luma);
+            vec3 punched = (graded - 0.38) * (1.0 + 0.26 * u_neonPop) + 0.38;
+            graded = mix(graded, clamp(punched, 0.0, 1.0), specCurve * u_neonPop * 0.65);
+          }
+
+          // 4. Lifted Dusty Charcoal-Teal 35mm Matte Shadow Floor (#141E21 -> authentic pushed street film)
+          float matteLift = u_shadowFloor * 0.125;
+          vec3 matteSlate = vec3(0.085, 0.125, 0.138);
+          graded = graded * (1.0 - matteLift * 0.55) + matteSlate * (matteLift * 1.15 * (0.45 + 0.55 * sh));
+
           col = graded;
         }
 
-        fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+        outFinal = col;
       }
+
+      // Apply 1-LSB Triangular PDF Dithering so dark skies & soft halos never show 8-bit contour bands
+      outFinal += vec3(tpdfDither(gl_FragCoord.xy));
+      fragColor = vec4(clamp(outFinal, 0.0, 1.0), 1.0);
     }
   `;
 
@@ -1276,7 +1553,9 @@
             ? 3
             : params.presetId === "zero-g"
               ? 4
-              : 0;
+              : params.presetId === "monsoon"
+                ? 5
+                : 0;
       if (mode === 0) {
         if (rtLinear) disposePool();
         return null;
@@ -1304,31 +1583,46 @@
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, rtLinear.tex);
       gl.uniform1i(gl.getUniformLocation(progExtract, "u_linearTex"), 0);
-      gl.uniform1f(gl.getUniformLocation(progExtract, "u_threshold"), mode === 3 ? 0.24 : mode === 4 ? 0.36 : mode === 1 ? 0.40 : 0.46);
-      gl.uniform1f(gl.getUniformLocation(progExtract, "u_knee"), mode === 4 ? 0.38 : mode === 3 ? 0.32 : mode === 1 ? 0.34 : 0.30);
+      gl.uniform1f(
+        gl.getUniformLocation(progExtract, "u_threshold"),
+        mode === 3 ? 0.24 : mode === 5 ? 0.30 : mode === 4 ? 0.36 : mode === 1 ? 0.40 : 0.46
+      );
+      gl.uniform1f(
+        gl.getUniformLocation(progExtract, "u_knee"),
+        mode === 4 ? 0.38 : mode === 3 ? 0.32 : mode === 5 ? 0.30 : mode === 1 ? 0.34 : 0.30
+      );
       gl.uniform1i(gl.getUniformLocation(progExtract, "u_mode"), mode);
       drawQuadTo(rtExtract);
 
-      // Pass 3: 6-Level Dual Kawase Bloom Pyramid (shared by both presets)
-      const enableBloom = passes.bloom !== false && params.bloomIntensity > 0.001;
-      if (enableBloom) {
+      // Helper to populate first N Jimenez anti-aliased downsample levels when needed
+      function runDownsampleLevels(count) {
         gl.useProgram(progKawaseDown);
         let prevTex = rtExtract.tex;
         let prevW = rtExtract.width;
         let prevH = rtExtract.height;
         const locTex = gl.getUniformLocation(progKawaseDown, "u_tex");
         const locHp = gl.getUniformLocation(progKawaseDown, "u_halfPixel");
+        const locKaris = gl.getUniformLocation(progKawaseDown, "u_karis");
         gl.uniform1i(locTex, 0);
 
-        for (let i = 0; i < KAWASE_LEVELS; i++) {
+        for (let i = 0; i < count; i++) {
           gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, prevTex);
           gl.uniform2f(locHp, 0.5 / prevW, 0.5 / prevH);
+          gl.uniform1i(locKaris, i === 0 ? 1 : 0);
           drawQuadTo(mipDown[i]);
           prevTex = mipDown[i].tex;
           prevW = mipDown[i].width;
           prevH = mipDown[i].height;
         }
+      }
+
+      // Pass 3: 6-Level Jimenez Anti-Aliased Downsample + 3x3 Tent Upsample Pyramid
+      const enableBloom = passes.bloom !== false && params.bloomIntensity > 0.001;
+      let downsampledCount = 0;
+      if (enableBloom) {
+        runDownsampleLevels(KAWASE_LEVELS);
+        downsampledCount = KAWASE_LEVELS;
 
         // Upsample chain: mipDown[5] -> mipUp[4] -> mipUp[3] -> mipUp[2] -> mipUp[1] -> mipUp[0]
         gl.useProgram(progKawaseUp);
@@ -1341,10 +1635,12 @@
         gl.uniform1i(uHighLoc, 1);
 
         const spread = mode === 3
-          ? 1.05 + params.bloomRadius * 0.85
-          : mode === 4
-            ? 0.90 + params.bloomRadius * 0.72
-            : 0.85 + params.bloomRadius * 0.65;
+          ? 0.96 + params.bloomRadius * 0.34
+          : mode === 5
+            ? 0.80 + params.bloomRadius * 0.30
+            : mode === 4
+              ? 0.88 + params.bloomRadius * 0.32
+              : 0.84 + params.bloomRadius * 0.34;
         let lowRt = mipDown[KAWASE_LEVELS - 1];
         for (let i = KAWASE_LEVELS - 2; i >= 0; i--) {
           const highRt = mipDown[i];
@@ -1355,7 +1651,7 @@
           gl.bindTexture(gl.TEXTURE_2D, highRt.tex);
           gl.uniform2f(uHpLoc, 0.5 / lowRt.width, 0.5 / lowRt.height);
           gl.uniform1f(uSpreadLoc, spread);
-          gl.uniform1f(uHighWLoc, mode === 3 ? 0.22 : mode === 4 ? 0.32 : mode === 2 ? 0.36 : 0.28);
+          gl.uniform1f(uHighWLoc, mode === 3 ? 0.22 : mode === 5 ? 0.42 : mode === 4 ? 0.32 : mode === 2 ? 0.36 : 0.28);
           drawQuadTo(destRt);
           lowRt = destRt;
         }
@@ -1371,13 +1667,9 @@
         enableExtra = passes.rays !== false && params.rayIntensity > 0.001;
         if (enableExtra) {
           // Guarantee mipDown[0] is freshly pre-filtered even if Bloom is turned off
-          if (!enableBloom) {
-            gl.useProgram(progKawaseDown);
-            gl.activeTexture(gl.TEXTURE0);
-            gl.bindTexture(gl.TEXTURE_2D, rtExtract.tex);
-            gl.uniform1i(gl.getUniformLocation(progKawaseDown, "u_tex"), 0);
-            gl.uniform2f(gl.getUniformLocation(progKawaseDown, "u_halfPixel"), 0.5 / rtExtract.width, 0.5 / rtExtract.height);
-            drawQuadTo(mipDown[0]);
+          if (downsampledCount < 1) {
+            runDownsampleLevels(1);
+            downsampledCount = 1;
           }
 
           gl.useProgram(progRays);
@@ -1435,26 +1727,37 @@
         const doHalation = passes.halation !== false;
         enableExtra = (doStreaks || doHalation) && params.halationStrength > 0.001;
         if (enableExtra) {
+          if (downsampledCount < 2) {
+            runDownsampleLevels(2);
+            downsampledCount = 2;
+          }
+
           gl.useProgram(progStreaks);
           const uTexLoc = gl.getUniformLocation(progStreaks, "u_tex");
+          const uHaloTexLoc = gl.getUniformLocation(progStreaks, "u_haloTex");
           const uAspLoc = gl.getUniformLocation(progStreaks, "u_aspect");
           const uPassLoc = gl.getUniformLocation(progStreaks, "u_passIndex");
           const uHaloLoc = gl.getUniformLocation(progStreaks, "u_halationStrength");
           const uEnStrLoc = gl.getUniformLocation(progStreaks, "u_enableStreaks");
           const uEnHalLoc = gl.getUniformLocation(progStreaks, "u_enableHalation");
+          const uVertLoc = gl.getUniformLocation(progStreaks, "u_vertical");
           gl.uniform1i(uTexLoc, 0);
+          gl.uniform1i(uHaloTexLoc, 1);
           gl.uniform1f(uAspLoc, aspect);
           gl.uniform1f(uHaloLoc, params.halationStrength);
           gl.uniform1i(uEnStrLoc, doStreaks ? 1 : 0);
           gl.uniform1i(uEnHalLoc, doHalation ? 1 : 0);
+          gl.uniform1i(uVertLoc, 0);
 
-          // Pass 2C-1: Specular spike horizontal streak + remjet-free halation
+          // Pass 2C-1: Pre-filtered horizontal streaks (mipDown[0]) + smooth continuous halation (mipDown[1])
           gl.activeTexture(gl.TEXTURE0);
-          gl.bindTexture(gl.TEXTURE_2D, rtExtract.tex);
+          gl.bindTexture(gl.TEXTURE_2D, mipDown[0].tex);
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, mipDown[1].tex);
           gl.uniform1f(uPassLoc, 0.0);
           drawQuadTo(rtHalfExtraA);
 
-          // Pass 2C-2: Extended horizontal anamorphic streak blur
+          // Pass 2C-2: Extended horizontal anamorphic streak cascade
           if (doStreaks) {
             gl.activeTexture(gl.TEXTURE0);
             gl.bindTexture(gl.TEXTURE_2D, rtHalfExtraA.tex);
@@ -1509,7 +1812,7 @@
 
         // Reuse u_extraTex slot to pass massive 1/32-res mipUp[4] sky-filling fog scatter
         extraTex = mipUp[mipUp.length - 1].tex;
-      } else {
+      } else if (mode === 4) {
         // ===== ZERO-G: High-Key Glimmerglass Highlight Softness + Micro Prismatic Glass Sheen =====
         if (passes.softness !== false && params.lensSoftness > 0.001) {
           gl.useProgram(progSoftness);
@@ -1521,6 +1824,39 @@
           gl.uniform1i(gl.getUniformLocation(progSoftness, "u_mode"), 4);
           drawQuadTo(rtSoft);
           baseForCompositeTex = rtSoft.tex;
+        }
+      } else {
+        // ===== MONSOON: Vertical Wet-Pavement Shimmer Ribbons + Crisp Electric Halos =====
+        enableExtra = passes.streaks !== false && params.halationStrength > 0.001;
+        if (enableExtra) {
+          if (downsampledCount < 1) {
+            runDownsampleLevels(1);
+            downsampledCount = 1;
+          }
+
+          gl.useProgram(progStreaks);
+          gl.uniform1i(gl.getUniformLocation(progStreaks, "u_tex"), 0);
+          gl.uniform1i(gl.getUniformLocation(progStreaks, "u_haloTex"), 1);
+          gl.uniform1f(gl.getUniformLocation(progStreaks, "u_aspect"), aspect);
+          gl.uniform1f(gl.getUniformLocation(progStreaks, "u_halationStrength"), params.halationStrength);
+          gl.uniform1i(gl.getUniformLocation(progStreaks, "u_enableStreaks"), 1);
+          gl.uniform1i(gl.getUniformLocation(progStreaks, "u_enableHalation"), 0);
+          gl.uniform1i(gl.getUniformLocation(progStreaks, "u_vertical"), 1);
+
+          // Pass 2C-1: Initial upward wet reflection gather from mipDown[0]
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, mipDown[0].tex);
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, mipDown[0].tex);
+          gl.uniform1f(gl.getUniformLocation(progStreaks, "u_passIndex"), 0.0);
+          drawQuadTo(rtHalfExtraA);
+
+          // Pass 2C-2: Cascaded vertical wet-asphalt ripple ribbons -> rtHalfExtraB
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, rtHalfExtraA.tex);
+          gl.uniform1f(gl.getUniformLocation(progStreaks, "u_passIndex"), 1.0);
+          drawQuadTo(rtHalfExtraB);
+          extraTex = rtHalfExtraB.tex;
         }
       }
 
@@ -1535,7 +1871,7 @@
       gl.uniform1i(gl.getUniformLocation(progComposite, "u_bloomInner"), 1);
 
       gl.activeTexture(gl.TEXTURE2);
-      const outerMipIdx = mode === 3 ? Math.min(2, mipUp.length - 1) : Math.min(3, mipUp.length - 1);
+      const outerMipIdx = (mode === 3 || mode === 5) ? Math.min(2, mipUp.length - 1) : Math.min(3, mipUp.length - 1);
       gl.bindTexture(gl.TEXTURE_2D, mipUp[outerMipIdx].tex);
       gl.uniform1i(gl.getUniformLocation(progComposite, "u_bloomOuter"), 2);
 
@@ -1555,7 +1891,8 @@
       gl.uniform1f(gl.getUniformLocation(progComposite, "u_shadowFloor"), params.shadowFloor);
       gl.uniform1f(gl.getUniformLocation(progComposite, "u_dawnWarmth"), params.dawnWarmth);
       gl.uniform1f(gl.getUniformLocation(progComposite, "u_halationStrength"), params.halationStrength);
-      gl.uniform1f(gl.getUniformLocation(progComposite, "u_neonPop"), params.neonPop !== undefined ? params.neonPop : 0.74);
+      gl.uniform1f(gl.getUniformLocation(progComposite, "u_neonPop"), params.neonPop !== undefined ? params.neonPop : 0.68);
+      gl.uniform1f(gl.getUniformLocation(progComposite, "u_rainAmt"), mode === 5 ? params.mistDensity : 0.0);
       gl.uniform1i(gl.getUniformLocation(progComposite, "u_enableBloom"), enableBloom ? 1 : 0);
       gl.uniform1i(gl.getUniformLocation(progComposite, "u_enableExtra"), enableExtra ? 1 : 0);
       gl.uniform1i(gl.getUniformLocation(progComposite, "u_enableMist"), enableMist ? 1 : 0);

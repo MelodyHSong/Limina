@@ -150,6 +150,7 @@
   const atmoGroupNocturneEl = document.getElementById("atmo-group-nocturne");
   const atmoGroup3amEl = document.getElementById("atmo-group-3am");
   const atmoGroupZerogEl = document.getElementById("atmo-group-zerog");
+  const atmoGroupMonsoonEl = document.getElementById("atmo-group-monsoon");
   const atmoSunCoordsEl = document.getElementById("val-sunPos");
   const atmoSavedListEl = document.getElementById("atmo-saved-list");
   let showSunReticle = true;
@@ -1742,7 +1743,9 @@
             ? "3 AM"
             : state.atmo && state.atmo.enabled && state.atmo.presetId === "zero-g"
               ? "ZERO-G"
-              : "";
+              : state.atmo && state.atmo.enabled && state.atmo.presetId === "monsoon"
+                ? "MONSOON"
+                : "";
     const baseTag =
       state.activeShaderId && liminaFilters[state.activeShaderId]
         ? liminaFilters[state.activeShaderId].shortName.toUpperCase()
@@ -1829,6 +1832,7 @@
     if (atmoGroupNocturneEl) atmoGroupNocturneEl.hidden = activeId !== "nocturne-mist";
     if (atmoGroup3amEl) atmoGroup3amEl.hidden = activeId !== "3am";
     if (atmoGroupZerogEl) atmoGroupZerogEl.hidden = activeId !== "zero-g";
+    if (atmoGroupMonsoonEl) atmoGroupMonsoonEl.hidden = activeId !== "monsoon";
     if (atmoActiveTitleEl) {
       atmoActiveTitleEl.textContent =
         activeId === "7am"
@@ -1837,7 +1841,9 @@
             ? "Nocturne Mist • Pro-Mist 800T"
             : activeId === "3am"
               ? "3 AM • Deep Petrol Fog"
-              : "ZERO-G • Cleanroom Aqua & Rose";
+              : activeId === "zero-g"
+                ? "ZERO-G • Cleanroom Aqua & Rose"
+                : "MONSOON • Wet Neon & Matte Indigo";
     }
 
     const setPct = (inputId, valId, norm) => {
@@ -1880,6 +1886,14 @@
     setPct("ctrl-atmo-shadowFloorZ", "val-atmo-shadowFloorZ", a.shadowFloor);
     setPct("ctrl-atmo-lensSoftnessZ", "val-atmo-lensSoftnessZ", a.lensSoftness);
 
+    // MONSOON sliders
+    setPct("ctrl-atmo-halationStrengthM", "val-atmo-halationStrengthM", a.halationStrength);
+    setPct("ctrl-atmo-bloomIntensityM", "val-atmo-bloomIntensityM", a.bloomIntensity);
+    setPct("ctrl-atmo-gradeStrengthM", "val-atmo-gradeStrengthM", a.gradeStrength);
+    setPct("ctrl-atmo-shadowFloorM", "val-atmo-shadowFloorM", a.shadowFloor);
+    setPct("ctrl-atmo-mistDensityM", "val-atmo-mistDensityM", a.mistDensity);
+    setPct("ctrl-atmo-neonPopM", "val-atmo-neonPopM", a.neonPop);
+
     // Sun Disc toggle button state
     const btnSunVis = document.getElementById("btn-atmo-toggle-sun");
     if (btnSunVis) {
@@ -1920,7 +1934,9 @@
             ? "3 AM Deep Fog"
             : presetId === "zero-g"
               ? "ZERO-G Cleanroom"
-              : "None (Bypass)";
+              : presetId === "monsoon"
+                ? "MONSOON Wet Neon"
+                : "None (Bypass)";
       showToast(`Atmosphere: ${label}`);
     }
   }
@@ -1998,6 +2014,13 @@
   bindAtmoSlider("ctrl-atmo-neonPopZ", "val-atmo-neonPopZ", "neonPop", "zero-g");
   bindAtmoSlider("ctrl-atmo-shadowFloorZ", "val-atmo-shadowFloorZ", "shadowFloor", "zero-g");
   bindAtmoSlider("ctrl-atmo-lensSoftnessZ", "val-atmo-lensSoftnessZ", "lensSoftness", "zero-g");
+
+  bindAtmoSlider("ctrl-atmo-halationStrengthM", "val-atmo-halationStrengthM", "halationStrength", "monsoon");
+  bindAtmoSlider("ctrl-atmo-bloomIntensityM", "val-atmo-bloomIntensityM", "bloomIntensity", "monsoon");
+  bindAtmoSlider("ctrl-atmo-gradeStrengthM", "val-atmo-gradeStrengthM", "gradeStrength", "monsoon");
+  bindAtmoSlider("ctrl-atmo-shadowFloorM", "val-atmo-shadowFloorM", "shadowFloor", "monsoon");
+  bindAtmoSlider("ctrl-atmo-mistDensityM", "val-atmo-mistDensityM", "mistDensity", "monsoon");
+  bindAtmoSlider("ctrl-atmo-neonPopM", "val-atmo-neonPopM", "neonPop", "monsoon");
 
   document.querySelectorAll("[data-atmo-pass]").forEach((btn) => {
     btn.addEventListener("click", () => {

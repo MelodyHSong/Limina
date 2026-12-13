@@ -1,5 +1,5 @@
 {
-  "version": "2.3.3-exp",
-  "build": "2026-12-13.56",
-  "notes": "Darkroom // 3D Atmospheric Engine: added 4th flagship preset 'ZERO-G' (High-Key Clinical Cleanroom with pearlescent White-Mist/Glimmerglass bloom, skin-protected Aqua-Cyan & Berry-Magenta dual-neon split, airy cool-slate matte shadow lift, and highlight-only micro prismatic glass sheen) in a balanced 2x2 preset deck alongside 7 AM, Nocturne Mist, and 3 AM."
+  "version": "2.3.4-exp",
+  "build": "2026-12-13.57",
+  "notes": "Darkroom // 3D Atmospheric Engine: added 5th flagship preset 'MONSOON' (Wet-Pavement Vertical Shimmer, 4-way Electric Indigo/Emerald/Amber/Crimson Street Neon, Light-Caught Rain Streaks & Lifted Dusty Matte Shadows) AND fixed global artifacts across all presets (13-tap Jimenez Karis anti-aliased downsample, 9-tap 3x3 tent upsample with center tap, pre-filtered streak/halation sampling, bloom-guided white-core warmth protection eliminating cyan bulb centers, and 1-LSB TPDF anti-banding dithering)."
 }
