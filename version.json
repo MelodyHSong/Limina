@@ -1,5 +1,5 @@
 {
-  "version": "2.3.2-exp",
-  "build": "2026-12-13.55",
-  "notes": "Darkroom // 3D Atmospheric Engine: added 3rd flagship preset '3 AM' (Deep Petrol-Cyan Midnight Fog with 3-tier isotropic Mie light scatter, enveloping joint-bilateral FBM nocturnal fog, selective red/amber/emerald neon pop, droplet softness, and ink-black silhouette depth) alongside '7 AM' and 'Nocturne Mist'."
+  "version": "2.3.3-exp",
+  "build": "2026-12-13.56",
+  "notes": "Darkroom // 3D Atmospheric Engine: added 4th flagship preset 'ZERO-G' (High-Key Clinical Cleanroom with pearlescent White-Mist/Glimmerglass bloom, skin-protected Aqua-Cyan & Berry-Magenta dual-neon split, airy cool-slate matte shadow lift, and highlight-only micro prismatic glass sheen) in a balanced 2x2 preset deck alongside 7 AM, Nocturne Mist, and 3 AM."
 }

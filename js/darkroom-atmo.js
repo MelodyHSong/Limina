@@ -122,12 +122,38 @@
         streaks: false,
         softness: true
       }
+    },
+    "zero-g": {
+      version: 1,
+      presetId: "zero-g",
+      enabled: true,
+      bloomIntensity: 0.62,
+      bloomRadius: 0.68,
+      gradeStrength: 0.66,
+      shadowFloor: 0.48,
+      mistDensity: 0.0,
+      dawnWarmth: 0.0,
+      rayIntensity: 0.0,
+      sunPosition: [0.5, 0.22],
+      sunAutoDetected: true,
+      sunVisible: false,
+      halationStrength: 0.0,
+      lensSoftness: 0.44,
+      neonPop: 0.68,
+      passes: {
+        rays: false,
+        bloom: true,
+        mist: false,
+        halation: false,
+        streaks: false,
+        softness: true
+      }
     }
   };
 
   function cloneParams(p) {
     const validPreset =
-      p.presetId === "7am" || p.presetId === "nocturne-mist" || p.presetId === "3am"
+      p.presetId === "7am" || p.presetId === "nocturne-mist" || p.presetId === "3am" || p.presetId === "zero-g"
         ? p.presetId
         : "none";
     return {
@@ -149,7 +175,9 @@
       sunVisible: p.sunVisible !== false,
       halationStrength: clamp01(p.halationStrength),
       lensSoftness: clamp01(p.lensSoftness),
-      neonPop: p.neonPop !== undefined ? clamp01(p.neonPop) : (validPreset === "3am" ? 0.74 : 0.0),
+      neonPop: p.neonPop !== undefined
+        ? clamp01(p.neonPop)
+        : (validPreset === "3am" ? 0.74 : validPreset === "zero-g" ? 0.68 : 0.0),
       passes: {
         rays: p.passes ? p.passes.rays !== false : true,
         bloom: p.passes ? p.passes.bloom !== false : true,
@@ -219,7 +247,7 @@
     uniform sampler2D u_linearTex;
     uniform float u_threshold;
     uniform float u_knee;
-    uniform int u_mode; // 1 = 7 AM, 2 = Nocturne Mist, 3 = 3 AM Deep Fog
+    uniform int u_mode; // 1 = 7 AM, 2 = Nocturne Mist, 3 = 3 AM Deep Fog, 4 = ZERO-G Cleanroom
 
     void main() {
       vec3 lin = texture(u_linearTex, v_uv).rgb;
@@ -227,6 +255,7 @@
       float peak = max(lin.r, max(lin.g, lin.b));
       float metric = u_mode == 3 ? mix(luma, peak, 0.80)
                    : u_mode == 2 ? mix(luma, peak, 0.62)
+                   : u_mode == 4 ? mix(luma, peak, 0.52)
                    : mix(luma, peak, 0.35);
 
       float soft = clamp(metric - u_threshold + u_knee, 0.0, 2.0 * u_knee);
@@ -236,12 +265,17 @@
 
       vec3 extracted = lin * weight;
 
-      if (u_mode == 2 || u_mode == 3) {
-        // Color-preserving neon/Pro-Mist core boost: keeps red signals, amber arches & emerald signs vivid
+      if (u_mode == 2 || u_mode == 3 || u_mode == 4) {
+        // Color-preserving neon/Pro-Mist/Glimmerglass core boost
         float maxC = max(extracted.r, max(extracted.g, extracted.b));
         float minC = min(extracted.r, min(extracted.g, extracted.b));
         float sat = (maxC - minC) / max(maxC, 0.0001);
-        extracted *= (1.0 + sat * (u_mode == 3 ? 0.78 : 0.55));
+        float boost = u_mode == 3 ? 0.78 : u_mode == 2 ? 0.55 : 0.46;
+        extracted *= (1.0 + sat * boost);
+        if (u_mode == 4) {
+          // Keep cleanroom white LED strips crisp pearlescent icy-white
+          extracted *= mix(vec3(0.96, 1.0, 1.03), vec3(1.0), sat);
+        }
       }
 
       float mask = clamp(smoothstep(u_threshold * 0.82, u_threshold + u_knee * 1.45, metric), 0.0, 1.0);
@@ -625,7 +659,7 @@
     }
   `;
 
-  // Pass 4B (Nocturne Mist): Luminance-Weighted f/1.4 Optical Lens Softness
+  // Pass 4B (Nocturne Mist / 3 AM / ZERO-G): Luminance-Weighted Optical Lens Softness + Cleanroom Prismatic Sheen
   const FS_OPTICAL_SOFTNESS = `#version 300 es
     precision highp float;
     in vec2 v_uv;
@@ -633,30 +667,51 @@
     uniform sampler2D u_linearTex;
     uniform float u_aspect;
     uniform float u_lensSoftness;
+    uniform int u_mode; // 2/3 = nocturnal droplet softness, 4 = ZERO-G highlight Glimmerglass + micro prismatic sheen
 
     void main() {
       vec3 center = texture(u_linearTex, v_uv).rgb;
       float luma = dot(center, vec3(0.2126, 0.7152, 0.0722));
-      // Keep deep dark foreground silhouettes crisp; diffuse glowing midtones/highlights
-      float softMask = smoothstep(0.06, 0.48, luma) * u_lensSoftness;
+      // ZERO-G protects facial features & midtone detail, softening bright LED tubes & high-key panels
+      float softMask = u_mode == 4
+        ? smoothstep(0.26, 0.78, luma) * u_lensSoftness
+        : smoothstep(0.06, 0.48, luma) * u_lensSoftness;
 
       if (softMask < 0.002) {
         fragColor = vec4(center, 1.0);
         return;
       }
 
-      vec2 sc = vec2(1.0 / max(0.4, u_aspect), 1.0) * (0.0032 + 0.0046 * u_lensSoftness);
-      vec3 blur = center * 0.24;
-      blur += texture(u_linearTex, clamp(v_uv + vec2(sc.x, 0.0), 0.001, 0.999)).rgb * 0.11;
-      blur += texture(u_linearTex, clamp(v_uv - vec2(sc.x, 0.0), 0.001, 0.999)).rgb * 0.11;
-      blur += texture(u_linearTex, clamp(v_uv + vec2(0.0, sc.y), 0.001, 0.999)).rgb * 0.11;
-      blur += texture(u_linearTex, clamp(v_uv - vec2(0.0, sc.y), 0.001, 0.999)).rgb * 0.11;
+      vec2 normSc = vec2(1.0 / max(0.4, u_aspect), 1.0);
+      vec2 sc = normSc * (u_mode == 4 ? (0.0026 + 0.0038 * u_lensSoftness) : (0.0032 + 0.0046 * u_lensSoftness));
+      vec3 cR = texture(u_linearTex, clamp(v_uv + vec2(sc.x, 0.0), 0.001, 0.999)).rgb;
+      vec3 cL = texture(u_linearTex, clamp(v_uv - vec2(sc.x, 0.0), 0.001, 0.999)).rgb;
+      vec3 cU = texture(u_linearTex, clamp(v_uv + vec2(0.0, sc.y), 0.001, 0.999)).rgb;
+      vec3 cD = texture(u_linearTex, clamp(v_uv - vec2(0.0, sc.y), 0.001, 0.999)).rgb;
+
+      vec3 blur = center * 0.24 + (cR + cL + cU + cD) * 0.11;
       blur += texture(u_linearTex, clamp(v_uv + vec2(sc.x, sc.y) * 0.75, 0.001, 0.999)).rgb * 0.08;
       blur += texture(u_linearTex, clamp(v_uv + vec2(-sc.x, sc.y) * 0.75, 0.001, 0.999)).rgb * 0.08;
       blur += texture(u_linearTex, clamp(v_uv + vec2(sc.x, -sc.y) * 0.75, 0.001, 0.999)).rgb * 0.08;
       blur += texture(u_linearTex, clamp(v_uv + vec2(-sc.x, -sc.y) * 0.75, 0.001, 0.999)).rgb * 0.08;
 
-      fragColor = vec4(mix(center, blur, clamp(softMask * 0.72, 0.0, 0.78)), 1.0);
+      vec3 outCol = mix(center, blur, clamp(softMask * (u_mode == 4 ? 0.56 : 0.72), 0.0, 0.78));
+
+      if (u_mode == 4) {
+        // Subtle cleanroom prismatic glass sheen on high-contrast LED/bright edges (zero face distortion)
+        float edgeContrast = length(cR - cL) + length(cU - cD);
+        float prismMask = smoothstep(0.12, 0.52, edgeContrast) * smoothstep(0.32, 0.80, luma) * u_lensSoftness;
+        if (prismMask > 0.002) {
+          vec2 radDir = (v_uv - vec2(0.5)) * 1.4 + vec2(0.28, -0.12);
+          vec2 pOff = radDir * normSc * (0.0024 * u_lensSoftness);
+          vec3 pPos = texture(u_linearTex, clamp(v_uv + pOff, 0.001, 0.999)).rgb;
+          vec3 pNeg = texture(u_linearTex, clamp(v_uv - pOff, 0.001, 0.999)).rgb;
+          vec3 prism = vec3(pPos.r, outCol.g * 0.65 + pNeg.g * 0.35, pNeg.b);
+          outCol = mix(outCol, max(outCol, prism), clamp(prismMask * 0.62, 0.0, 0.55));
+        }
+      }
+
+      fragColor = vec4(outCol, 1.0);
     }
   `;
 
@@ -671,7 +726,7 @@
     uniform sampler2D u_bloomOuter;   // Wide Dual Kawase mipUp[3] (or mipUp[2] for 3 AM)
     uniform sampler2D u_extraTex;     // 7 AM: Crepuscular Rays | Nocturne: Streaks+Halation | 3 AM: mipUp[4] Ultra-Wide Fog Scatter
     uniform sampler2D u_mistTex;      // 7 AM: Ground Mist | 3 AM: Nocturnal Enveloping Fog
-    uniform int u_mode;               // 1 = 7 AM, 2 = Nocturne Mist, 3 = 3 AM Deep Fog
+    uniform int u_mode;               // 1 = 7 AM, 2 = Nocturne Mist, 3 = 3 AM Deep Fog, 4 = ZERO-G Cleanroom
     uniform float u_aspect;
     uniform float u_bloomIntensity;
     uniform float u_bloomRadius;
@@ -808,7 +863,7 @@
         }
 
         fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
-      } else {
+      } else if (u_mode == 3) {
         // ===== PRESET 3: "3 AM" (Deep Petrol-Cyan Midnight Fog + Selective Neon Mie Scatter) =====
         vec3 wideScatter = vec3(0.0);
         if (u_enableBloom == 1 && u_bloomIntensity > 0.001) {
@@ -887,6 +942,92 @@
           float bottomFloor = smoothstep(0.30, 0.0, v_uv.y) * 0.42;
           float totalDark = clamp(radVig * 0.64 + bottomFloor, 0.0, 0.86);
           graded *= (1.0 - totalDark * u_shadowFloor * 0.72);
+
+          col = graded;
+        }
+
+        fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+      } else {
+        // ===== PRESET 4: "ZERO-G" (High-Key Clinical Cleanroom + White-Mist + Aqua/Rose Dual-Neon Split) =====
+        if (u_enableBloom == 1 && u_bloomIntensity > 0.001) {
+          // Pearlescent White-Mist / Glimmerglass bloom: crisp icy-white LED core + airy pastel cloud
+          vec3 pearlescentTint = mix(vec3(1.0), vec3(0.91, 1.02, 1.05), u_gradeStrength * 0.62);
+          vec3 mistBloom = bloom * pearlescentTint;
+          mistBloom = mistBloom / (vec3(1.0) + mistBloom * 0.35);
+          lin = screenBlend(lin, mistBloom);
+
+          // Whisper-soft weightless cleanroom air sheen across high-key surfaces
+          float airLuma = dot(lin, vec3(0.2126, 0.7152, 0.0722));
+          float airLift = smoothstep(0.18, 0.85, airLuma) * u_bloomIntensity * u_bloomRadius * 0.065;
+          lin = screenBlend(lin, vec3(0.88, 0.98, 1.02) * airLift);
+        }
+
+        vec3 col = linearToSrgb(lin);
+
+        if (u_gradeStrength > 0.001 || u_shadowFloor > 0.001 || u_neonPop > 0.001) {
+          float g = u_gradeStrength;
+          float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+          float maxC = max(col.r, max(col.g, col.b));
+          float minC = min(col.r, min(col.g, col.b));
+          float sat = (maxC - minC) / max(maxC, 0.001);
+
+          // Porcelain Skin Protection Mask: keeps faces natural porcelain-rose instead of blue-green or neon pink
+          float skinHue = smoothstep(0.015, 0.085, col.r - col.g)
+                        * (1.0 - smoothstep(0.17, 0.34, col.r - col.g))
+                        * smoothstep(0.015, 0.13, col.g - col.b);
+          float skinMask = skinHue * smoothstep(0.22, 0.42, luma) * (1.0 - smoothstep(0.84, 0.96, luma)) * (1.0 - smoothstep(0.42, 0.64, sat));
+
+          vec3 graded = col;
+
+          // 1. High-Key Clinical Silver-White Normalization (airy cool porcelain whites + cool periwinkle-slate shadows)
+          float sh = 1.0 - smoothstep(0.0, 0.48, luma);
+          float hi = smoothstep(0.42, 0.96, luma);
+          // Soften harsh contrast slightly for airy studio-cleanroom feel
+          graded = mix(graded, (graded - 0.50) * (1.0 - 0.10 * g) + 0.515, g);
+
+          // Calm muddy yellow-brown casts into clean architectural silver-gray (outside protected skin)
+          float yellowMud = clamp(min(graded.r, graded.g) - graded.b, 0.0, 1.0) * (1.0 - skinMask * 0.85);
+          float lY = dot(graded, vec3(0.2126, 0.7152, 0.0722));
+          graded = mix(graded, vec3(lY), yellowMud * g * 0.68);
+
+          // Cool glacial porcelain tint on walls/panels & cool steel-slate in shadows (protected on skin)
+          vec3 coolHighlight = vec3(0.92, 0.99, 1.03);
+          vec3 coolShadow = vec3(0.86, 0.94, 1.02);
+          vec3 clinicalMult = mix(coolShadow, coolHighlight, hi);
+          graded *= mix(vec3(1.0), clinicalMult, g * (1.0 - skinMask * 0.78) * 0.72);
+
+          // 2. Dual-Chromatic Accent Split (Electric Aqua-Cyan + Editorial Berry-Magenta Rose)
+          float splitAmt = u_neonPop;
+          if (splitAmt > 0.001) {
+            // Cool cyan/blue lights & LED strips -> hyper-aqua turquoise (#14F5E8)
+            float aquaMask = smoothstep(0.015, 0.22, max(col.b, col.g) - col.r) * (1.0 - skinMask);
+            vec3 aquaTarget = vec3(graded.r * 0.76, min(1.0, graded.g * 1.12 + 0.05 * aquaMask), min(1.0, graded.b * 1.10 + 0.04 * aquaMask));
+            graded = mix(graded, aquaTarget, aquaMask * splitAmt * 0.82);
+
+            // Reds, pinks & warm accents -> rich editorial berry-magenta / rose-crimson (#C82D6F)
+            float roseMask = smoothstep(0.07, 0.32, col.r - col.g) * (1.0 - skinMask * 0.82);
+            vec3 roseTarget = vec3(min(1.0, graded.r * 1.08), graded.g * 0.84, min(1.0, graded.b * 1.18 + (graded.r - graded.g) * 0.34));
+            graded = mix(graded, roseTarget, roseMask * splitAmt * 0.86);
+
+            // Boost clean separation of aqua & berry accents without oversaturating neutral white walls
+            float accentPop = clamp(max(aquaMask, roseMask) * (0.45 + 0.55 * sat), 0.0, 1.0);
+            float l2 = dot(graded, vec3(0.2126, 0.7152, 0.0722));
+            graded = mix(graded, l2 + (graded - l2) * (1.0 + 0.38 * splitAmt), accentPop * 0.85);
+          }
+
+          // Gentle porcelain-rose skin polish
+          graded = mix(graded, graded * vec3(1.03, 0.99, 1.01), skinMask * g * 0.45);
+
+          // 3. Airy Matte Shadow Lift (cool silver-slate toe, never crushed black)
+          float liftAmt = u_shadowFloor * 0.095;
+          vec3 slateLift = vec3(0.86, 0.94, 1.02);
+          graded = graded * (1.0 - liftAmt) + (liftAmt * slateLift);
+          graded += sh * (0.018 * u_shadowFloor) * vec3(0.84, 0.94, 1.02);
+
+          // Subtle architectural edge framing (airy cool slate, not dark black vignette)
+          vec2 vc = (v_uv - 0.5) * vec2(u_aspect, 1.0);
+          float softEdge = smoothstep(0.52, 1.32, length(vc));
+          graded = mix(graded, graded * vec3(0.88, 0.94, 0.99), softEdge * u_shadowFloor * 0.42);
 
           col = graded;
         }
@@ -1133,7 +1274,9 @@
           ? 2
           : params.presetId === "3am"
             ? 3
-            : 0;
+            : params.presetId === "zero-g"
+              ? 4
+              : 0;
       if (mode === 0) {
         if (rtLinear) disposePool();
         return null;
@@ -1161,8 +1304,8 @@
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, rtLinear.tex);
       gl.uniform1i(gl.getUniformLocation(progExtract, "u_linearTex"), 0);
-      gl.uniform1f(gl.getUniformLocation(progExtract, "u_threshold"), mode === 3 ? 0.24 : mode === 1 ? 0.40 : 0.46);
-      gl.uniform1f(gl.getUniformLocation(progExtract, "u_knee"), mode === 3 ? 0.32 : mode === 1 ? 0.34 : 0.30);
+      gl.uniform1f(gl.getUniformLocation(progExtract, "u_threshold"), mode === 3 ? 0.24 : mode === 4 ? 0.36 : mode === 1 ? 0.40 : 0.46);
+      gl.uniform1f(gl.getUniformLocation(progExtract, "u_knee"), mode === 4 ? 0.38 : mode === 3 ? 0.32 : mode === 1 ? 0.34 : 0.30);
       gl.uniform1i(gl.getUniformLocation(progExtract, "u_mode"), mode);
       drawQuadTo(rtExtract);
 
@@ -1199,7 +1342,9 @@
 
         const spread = mode === 3
           ? 1.05 + params.bloomRadius * 0.85
-          : 0.85 + params.bloomRadius * 0.65;
+          : mode === 4
+            ? 0.90 + params.bloomRadius * 0.72
+            : 0.85 + params.bloomRadius * 0.65;
         let lowRt = mipDown[KAWASE_LEVELS - 1];
         for (let i = KAWASE_LEVELS - 2; i >= 0; i--) {
           const highRt = mipDown[i];
@@ -1210,7 +1355,7 @@
           gl.bindTexture(gl.TEXTURE_2D, highRt.tex);
           gl.uniform2f(uHpLoc, 0.5 / lowRt.width, 0.5 / lowRt.height);
           gl.uniform1f(uSpreadLoc, spread);
-          gl.uniform1f(uHighWLoc, mode === 3 ? 0.22 : mode === 2 ? 0.36 : 0.28);
+          gl.uniform1f(uHighWLoc, mode === 3 ? 0.22 : mode === 4 ? 0.32 : mode === 2 ? 0.36 : 0.28);
           drawQuadTo(destRt);
           lowRt = destRt;
         }
@@ -1328,10 +1473,11 @@
           gl.uniform1i(gl.getUniformLocation(progSoftness, "u_linearTex"), 0);
           gl.uniform1f(gl.getUniformLocation(progSoftness, "u_aspect"), aspect);
           gl.uniform1f(gl.getUniformLocation(progSoftness, "u_lensSoftness"), params.lensSoftness);
+          gl.uniform1i(gl.getUniformLocation(progSoftness, "u_mode"), 2);
           drawQuadTo(rtSoft);
           baseForCompositeTex = rtSoft.tex;
         }
-      } else {
+      } else if (mode === 3) {
         // ===== 3 AM: Enveloping Nocturnal Petrol Fog + Droplet Optical Softness + 3-Tier Mie Scatter =====
         enableMist = passes.mist !== false && params.mistDensity > 0.001;
         if (enableMist) {
@@ -1356,12 +1502,26 @@
           gl.uniform1i(gl.getUniformLocation(progSoftness, "u_linearTex"), 0);
           gl.uniform1f(gl.getUniformLocation(progSoftness, "u_aspect"), aspect);
           gl.uniform1f(gl.getUniformLocation(progSoftness, "u_lensSoftness"), fogSoft);
+          gl.uniform1i(gl.getUniformLocation(progSoftness, "u_mode"), 3);
           drawQuadTo(rtSoft);
           baseForCompositeTex = rtSoft.tex;
         }
 
         // Reuse u_extraTex slot to pass massive 1/32-res mipUp[4] sky-filling fog scatter
         extraTex = mipUp[mipUp.length - 1].tex;
+      } else {
+        // ===== ZERO-G: High-Key Glimmerglass Highlight Softness + Micro Prismatic Glass Sheen =====
+        if (passes.softness !== false && params.lensSoftness > 0.001) {
+          gl.useProgram(progSoftness);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, rtLinear.tex);
+          gl.uniform1i(gl.getUniformLocation(progSoftness, "u_linearTex"), 0);
+          gl.uniform1f(gl.getUniformLocation(progSoftness, "u_aspect"), aspect);
+          gl.uniform1f(gl.getUniformLocation(progSoftness, "u_lensSoftness"), params.lensSoftness);
+          gl.uniform1i(gl.getUniformLocation(progSoftness, "u_mode"), 4);
+          drawQuadTo(rtSoft);
+          baseForCompositeTex = rtSoft.tex;
+        }
       }
 
       // Pass 5: Atmospheric Composite (Linear -> sRGB output ready for Darkroom progGrade)

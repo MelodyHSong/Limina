@@ -23,10 +23,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>DARKROOM // 3D — LIMINA Photo Lab</title>
 
-  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=55">
-  <link rel="apple-touch-icon" href="../assets/logo.png?v=55">
-  <link rel="manifest" href="../manifest.webmanifest?v=55">
-  <link rel="stylesheet" href="../css/darkroom.css?v=55">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=56">
+  <link rel="apple-touch-icon" href="../assets/logo.png?v=56">
+  <link rel="manifest" href="../manifest.webmanifest?v=56">
+  <link rel="stylesheet" href="../css/darkroom.css?v=56">
 </head>
 <body>
   <div id="darkroom-shell">
@@ -343,13 +343,17 @@
             </div>
 
             <div class="atmo-preset-grid" id="atmo-preset-grid" role="group" aria-label="Atmospheric Presets">
-              <button type="button" class="lut-pill active" data-atmo-preset="none">
+              <button type="button" class="lut-pill atmo-preset-bypass active" data-atmo-preset="none">
                 <span>NONE (BYPASS)</span>
                 <span class="lut-code">ATMO-00 • OFF</span>
               </button>
               <button type="button" class="lut-pill" data-atmo-preset="7am">
                 <span>7 AM</span>
                 <span class="lut-code">DAWN • RAYS + MIST</span>
+              </button>
+              <button type="button" class="lut-pill" data-atmo-preset="zero-g">
+                <span>ZERO-G</span>
+                <span class="lut-code">CLEANROOM • AQUA &amp; ROSE</span>
               </button>
               <button type="button" class="lut-pill" data-atmo-preset="nocturne-mist">
                 <span>NOCTURNE MIST</span>
@@ -531,6 +535,57 @@
               </div>
             </div>
 
+            <!-- ZERO-G CONTEXTUAL CONTROLS (HIGH-KEY CLEANROOM WHITE-MIST + AQUA / ROSE SPLIT) -->
+            <div id="atmo-group-zerog" hidden>
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">WHITE-MIST GLOW</span>
+                  <span class="control-val" id="val-atmo-bloomIntensityZ">62%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-bloomIntensityZ" min="0" max="100" step="1" value="62">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">GLOW SPREAD</span>
+                  <span class="control-val" id="val-atmo-bloomRadiusZ">68%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-bloomRadiusZ" min="0" max="100" step="1" value="68">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">CLINICAL COOL GRADE</span>
+                  <span class="control-val" id="val-atmo-gradeStrengthZ">66%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-gradeStrengthZ" min="0" max="100" step="1" value="66">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">AQUA / ROSE SPLIT</span>
+                  <span class="control-val" id="val-atmo-neonPopZ">68%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-neonPopZ" min="0" max="100" step="1" value="68">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">MATTE LIFT</span>
+                  <span class="control-val" id="val-atmo-shadowFloorZ">48%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-shadowFloorZ" min="0" max="100" step="1" value="48">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">PRISMATIC SHEEN</span>
+                  <span class="control-val" id="val-atmo-lensSoftnessZ">44%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-lensSoftnessZ" min="0" max="100" step="1" value="44">
+              </div>
+            </div>
+
             <!-- INDIVIDUAL GPU PASS TOGGLES -->
             <details class="atmo-pass-details">
               <summary class="atmo-pass-summary">Render Pass Switches (Low-Power / Debug)</summary>
@@ -681,9 +736,9 @@
 
   <div id="dr-toast" role="status" aria-live="polite"></div>
 
-  <script src="../js/filters.js?v=55" defer></script>
-  <script src="../js/tapes-db.js?v=55" defer></script>
-  <script src="../js/darkroom-atmo.js?v=55" defer></script>
-  <script src="../js/darkroom.js?v=55" defer></script>
+  <script src="../js/filters.js?v=56" defer></script>
+  <script src="../js/tapes-db.js?v=56" defer></script>
+  <script src="../js/darkroom-atmo.js?v=56" defer></script>
+  <script src="../js/darkroom.js?v=56" defer></script>
 </body>
 </html>
