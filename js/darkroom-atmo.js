@@ -163,7 +163,7 @@
       sunPosition: [0.5, 0.22],
       sunAutoDetected: true,
       sunVisible: false,
-      halationStrength: 0.68,
+      halationStrength: 0.52,
       lensSoftness: 0.0,
       neonPop: 0.64,
       passes: {
@@ -485,31 +485,23 @@
       vec3 haloSum = vec3(0.0);
 
       if (u_vertical == 1) {
-        // MONSOON: Vertical Wet-Pavement Reflection Ribbons (marches upward from lights onto lower wet road)
-        float stepY = (u_passIndex < 0.5 ? 0.0042 : 0.0115);
-        float wSum = 0.0;
+        // MONSOON: Smooth Wet-Pavement Vertical Reflection Ribbons (confined cleanly to lower road zone, zero wavy sky curtains)
+        float stepY = (u_passIndex < 0.5 ? 0.0028 : 0.0064);
+        float wSum = 0.24;
         vec3 c0 = texture(u_tex, v_uv).rgb;
-        float spike0 = u_passIndex < 0.5 ? smoothstep(0.18, 0.72, max(c0.r, max(c0.g, c0.b))) : 1.0;
-        streakSum += c0 * spike0 * 0.22;
-        wSum += 0.22;
+        float spike0 = u_passIndex < 0.5 ? smoothstep(0.20, 0.74, max(c0.r, max(c0.g, c0.b))) : 1.0;
+        streakSum += c0 * spike0 * 0.24;
 
-        // Subtle horizontal asphalt ripple perturbation breaks vertical streaks into shimmering wet reflections
-        float r1 = vnoiseS(vec2(v_uv.x * u_aspect * 16.0, v_uv.y * 46.0));
-        float r2 = vnoiseS(vec2(v_uv.x * u_aspect * 38.0 + 7.3, v_uv.y * 92.0));
-        float ripple = smoothstep(0.24, 0.84, r1 * 0.62 + r2 * 0.38);
-        float jitterX = (r1 - 0.5) * 0.0055 * normX;
-
-        for (int i = 1; i <= 10; i++) {
+        for (int i = 1; i <= 14; i++) {
           float fi = float(i);
-          float w = exp(-fi * 0.26);
-          // Sample upward (+Y) so lights stretch downward onto the wet street below them
-          vec2 sUv = v_uv + vec2(jitterX * (fi * 0.22), stepY * fi);
-          float inB = smoothstep(0.0, 0.02, sUv.x) * smoothstep(1.0, 0.98, sUv.x)
-                    * smoothstep(0.0, 0.02, sUv.y) * smoothstep(1.0, 0.98, sUv.y);
+          float w = exp(-fi * 0.24);
+          // Straight Nyquist-overlapping upward march from pre-filtered mipDown[1] -> zero wavy curtain artifacts
+          vec2 sUv = v_uv + vec2(0.0, stepY * fi);
+          float inB = smoothstep(0.0, 0.02, sUv.y) * smoothstep(1.0, 0.98, sUv.y);
           if (inB > 0.001) {
             vec3 s = texture(u_tex, sUv).rgb;
             if (u_passIndex < 0.5) {
-              s *= smoothstep(0.18, 0.72, max(s.r, max(s.g, s.b)));
+              s *= smoothstep(0.20, 0.74, max(s.r, max(s.g, s.b)));
             }
             streakSum += s * (w * inB);
           }
@@ -518,25 +510,28 @@
 
         streakSum /= max(wSum, 0.001);
         if (u_passIndex > 0.5) {
-          // Weight wet reflection ribbons toward lower 62% road zone + asphalt ripple sparkle
-          float roadMask = smoothstep(0.72, 0.14, v_uv.y);
-          streakSum *= roadMask * mix(0.42, 1.38, ripple);
+          // Fine horizontal asphalt ripple modulation strictly in lower 46% road/puddle zone
+          float r1 = vnoiseS(vec2(v_uv.x * u_aspect * 22.0, v_uv.y * 64.0));
+          float r2 = vnoiseS(vec2(v_uv.x * u_aspect * 48.0 + 7.3, v_uv.y * 128.0));
+          float ripple = smoothstep(0.22, 0.85, r1 * 0.60 + r2 * 0.40);
+          float roadMask = smoothstep(0.48, 0.06, v_uv.y);
+          streakSum *= roadMask * mix(0.62, 1.24, ripple);
         }
         fragColor = vec4(max(streakSum, vec3(0.0)), 1.0);
         return;
       }
 
-      // NOCTURNE MIST: Overlapping 11-tap Horizontal Anamorphic Streaks (pre-filtered input -> zero beaded dots)
+      // NOCTURNE MIST: Overlapping 12-tap Horizontal Anamorphic Streaks (quarter-res mipDown[1] -> zero beaded ghosts)
       if (u_enableStreaks == 1) {
-        float baseStep = (u_passIndex < 0.5 ? 0.0028 : 0.0076) * normX;
+        float baseStep = (u_passIndex < 0.5 ? 0.0024 : 0.0054) * normX;
         float wSum = 0.24;
         vec3 c0 = texture(u_tex, v_uv).rgb;
-        float spike0 = u_passIndex < 0.5 ? smoothstep(0.30, 0.84, max(c0.r, max(c0.g, c0.b))) : 1.0;
+        float spike0 = u_passIndex < 0.5 ? smoothstep(0.28, 0.82, max(c0.r, max(c0.g, c0.b))) : 1.0;
         streakSum += c0 * spike0 * 0.24;
 
-        for (int i = 1; i <= 10; i++) {
+        for (int i = 1; i <= 12; i++) {
           float fi = float(i);
-          float w = exp(-fi * 0.28) * 0.14;
+          float w = exp(-fi * 0.24) * 0.14;
           vec2 off = vec2(baseStep * fi, 0.0);
           vec2 uvL = v_uv - off;
           vec2 uvR = v_uv + off;
@@ -545,13 +540,13 @@
           vec3 sL = inL > 0.001 ? texture(u_tex, uvL).rgb * inL : vec3(0.0);
           vec3 sR = inR > 0.001 ? texture(u_tex, uvR).rgb * inR : vec3(0.0);
           if (u_passIndex < 0.5) {
-            sL *= smoothstep(0.30, 0.84, max(sL.r, max(sL.g, sL.b)));
-            sR *= smoothstep(0.30, 0.84, max(sR.r, max(sR.g, sR.b)));
+            sL *= smoothstep(0.28, 0.82, max(sL.r, max(sL.g, sL.b)));
+            sR *= smoothstep(0.28, 0.82, max(sR.r, max(sR.g, sR.b)));
           }
           streakSum += (sL + sR) * w;
           wSum += w * 2.0;
         }
-        streakSum = (streakSum / max(wSum, 0.001)) * 1.45;
+        streakSum = (streakSum / max(wSum, 0.001)) * 1.48;
         // Subtle warm/cool neutral anamorphic glass sheen without turning warm bulbs cyan
         streakSum *= vec3(0.94, 0.99, 1.04);
       }
@@ -817,17 +812,19 @@
       }
 
       vec2 normSc = vec2(1.0 / max(0.4, u_aspect), 1.0);
-      vec2 sc = normSc * (u_mode == 4 ? (0.0026 + 0.0038 * u_lensSoftness) : (0.0032 + 0.0046 * u_lensSoftness));
+      // Tight continuous 2-ring footprint eliminates double-edge ghosts on thin bright wires & struts
+      vec2 sc = normSc * (u_mode == 4 ? (0.0014 + 0.0018 * u_lensSoftness) : (0.0016 + 0.0022 * u_lensSoftness));
+      vec2 sc2 = sc * 1.85;
       vec3 cR = texture(u_linearTex, clamp(v_uv + vec2(sc.x, 0.0), 0.001, 0.999)).rgb;
       vec3 cL = texture(u_linearTex, clamp(v_uv - vec2(sc.x, 0.0), 0.001, 0.999)).rgb;
       vec3 cU = texture(u_linearTex, clamp(v_uv + vec2(0.0, sc.y), 0.001, 0.999)).rgb;
       vec3 cD = texture(u_linearTex, clamp(v_uv - vec2(0.0, sc.y), 0.001, 0.999)).rgb;
 
-      vec3 blur = center * 0.24 + (cR + cL + cU + cD) * 0.11;
-      blur += texture(u_linearTex, clamp(v_uv + vec2(sc.x, sc.y) * 0.75, 0.001, 0.999)).rgb * 0.08;
-      blur += texture(u_linearTex, clamp(v_uv + vec2(-sc.x, sc.y) * 0.75, 0.001, 0.999)).rgb * 0.08;
-      blur += texture(u_linearTex, clamp(v_uv + vec2(sc.x, -sc.y) * 0.75, 0.001, 0.999)).rgb * 0.08;
-      blur += texture(u_linearTex, clamp(v_uv + vec2(-sc.x, -sc.y) * 0.75, 0.001, 0.999)).rgb * 0.08;
+      vec3 blur = center * 0.28 + (cR + cL + cU + cD) * 0.11;
+      blur += texture(u_linearTex, clamp(v_uv + vec2(sc2.x, sc2.y) * 0.70, 0.001, 0.999)).rgb * 0.07;
+      blur += texture(u_linearTex, clamp(v_uv + vec2(-sc2.x, sc2.y) * 0.70, 0.001, 0.999)).rgb * 0.07;
+      blur += texture(u_linearTex, clamp(v_uv + vec2(sc2.x, -sc2.y) * 0.70, 0.001, 0.999)).rgb * 0.07;
+      blur += texture(u_linearTex, clamp(v_uv + vec2(-sc2.x, -sc2.y) * 0.70, 0.001, 0.999)).rgb * 0.07;
 
       vec3 outCol = mix(center, blur, clamp(softMask * (u_mode == 4 ? 0.56 : 0.72), 0.0, 0.78));
 
@@ -1749,9 +1746,9 @@
           gl.uniform1i(uEnHalLoc, doHalation ? 1 : 0);
           gl.uniform1i(uVertLoc, 0);
 
-          // Pass 2C-1: Pre-filtered horizontal streaks (mipDown[0]) + smooth continuous halation (mipDown[1])
+          // Pass 2C-1: Pre-filtered horizontal streaks (mipDown[1]) + smooth continuous halation (mipDown[1])
           gl.activeTexture(gl.TEXTURE0);
-          gl.bindTexture(gl.TEXTURE_2D, mipDown[0].tex);
+          gl.bindTexture(gl.TEXTURE_2D, mipDown[1].tex);
           gl.activeTexture(gl.TEXTURE1);
           gl.bindTexture(gl.TEXTURE_2D, mipDown[1].tex);
           gl.uniform1f(uPassLoc, 0.0);
@@ -1829,9 +1826,9 @@
         // ===== MONSOON: Vertical Wet-Pavement Shimmer Ribbons + Crisp Electric Halos =====
         enableExtra = passes.streaks !== false && params.halationStrength > 0.001;
         if (enableExtra) {
-          if (downsampledCount < 1) {
-            runDownsampleLevels(1);
-            downsampledCount = 1;
+          if (downsampledCount < 2) {
+            runDownsampleLevels(2);
+            downsampledCount = 2;
           }
 
           gl.useProgram(progStreaks);
@@ -1843,11 +1840,11 @@
           gl.uniform1i(gl.getUniformLocation(progStreaks, "u_enableHalation"), 0);
           gl.uniform1i(gl.getUniformLocation(progStreaks, "u_vertical"), 1);
 
-          // Pass 2C-1: Initial upward wet reflection gather from mipDown[0]
+          // Pass 2C-1: Initial upward wet reflection gather from quarter-res mipDown[1] (zero vertical curtain artifacts)
           gl.activeTexture(gl.TEXTURE0);
-          gl.bindTexture(gl.TEXTURE_2D, mipDown[0].tex);
+          gl.bindTexture(gl.TEXTURE_2D, mipDown[1].tex);
           gl.activeTexture(gl.TEXTURE1);
-          gl.bindTexture(gl.TEXTURE_2D, mipDown[0].tex);
+          gl.bindTexture(gl.TEXTURE_2D, mipDown[1].tex);
           gl.uniform1f(gl.getUniformLocation(progStreaks, "u_passIndex"), 0.0);
           drawQuadTo(rtHalfExtraA);
 

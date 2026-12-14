@@ -1,5 +1,5 @@
 {
-  "version": "2.3.4-exp",
-  "build": "2026-12-13.57",
-  "notes": "Darkroom // 3D Atmospheric Engine: added 5th flagship preset 'MONSOON' (Wet-Pavement Vertical Shimmer, 4-way Electric Indigo/Emerald/Amber/Crimson Street Neon, Light-Caught Rain Streaks & Lifted Dusty Matte Shadows) AND fixed global artifacts across all presets (13-tap Jimenez Karis anti-aliased downsample, 9-tap 3x3 tent upsample with center tap, pre-filtered streak/halation sampling, bloom-guided white-core warmth protection eliminating cyan bulb centers, and 1-LSB TPDF anti-banding dithering)."
+  "version": "2.3.5-exp",
+  "build": "2026-12-13.58",
+  "notes": "Darkroom // 3D permanent artifact fix: replaced Darkroom Film Halation's sparse single-pass blur (which created 6 parallel ghost-echo lines next to bright struts/wires across all presets) with a resolution-normalized 4-tap pre-filtered 2-stage Nyquist-continuous Gaussian cascade, eliminated MONSOON wavy sky curtains by confining straight pre-filtered wet-pavement shimmer to the lower 46% road zone, and tightened optical softness & streak pre-filtering."
 }

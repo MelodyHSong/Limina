@@ -258,12 +258,25 @@
     in vec2 v_uv;
     out vec4 fragColor;
     uniform sampler2D u_gradedTex;
+    uniform vec2 u_srcTexel;
     uniform float u_threshold;
-    void main() {
-      vec3 col = texture(u_gradedTex, v_uv).rgb;
+
+    vec3 extractSample(vec2 uv) {
+      vec3 col = texture(u_gradedTex, clamp(uv, vec2(0.001), vec2(0.999))).rgb;
       float peak = max(col.r, max(col.g, col.b));
       float knee = smoothstep(u_threshold, min(1.0, u_threshold + 0.22), peak);
-      vec3 scatter = col * knee * vec3(1.25, 0.24, 0.06);
+      return col * knee * vec3(1.25, 0.24, 0.06);
+    }
+
+    void main() {
+      // 4-tap bilinear box pre-filter prevents thin wires/struts from aliasing during downsample
+      vec2 o = u_srcTexel * 0.75;
+      vec3 scatter = (
+        extractSample(v_uv + vec2(-o.x, -o.y)) +
+        extractSample(v_uv + vec2( o.x, -o.y)) +
+        extractSample(v_uv + vec2(-o.x,  o.y)) +
+        extractSample(v_uv + vec2( o.x,  o.y))
+      ) * 0.25;
       fragColor = vec4(scatter, 1.0);
     }
   `;
@@ -275,14 +288,17 @@
     uniform sampler2D u_tex;
     uniform vec2 u_direction;
     void main() {
-      vec3 sum = vec3(0.0);
-      float weights[7] = float[](0.19648255, 0.175713, 0.120985, 0.064759, 0.026995, 0.008764, 0.002216);
-      sum += texture(u_tex, v_uv).rgb * weights[0];
-      for (int i = 1; i < 7; i++) {
-        vec2 off = u_direction * float(i) * 2.2;
-        sum += texture(u_tex, v_uv + off).rgb * weights[i];
-        sum += texture(u_tex, v_uv - off).rgb * weights[i];
-      }
+      // Nyquist-safe 9-tap separable Gaussian (step <= 1.5 texels per cascade -> zero parallel ghost echoes)
+      float w0 = 0.22702703;
+      float w1 = 0.19459459;
+      float w2 = 0.12162162;
+      float w3 = 0.05405405;
+      float w4 = 0.01621622;
+      vec3 sum = texture(u_tex, v_uv).rgb * w0;
+      sum += (texture(u_tex, clamp(v_uv + u_direction * 1.0, 0.001, 0.999)).rgb + texture(u_tex, clamp(v_uv - u_direction * 1.0, 0.001, 0.999)).rgb) * w1;
+      sum += (texture(u_tex, clamp(v_uv + u_direction * 2.0, 0.001, 0.999)).rgb + texture(u_tex, clamp(v_uv - u_direction * 2.0, 0.001, 0.999)).rgb) * w2;
+      sum += (texture(u_tex, clamp(v_uv + u_direction * 3.0, 0.001, 0.999)).rgb + texture(u_tex, clamp(v_uv - u_direction * 3.0, 0.001, 0.999)).rgb) * w3;
+      sum += (texture(u_tex, clamp(v_uv + u_direction * 4.0, 0.001, 0.999)).rgb + texture(u_tex, clamp(v_uv - u_direction * 4.0, 0.001, 0.999)).rgb) * w4;
       fragColor = vec4(sum, 1.0);
     }
   `;
@@ -426,8 +442,12 @@
       gl.deleteFramebuffer(rtHaloB.fbo); gl.deleteTexture(rtHaloB.tex);
     }
     rtGraded = createRenderTarget(w, h);
-    const hw = Math.max(1, Math.floor(w * 0.5));
-    const hh = Math.max(1, Math.floor(h * 0.5));
+    // Resolution-normalized halation buffer (<= 480px long edge): guarantees 1:1 WYSIWYG spread
+    // across preview & 4096px master exports and prevents texel-skip ghost stripes completely
+    const maxEdge = Math.max(w, h);
+    const haloScale = Math.min(0.5, 480 / Math.max(1, maxEdge));
+    const hw = Math.max(2, Math.round(w * haloScale));
+    const hh = Math.max(2, Math.round(h * haloScale));
     rtHaloA = createRenderTarget(hw, hh);
     rtHaloB = createRenderTarget(hw, hh);
   }
@@ -1156,7 +1176,7 @@
     gl.uniform1i(gl.getUniformLocation(progGrade, "u_flipY"), atmoTex ? 0 : 1);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-    // Pass 2A: Halation Highlight Extract
+    // Pass 2A: Pre-Filtered Halation Highlight Extract
     const hw = rtHaloA.width;
     const hh = rtHaloA.height;
     gl.bindFramebuffer(gl.FRAMEBUFFER, rtHaloA.fbo);
@@ -1164,22 +1184,38 @@
     gl.useProgram(progExtract);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, rtGraded.tex);
     gl.uniform1i(gl.getUniformLocation(progExtract, "u_gradedTex"), 0);
+    gl.uniform2f(gl.getUniformLocation(progExtract, "u_srcTexel"), 1.0 / Math.max(1, targetW), 1.0 / Math.max(1, targetH));
     gl.uniform1f(gl.getUniformLocation(progExtract, "u_threshold"), state.halationThresh);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
-    // Pass 2B: Separable Gaussian Blur (normalized to UV space so halation spread matches preview 1:1)
-    const uvStepY = 1.0 / 450.0;
-    const uvStepX = uvStepY * (hh / Math.max(1, hw));
+    // Pass 2B: 2-Stage Cascaded Separable Gaussian Blur (1.0-texel fine + 2.0-texel wide -> zero echo stripes)
+    const tx = 1.0 / Math.max(1, hw);
+    const ty = 1.0 / Math.max(1, hh);
+    const uBlurTexLoc = gl.getUniformLocation(progBlur, "u_tex");
+    const uBlurDirLoc = gl.getUniformLocation(progBlur, "u_direction");
     gl.useProgram(progBlur);
-    gl.uniform1i(gl.getUniformLocation(progBlur, "u_tex"), 0);
+    gl.uniform1i(uBlurTexLoc, 0);
+
+    // Cascade 1: Tight 1.0-texel H + V (zero texel skipping!)
     gl.bindFramebuffer(gl.FRAMEBUFFER, rtHaloB.fbo);
     gl.bindTexture(gl.TEXTURE_2D, rtHaloA.tex);
-    gl.uniform2f(gl.getUniformLocation(progBlur, "u_direction"), uvStepX, 0.0);
+    gl.uniform2f(uBlurDirLoc, tx, 0.0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, rtHaloA.fbo);
     gl.bindTexture(gl.TEXTURE_2D, rtHaloB.tex);
-    gl.uniform2f(gl.getUniformLocation(progBlur, "u_direction"), 0.0, uvStepY);
+    gl.uniform2f(uBlurDirLoc, 0.0, ty);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    // Cascade 2: Wide 2.0-texel H + V over already-smooth Cascade 1 (silky cinema halation)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, rtHaloB.fbo);
+    gl.bindTexture(gl.TEXTURE_2D, rtHaloA.tex);
+    gl.uniform2f(uBlurDirLoc, tx * 2.0, 0.0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, rtHaloA.fbo);
+    gl.bindTexture(gl.TEXTURE_2D, rtHaloB.tex);
+    gl.uniform2f(uBlurDirLoc, 0.0, ty * 2.0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 
     // Pass 3: Final Darkroom Composite
