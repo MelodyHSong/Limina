@@ -1,5 +1,5 @@
 {
-  "version": "2.3.5-exp",
-  "build": "2026-12-13.58",
-  "notes": "Darkroom // 3D permanent artifact fix: replaced Darkroom Film Halation's sparse single-pass blur (which created 6 parallel ghost-echo lines next to bright struts/wires across all presets) with a resolution-normalized 4-tap pre-filtered 2-stage Nyquist-continuous Gaussian cascade, eliminated MONSOON wavy sky curtains by confining straight pre-filtered wet-pavement shimmer to the lower 46% road zone, and tightened optical softness & streak pre-filtering."
+  "version": "2.3.6-exp",
+  "build": "2026-12-13.59",
+  "notes": "Darkroom // 3D export streamline: removed duplicate top-bar Export button in favor of a single dynamic Export button inside the Export tab (paired with a compact Copy PNG / Save to Tapes row) and changed defaults to Lossless PNG at Original / Max resolution."
 }

@@ -1361,11 +1361,13 @@
   // 7. CONFIGURABLE RESOLUTION EXPORT & LIMINA TAPES (INDEXEDDB) SAVE
   // =========================================================================
   const exportResSelect = document.getElementById("export-resolution");
+  const exportFmtSelect = document.getElementById("export-format");
   const exportResValEl = document.getElementById("val-exportRes");
+  const exportShareBtn = document.getElementById("btn-export-share");
 
   function computeExportDimensions(item) {
-    if (!item) return { outW: 0, outH: 0, mode: "preview" };
-    const mode = (exportResSelect && exportResSelect.value) || "preview";
+    if (!item) return { outW: 0, outH: 0, mode: "original" };
+    const mode = (exportResSelect && exportResSelect.value) || "original";
     if (mode === "preview" && displayCanvas.width > 0 && displayCanvas.height > 0) {
       return { outW: displayCanvas.width, outH: displayCanvas.height, mode };
     }
@@ -1384,25 +1386,31 @@
   }
 
   function updateExportResReadout() {
-    if (!exportResValEl) return;
     const item = rollItems.find((r) => r.id === activeRollId);
+    const isPng = !exportFmtSelect || exportFmtSelect.value === "image/png";
+    const fmtLabel = isPng ? "Lossless PNG" : "JPG 95%";
     if (!item) {
-      exportResValEl.textContent = "--";
+      if (exportResValEl) exportResValEl.textContent = "--";
+      if (exportShareBtn) exportShareBtn.textContent = `Export ${fmtLabel}`;
       return;
     }
     const dims = computeExportDimensions(item);
-    exportResValEl.textContent = `${dims.outW}×${dims.outH}`;
+    if (exportResValEl) exportResValEl.textContent = `${dims.outW}×${dims.outH}`;
+    if (exportShareBtn) exportShareBtn.textContent = `Export ${fmtLabel} • ${dims.outW}×${dims.outH}`;
   }
 
   if (exportResSelect) {
     exportResSelect.addEventListener("change", updateExportResReadout);
+  }
+  if (exportFmtSelect) {
+    exportFmtSelect.addEventListener("change", updateExportResReadout);
   }
 
   async function renderFullResBlob(overrideMime) {
     const item = rollItems.find((r) => r.id === activeRollId);
     if (!item) return null;
 
-    const mime = overrideMime || document.getElementById("export-format").value || "image/jpeg";
+    const mime = overrideMime || (exportFmtSelect && exportFmtSelect.value) || "image/png";
     const ext = mime === "image/png" ? "png" : "jpg";
     const baseName = item.name.replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9_-]+/g, "-");
     const filename = `${baseName}-darkroom.${ext}`;
@@ -2675,8 +2683,7 @@
     pushHistory();
   });
 
-  document.getElementById("btn-export-top").addEventListener("click", shareOrDownloadMaster);
-  document.getElementById("btn-export-share").addEventListener("click", shareOrDownloadMaster);
+  if (exportShareBtn) exportShareBtn.addEventListener("click", shareOrDownloadMaster);
   document.getElementById("btn-save-to-tapes").addEventListener("click", saveMasterToTapes);
   const btnCopyImage = document.getElementById("btn-copy-image");
   if (btnCopyImage) btnCopyImage.addEventListener("click", copyGradedImageToClipboard);

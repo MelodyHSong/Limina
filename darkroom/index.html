@@ -23,10 +23,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>DARKROOM // 3D — LIMINA Photo Lab</title>
 
-  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=58">
-  <link rel="apple-touch-icon" href="../assets/logo.png?v=58">
-  <link rel="manifest" href="../manifest.webmanifest?v=58">
-  <link rel="stylesheet" href="../css/darkroom.css?v=58">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=59">
+  <link rel="apple-touch-icon" href="../assets/logo.png?v=59">
+  <link rel="manifest" href="../manifest.webmanifest?v=59">
+  <link rel="stylesheet" href="../css/darkroom.css?v=59">
 </head>
 <body>
   <div id="darkroom-shell">
@@ -67,7 +67,6 @@
           </svg>
         </button>
         <button type="button" id="btn-shortcuts" class="hw-btn hw-btn--icon dr-desktop-only" title="Keyboard Shortcuts (?)" aria-label="Keyboard Shortcuts">?</button>
-        <button type="button" id="btn-export-top" class="hw-btn primary" title="Export graded photo (Ctrl+S)">Export</button>
       </div>
     </header>
 
@@ -724,11 +723,11 @@
                   <span class="control-val" id="val-exportRes">--</span>
                 </div>
                 <select id="export-resolution" class="hw-select" style="width: 100%;">
-                  <option value="preview" selected>Match Preview (1:1 WYSIWYG)</option>
-                  <option value="480">480p Retro (640px max)</option>
-                  <option value="720">720p Tape HD (1280px max)</option>
+                  <option value="original" id="opt-res-original" selected>Original / Max (up to 2400px)</option>
+                  <option value="preview">Match Preview (1:1 WYSIWYG)</option>
                   <option value="1080">1080p Full HD (1920px max)</option>
-                  <option value="original" id="opt-res-original">Original / Max (up to 2400px)</option>
+                  <option value="720">720p Tape HD (1280px max)</option>
+                  <option value="480">480p Retro (640px max)</option>
                 </select>
               </div>
 
@@ -737,22 +736,19 @@
                   <span class="control-label">OUTPUT FORMAT</span>
                 </div>
                 <select id="export-format" class="hw-select" style="width: 100%;">
+                  <option value="image/png" selected>PNG 8-Bit (Lossless)</option>
                   <option value="image/jpeg">JPG 95% (Fast, Compact)</option>
-                  <option value="image/png">PNG 8-Bit (Lossless)</option>
                 </select>
               </div>
 
               <button type="button" id="btn-export-share" class="hw-btn primary" style="width: 100%; min-height: 44px;">
-                Export &amp; Share / Save
+                Export Lossless PNG
               </button>
 
-              <button type="button" id="btn-copy-image" class="hw-btn" style="width: 100%; min-height: 40px;">
-                Copy Graded PNG to Clipboard
-              </button>
-
-              <button type="button" id="btn-save-to-tapes" class="hw-btn" style="width: 100%; min-height: 42px;">
-                Save Master to Limina Tapes
-              </button>
+              <div class="dr-export-secondary">
+                <button type="button" id="btn-copy-image" class="hw-btn">Copy PNG</button>
+                <button type="button" id="btn-save-to-tapes" class="hw-btn">Save to Tapes</button>
+              </div>
             </div>
           </div>
         </div>
@@ -791,9 +787,9 @@
 
   <div id="dr-toast" role="status" aria-live="polite"></div>
 
-  <script src="../js/filters.js?v=58" defer></script>
-  <script src="../js/tapes-db.js?v=58" defer></script>
-  <script src="../js/darkroom-atmo.js?v=58" defer></script>
-  <script src="../js/darkroom.js?v=58" defer></script>
+  <script src="../js/filters.js?v=59" defer></script>
+  <script src="../js/tapes-db.js?v=59" defer></script>
+  <script src="../js/darkroom-atmo.js?v=59" defer></script>
+  <script src="../js/darkroom.js?v=59" defer></script>
 </body>
 </html>
