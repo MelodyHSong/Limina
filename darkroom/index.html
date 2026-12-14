@@ -23,10 +23,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>DARKROOM // 3D — LIMINA Photo Lab</title>
 
-  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=52">
-  <link rel="apple-touch-icon" href="../assets/logo.png?v=52">
-  <link rel="manifest" href="../manifest.webmanifest?v=52">
-  <link rel="stylesheet" href="../css/darkroom.css?v=52">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=61">
+  <link rel="apple-touch-icon" href="../assets/logo.png?v=61">
+  <link rel="manifest" href="../manifest.webmanifest?v=61">
+  <link rel="stylesheet" href="../css/darkroom.css?v=61">
 </head>
 <body>
   <div id="darkroom-shell">
@@ -67,7 +67,6 @@
           </svg>
         </button>
         <button type="button" id="btn-shortcuts" class="hw-btn hw-btn--icon dr-desktop-only" title="Keyboard Shortcuts (?)" aria-label="Keyboard Shortcuts">?</button>
-        <button type="button" id="btn-export-top" class="hw-btn primary" title="Export graded photo (Ctrl+S)">Export</button>
       </div>
     </header>
 
@@ -75,6 +74,7 @@
     <input type="file" id="input-photo-multi" accept="image/*" multiple hidden>
     <input type="file" id="input-folder-fallback" webkitdirectory multiple hidden>
     <input type="file" id="input-cube-lut" accept=".cube,.CUBE,text/plain" hidden>
+    <input type="file" id="input-atmo-json" accept=".json,application/json" hidden>
 
     <!-- WORKSPACE -->
     <div class="dr-workspace">
@@ -103,6 +103,12 @@
             <canvas id="dr-canvas"></canvas>
             <div id="split-line" title="Drag to compare Raw vs Graded">
               <div id="split-knob">◀▶</div>
+            </div>
+            <div id="atmo-sun-reticle" class="atmo-sun-reticle" hidden title="Drag to reposition light origin (drag past border for off-frame rays, double-click for Auto)">
+              <span class="atmo-sun-reticle__ring"></span>
+              <span class="atmo-sun-reticle__arrow" aria-hidden="true"></span>
+              <span class="atmo-sun-reticle__core"></span>
+              <span class="atmo-sun-reticle__label" id="atmo-sun-reticle-label">SUN</span>
             </div>
           </div>
 
@@ -138,6 +144,7 @@
         <div class="dr-tabs" role="tablist" aria-label="Darkroom Tool Sections">
           <button type="button" class="dr-tab-btn is-active" data-dr-tab="grade" role="tab" aria-selected="true">Grade</button>
           <button type="button" class="dr-tab-btn" data-dr-tab="film" role="tab" aria-selected="false">Film</button>
+          <button type="button" class="dr-tab-btn" data-dr-tab="atmo" role="tab" aria-selected="false">Atmo</button>
           <button type="button" class="dr-tab-btn" data-dr-tab="shaders" role="tab" aria-selected="false">Limina</button>
           <button type="button" class="dr-tab-btn" data-dr-tab="export" role="tab" aria-selected="false">Export</button>
         </div>
@@ -326,7 +333,344 @@
           </div>
         </div>
 
-        <!-- PANEL 3: LIMINA SHADERS (ALL 29 FOUND-FOOTAGE SHADERS STACKED ON DARKROOM GRADE) -->
+        <!-- PANEL 3: ATMOSPHERE (LINEAR RGBA16F POST-PROCESSING: 7 AM & NOCTURNE MIST) -->
+        <div class="dr-panel" data-dr-panel="atmo" hidden>
+          <div class="dr-module">
+            <div class="dr-module-head">
+              <div class="dr-module-title">Atmospheric Engine</div>
+              <span class="atmo-fmt-badge" id="atmo-fmt-badge">RGBA16F</span>
+            </div>
+
+            <div class="atmo-preset-grid" id="atmo-preset-grid" role="group" aria-label="Atmospheric Presets">
+              <button type="button" class="lut-pill active" data-atmo-preset="none">
+                <span>NONE (BYPASS)</span>
+                <span class="lut-code">ATMO-00 • OFF</span>
+              </button>
+              <button type="button" class="lut-pill" data-atmo-preset="7am">
+                <span>7 AM</span>
+                <span class="lut-code">DAWN • RAYS + MIST</span>
+              </button>
+              <button type="button" class="lut-pill" data-atmo-preset="zero-g">
+                <span>ZERO-G</span>
+                <span class="lut-code">CLEANROOM • AQUA &amp; ROSE</span>
+              </button>
+              <button type="button" class="lut-pill" data-atmo-preset="nocturne-mist">
+                <span>NOCTURNE MIST</span>
+                <span class="lut-code">800T • PRO-MIST</span>
+              </button>
+              <button type="button" class="lut-pill" data-atmo-preset="3am">
+                <span>3 AM</span>
+                <span class="lut-code">DEEP FOG • TEAL NEON</span>
+              </button>
+              <button type="button" class="lut-pill" data-atmo-preset="monsoon">
+                <span>MONSOON</span>
+                <span class="lut-code">WET NEON • MATTE INDIGO</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="dr-module" id="atmo-controls-module" hidden>
+            <div class="dr-module-head">
+              <div class="dr-module-title" id="atmo-active-title">7 AM • Dawn Atmosphere</div>
+              <button type="button" id="btn-reset-atmo" class="hw-btn hw-btn--sm">Reset Atmo</button>
+            </div>
+
+            <!-- 7 AM CONTEXTUAL CONTROLS -->
+            <div id="atmo-group-7am" hidden>
+              <div class="atmo-sun-bar">
+                <span class="atmo-sun-coords" id="val-sunPos">AUTO 50% · 22%</span>
+                <div class="atmo-sun-bar__btns">
+                  <button type="button" id="btn-atmo-auto-sun" class="hw-btn hw-btn--sm">Auto Sun</button>
+                  <button type="button" id="btn-atmo-toggle-sun" class="hw-btn hw-btn--sm active" aria-pressed="true" title="Toggle visible solar disc (turn off for god rays only)">Sun Disc</button>
+                  <button type="button" id="btn-atmo-toggle-reticle" class="hw-btn hw-btn--sm active" aria-pressed="true">Handle</button>
+                </div>
+              </div>
+              <div class="atmo-sun-hint">Drag handle past border for off-frame light · Turn Sun Disc off for rays only</div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">ATMOSPHERE / MIST</span>
+                  <span class="control-val" id="val-atmo-mistDensity">52%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-mistDensity" min="0" max="100" step="1" value="52">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">GOD RAYS</span>
+                  <span class="control-val" id="val-atmo-rayIntensity">62%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-rayIntensity" min="0" max="100" step="1" value="62">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">ORTON GLOW</span>
+                  <span class="control-val" id="val-atmo-bloomIntensity7">58%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-bloomIntensity7" min="0" max="100" step="1" value="58">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">BLOOM RADIUS</span>
+                  <span class="control-val" id="val-atmo-bloomRadius7">68%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-bloomRadius7" min="0" max="100" step="1" value="68">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">DAWN WARMTH</span>
+                  <span class="control-val" id="val-atmo-dawnWarmth">68%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-dawnWarmth" min="0" max="100" step="1" value="68">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">HAZE FADE (SHADOW LIFT)</span>
+                  <span class="control-val" id="val-atmo-shadowFloor7">42%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-shadowFloor7" min="0" max="100" step="1" value="42">
+              </div>
+            </div>
+
+            <!-- NOCTURNE MIST CONTEXTUAL CONTROLS -->
+            <div id="atmo-group-nocturne" hidden>
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">PRO-MIST DIFFUSION</span>
+                  <span class="control-val" id="val-atmo-bloomIntensityN">66%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-bloomIntensityN" min="0" max="100" step="1" value="66">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">HALO RADIUS</span>
+                  <span class="control-val" id="val-atmo-bloomRadiusN">72%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-bloomRadiusN" min="0" max="100" step="1" value="72">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">NOCTURNE TEAL GRADE</span>
+                  <span class="control-val" id="val-atmo-gradeStrengthN">72%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-gradeStrengthN" min="0" max="100" step="1" value="72">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">HALATION &amp; STREAKS</span>
+                  <span class="control-val" id="val-atmo-halationStrength">68%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-halationStrength" min="0" max="100" step="1" value="68">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">LENS SOFTNESS (FOG BLUR)</span>
+                  <span class="control-val" id="val-atmo-lensSoftness">46%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-lensSoftness" min="0" max="100" step="1" value="46">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">SHADOW DEPTH</span>
+                  <span class="control-val" id="val-atmo-shadowFloorN">52%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-shadowFloorN" min="0" max="100" step="1" value="52">
+              </div>
+            </div>
+
+            <!-- 3 AM CONTEXTUAL CONTROLS (DEEP PETROL-CYAN FOG + SELECTIVE NEON MIE SCATTER) -->
+            <div id="atmo-group-3am" hidden>
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">FOG DENSITY</span>
+                  <span class="control-val" id="val-atmo-mistDensity3">62%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-mistDensity3" min="0" max="100" step="1" value="62">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">LIGHT SCATTER</span>
+                  <span class="control-val" id="val-atmo-bloomIntensity3">78%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-bloomIntensity3" min="0" max="100" step="1" value="78">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">SCATTER REACH</span>
+                  <span class="control-val" id="val-atmo-bloomRadius3">76%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-bloomRadius3" min="0" max="100" step="1" value="76">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">PETROL TEAL GRADE</span>
+                  <span class="control-val" id="val-atmo-gradeStrength3">78%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-gradeStrength3" min="0" max="100" step="1" value="78">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">NEON POP</span>
+                  <span class="control-val" id="val-atmo-neonPop3">74%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-neonPop3" min="0" max="100" step="1" value="74">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">SILHOUETTE DEPTH</span>
+                  <span class="control-val" id="val-atmo-shadowFloor3">64%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-shadowFloor3" min="0" max="100" step="1" value="64">
+              </div>
+            </div>
+
+            <!-- ZERO-G CONTEXTUAL CONTROLS (HIGH-KEY CLEANROOM WHITE-MIST + AQUA / ROSE SPLIT) -->
+            <div id="atmo-group-zerog" hidden>
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">WHITE-MIST GLOW</span>
+                  <span class="control-val" id="val-atmo-bloomIntensityZ">62%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-bloomIntensityZ" min="0" max="100" step="1" value="62">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">GLOW SPREAD</span>
+                  <span class="control-val" id="val-atmo-bloomRadiusZ">68%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-bloomRadiusZ" min="0" max="100" step="1" value="68">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">CLINICAL COOL GRADE</span>
+                  <span class="control-val" id="val-atmo-gradeStrengthZ">66%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-gradeStrengthZ" min="0" max="100" step="1" value="66">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">AQUA / ROSE SPLIT</span>
+                  <span class="control-val" id="val-atmo-neonPopZ">68%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-neonPopZ" min="0" max="100" step="1" value="68">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">MATTE LIFT</span>
+                  <span class="control-val" id="val-atmo-shadowFloorZ">48%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-shadowFloorZ" min="0" max="100" step="1" value="48">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">PRISMATIC SHEEN</span>
+                  <span class="control-val" id="val-atmo-lensSoftnessZ">44%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-lensSoftnessZ" min="0" max="100" step="1" value="44">
+              </div>
+            </div>
+
+            <!-- MONSOON CONTEXTUAL CONTROLS (WET-PAVEMENT VERTICAL SHIMMER + 4-WAY ELECTRIC NEON + MATTE INDIGO) -->
+            <div id="atmo-group-monsoon" hidden>
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">WET SHIMMER</span>
+                  <span class="control-val" id="val-atmo-halationStrengthM">52%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-halationStrengthM" min="0" max="100" step="1" value="52">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">NEON GLOW</span>
+                  <span class="control-val" id="val-atmo-bloomIntensityM">56%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-bloomIntensityM" min="0" max="100" step="1" value="56">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">INDIGO NIGHT GRADE</span>
+                  <span class="control-val" id="val-atmo-gradeStrengthM">72%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-gradeStrengthM" min="0" max="100" step="1" value="72">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">MATTE SHADOWS</span>
+                  <span class="control-val" id="val-atmo-shadowFloorM">54%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-shadowFloorM" min="0" max="100" step="1" value="54">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">RAIN CATCH</span>
+                  <span class="control-val" id="val-atmo-mistDensityM">28%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-mistDensityM" min="0" max="100" step="1" value="28">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">SPECULAR PUNCH</span>
+                  <span class="control-val" id="val-atmo-neonPopM">64%</span>
+                </div>
+                <input type="range" class="hw-slider atmo-slider" id="ctrl-atmo-neonPopM" min="0" max="100" step="1" value="64">
+              </div>
+            </div>
+
+            <!-- INDIVIDUAL GPU PASS TOGGLES -->
+            <details class="atmo-pass-details">
+              <summary class="atmo-pass-summary">Render Pass Switches (Low-Power / Debug)</summary>
+              <div class="atmo-pass-grid" id="atmo-pass-grid">
+                <button type="button" class="hw-btn hw-btn--sm active" data-atmo-pass="bloom" aria-pressed="true">Bloom</button>
+                <button type="button" class="hw-btn hw-btn--sm active" data-atmo-pass="rays" aria-pressed="true">Rays</button>
+                <button type="button" class="hw-btn hw-btn--sm active" data-atmo-pass="mist" aria-pressed="true">Mist</button>
+                <button type="button" class="hw-btn hw-btn--sm active" data-atmo-pass="halation" aria-pressed="true">Halation</button>
+                <button type="button" class="hw-btn hw-btn--sm active" data-atmo-pass="streaks" aria-pressed="true">Streaks</button>
+                <button type="button" class="hw-btn hw-btn--sm active" data-atmo-pass="softness" aria-pressed="true">Softness</button>
+              </div>
+            </details>
+          </div>
+
+          <div class="dr-module">
+            <div class="dr-module-head">
+              <div class="dr-module-title">Custom Atmo Presets (JSON)</div>
+            </div>
+            <div class="atmo-save-row">
+              <input type="text" id="input-atmo-preset-name" class="atmo-name-input" maxlength="28" placeholder="Look name (optional)" aria-label="Custom Atmospheric look name">
+              <button type="button" id="btn-atmo-save-preset" class="hw-btn hw-btn--sm primary">Save Look</button>
+            </div>
+            <div class="atmo-json-actions">
+              <button type="button" id="btn-atmo-export-json" class="hw-btn hw-btn--sm">Export JSON</button>
+              <button type="button" id="btn-atmo-import-json" class="hw-btn hw-btn--sm">Import JSON</button>
+            </div>
+            <div class="atmo-saved-list" id="atmo-saved-list"></div>
+          </div>
+        </div>
+
+        <!-- PANEL 4: LIMINA SHADERS (ALL 29 FOUND-FOOTAGE SHADERS STACKED ON DARKROOM GRADE) -->
         <div class="dr-panel" data-dr-panel="shaders" hidden>
           <div class="dr-module">
             <div class="dr-module-head">
@@ -382,11 +726,11 @@
                   <span class="control-val" id="val-exportRes">--</span>
                 </div>
                 <select id="export-resolution" class="hw-select" style="width: 100%;">
-                  <option value="preview" selected>Match Preview (1:1 WYSIWYG)</option>
-                  <option value="480">480p Retro (640px max)</option>
-                  <option value="720">720p Tape HD (1280px max)</option>
+                  <option value="original" id="opt-res-original" selected>Original / Max (up to 2400px)</option>
+                  <option value="preview">Match Preview (1:1 WYSIWYG)</option>
                   <option value="1080">1080p Full HD (1920px max)</option>
-                  <option value="original" id="opt-res-original">Original / Max (up to 2400px)</option>
+                  <option value="720">720p Tape HD (1280px max)</option>
+                  <option value="480">480p Retro (640px max)</option>
                 </select>
               </div>
 
@@ -395,22 +739,19 @@
                   <span class="control-label">OUTPUT FORMAT</span>
                 </div>
                 <select id="export-format" class="hw-select" style="width: 100%;">
+                  <option value="image/png" selected>PNG 8-Bit (Lossless)</option>
                   <option value="image/jpeg">JPG 95% (Fast, Compact)</option>
-                  <option value="image/png">PNG 8-Bit (Lossless)</option>
                 </select>
               </div>
 
               <button type="button" id="btn-export-share" class="hw-btn primary" style="width: 100%; min-height: 44px;">
-                Export &amp; Share / Save
+                Export Lossless PNG
               </button>
 
-              <button type="button" id="btn-copy-image" class="hw-btn" style="width: 100%; min-height: 40px;">
-                Copy Graded PNG to Clipboard
-              </button>
-
-              <button type="button" id="btn-save-to-tapes" class="hw-btn" style="width: 100%; min-height: 42px;">
-                Save Master to Limina Tapes
-              </button>
+              <div class="dr-export-secondary">
+                <button type="button" id="btn-copy-image" class="hw-btn">Copy PNG</button>
+                <button type="button" id="btn-save-to-tapes" class="hw-btn">Save to Tapes</button>
+              </div>
             </div>
           </div>
         </div>
@@ -431,7 +772,7 @@
         <div class="dr-shortcut-row"><span>Fit Photo / Reset Zoom</span><span><kbd>F</kbd> / <kbd>0</kbd></span></div>
         <div class="dr-shortcut-row"><span>Zoom In / Out</span><span><kbd>+</kbd> / <kbd>-</kbd></span></div>
         <div class="dr-shortcut-row"><span>Previous / Next Photo</span><span><kbd>←</kbd> / <kbd>→</kbd></span></div>
-        <div class="dr-shortcut-row"><span>Switch Inspector Tabs</span><span><kbd>1</kbd>–<kbd>4</kbd></span></div>
+        <div class="dr-shortcut-row"><span>Switch Inspector Tabs</span><span><kbd>1</kbd>–<kbd>5</kbd></span></div>
         <div class="dr-shortcut-row"><span>Undo / Redo Edit</span><span><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>⇧Z</kbd></span></div>
         <div class="dr-shortcut-row"><span>Export Master</span><span><kbd>Ctrl</kbd>+<kbd>S</kbd></span></div>
         <div class="dr-shortcut-row"><span>Copy Graded PNG</span><span><kbd>Ctrl</kbd>+<kbd>C</kbd></span></div>
@@ -447,10 +788,31 @@
     </div>
   </div>
 
+  <!-- FIRST-VISIT MOBILE NOTICE MODAL -->
+  <div id="dr-mobile-notice-modal" class="dr-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dr-mobile-notice-title" hidden>
+    <div class="dr-notice-card">
+      <div class="dr-shortcuts-head">
+        <span id="dr-mobile-notice-title" class="dr-shortcuts-title">DARKROOM // MOBILE NOTICE</span>
+        <button type="button" id="btn-close-mobile-notice" class="hw-btn hw-btn--sm" aria-label="Dismiss notice">✕</button>
+      </div>
+      <div class="dr-notice-body">
+        <p class="dr-notice-lead">Darkroom // 3D is best used on a computer.</p>
+        <p class="dr-notice-copy">
+          All grading tools, Atmospheric presets, 3D LUTs, and lossless exports still run right here on your phone — but a desktop browser gives you a larger canvas, precision slider &amp; curve control, folder batch imports, keyboard shortcuts, and up to 4096px master exports.
+        </p>
+      </div>
+      <div class="dr-notice-actions">
+        <button type="button" id="btn-mobile-notice-continue" class="hw-btn primary">Continue on Mobile</button>
+        <button type="button" id="btn-mobile-notice-copy" class="hw-btn">Copy Link for PC</button>
+      </div>
+    </div>
+  </div>
+
   <div id="dr-toast" role="status" aria-live="polite"></div>
 
-  <script src="../js/filters.js?v=52" defer></script>
-  <script src="../js/tapes-db.js?v=52" defer></script>
-  <script src="../js/darkroom.js?v=52" defer></script>
+  <script src="../js/filters.js?v=61" defer></script>
+  <script src="../js/tapes-db.js?v=61" defer></script>
+  <script src="../js/darkroom-atmo.js?v=61" defer></script>
+  <script src="../js/darkroom.js?v=61" defer></script>
 </body>
 </html>
