@@ -3035,6 +3035,51 @@
 
     pushHistory();
     window.requestAnimationFrame(renderLoop);
+
+    // First-visit mobile notice: remind phone visitors that Darkroom // 3D is best used on a computer
+    const MOBILE_NOTICE_KEY = "limina-darkroom-mobile-notice-v1";
+    const mobileNoticeEl = document.getElementById("dr-mobile-notice-modal");
+    if (!isDesktopEnv && mobileNoticeEl) {
+      let seen = false;
+      try {
+        seen = window.localStorage.getItem(MOBILE_NOTICE_KEY) === "1";
+      } catch {
+        seen = false;
+      }
+      if (!seen) {
+        const dismissNotice = () => {
+          mobileNoticeEl.hidden = true;
+          try {
+            window.localStorage.setItem(MOBILE_NOTICE_KEY, "1");
+          } catch {
+            // Ignore storage errors
+          }
+        };
+        const btnContinue = document.getElementById("btn-mobile-notice-continue");
+        const btnClose = document.getElementById("btn-close-mobile-notice");
+        const btnCopy = document.getElementById("btn-mobile-notice-copy");
+        if (btnContinue) btnContinue.addEventListener("click", dismissNotice);
+        if (btnClose) btnClose.addEventListener("click", dismissNotice);
+        mobileNoticeEl.addEventListener("click", (e) => {
+          if (e.target === mobileNoticeEl) dismissNotice();
+        });
+        if (btnCopy) {
+          btnCopy.addEventListener("click", async () => {
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(window.location.href);
+                showToast("Darkroom link copied for PC");
+              } else {
+                showToast("Share or bookmark this URL on your PC");
+              }
+            } catch {
+              showToast("Share or bookmark this URL on your PC");
+            }
+          });
+        }
+        mobileNoticeEl.hidden = false;
+      }
+    }
   }
 
   boot();

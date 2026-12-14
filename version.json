@@ -1,5 +1,5 @@
 {
-  "version": "2.3.6-exp",
-  "build": "2026-12-13.59",
-  "notes": "Darkroom // 3D export streamline: removed duplicate top-bar Export button in favor of a single dynamic Export button inside the Export tab (paired with a compact Copy PNG / Save to Tapes row) and changed defaults to Lossless PNG at Original / Max resolution."
+  "version": "2.3.7-exp",
+  "build": "2026-12-13.60",
+  "notes": "Darkroom // 3D mobile UX: added a one-time first-visit mobile notice modal informing phone users that Darkroom // 3D is best experienced on a computer (with Continue on Mobile and Copy Link for PC actions), persisted via localStorage."
 }
