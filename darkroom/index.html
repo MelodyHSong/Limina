@@ -23,10 +23,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>DARKROOM // 3D — LIMINA Photo Lab</title>
 
-  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=61">
-  <link rel="apple-touch-icon" href="../assets/logo.png?v=61">
-  <link rel="manifest" href="../manifest.webmanifest?v=61">
-  <link rel="stylesheet" href="../css/darkroom.css?v=61">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg?v=62">
+  <link rel="apple-touch-icon" href="../assets/logo.png?v=62">
+  <link rel="manifest" href="../manifest.webmanifest?v=62">
+  <link rel="stylesheet" href="../css/darkroom.css?v=62">
 </head>
 <body>
   <div id="darkroom-shell">
@@ -75,6 +75,7 @@
     <input type="file" id="input-folder-fallback" webkitdirectory multiple hidden>
     <input type="file" id="input-cube-lut" accept=".cube,.CUBE,text/plain" hidden>
     <input type="file" id="input-atmo-json" accept=".json,application/json" hidden>
+    <input type="file" id="input-watermark-png" accept="image/png,image/webp,image/svg+xml,image/*" hidden>
 
     <!-- WORKSPACE -->
     <div class="dr-workspace">
@@ -109,6 +110,10 @@
               <span class="atmo-sun-reticle__arrow" aria-hidden="true"></span>
               <span class="atmo-sun-reticle__core"></span>
               <span class="atmo-sun-reticle__label" id="atmo-sun-reticle-label">SUN</span>
+            </div>
+            <div id="dr-wm-reticle" class="dr-wm-reticle" hidden title="Drag to move PNG watermark / sticker (double-click to center)">
+              <span class="dr-wm-reticle__box"></span>
+              <span class="dr-wm-reticle__label">PNG</span>
             </div>
           </div>
 
@@ -691,35 +696,14 @@
           </div>
         </div>
 
-        <!-- PANEL 4: EXPORT & CAMCORDER STAMP -->
+        <!-- PANEL 5: EXPORT, CUSTOM CAMCORDER STAMP & PNG WATERMARK -->
         <div class="dr-panel" data-dr-panel="export" hidden>
           <div class="dr-module">
             <div class="dr-module-head">
-              <div class="dr-module-title">Master Export &amp; Stamp</div>
+              <div class="dr-module-title">Master Export</div>
             </div>
 
             <div class="dr-export-grid">
-              <div class="dr-toggle-row">
-                <div>
-                  <span class="dr-toggle-row__title">Burn-In Camcorder Stamp</span>
-                  <span class="dr-toggle-row__desc">Bake PLAY ►, SP, battery &amp; era date onto export</span>
-                </div>
-                <button type="button" id="dr-stamp-toggle" class="hw-btn" aria-pressed="false">Off</button>
-              </div>
-
-              <div class="control-row">
-                <div class="control-meta">
-                  <span class="control-label">STAMP DATE ERA</span>
-                </div>
-                <select id="dr-stamp-era" class="hw-select" style="width: 100%;">
-                  <option value="real">Real Date (Today)</option>
-                  <option value="1996">1996 — Classic VHS</option>
-                  <option value="1999">1999 — Y2K Eve</option>
-                  <option value="2004">2004 — MiniDV / Flip Phone</option>
-                  <option value="glitched">ERR // ?? ?? ????</option>
-                </select>
-              </div>
-
               <div class="control-row">
                 <div class="control-meta">
                   <span class="control-label">EXPORT RESOLUTION</span>
@@ -754,6 +738,148 @@
               </div>
             </div>
           </div>
+
+          <!-- CUSTOM BURN-IN CAMCORDER STAMP -->
+          <div class="dr-module">
+            <div class="dr-module-head">
+              <div class="dr-module-title">Burn-In Camcorder Stamp</div>
+              <button type="button" id="dr-stamp-toggle" class="hw-btn hw-btn--sm" aria-pressed="false">Off</button>
+            </div>
+
+            <div class="dr-export-grid" id="dr-stamp-custom-group" hidden>
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">STAMP DATE ERA</span>
+                </div>
+                <select id="dr-stamp-era" class="hw-select" style="width: 100%;">
+                  <option value="real">Real Date (Today)</option>
+                  <option value="1996">1996 — Classic VHS</option>
+                  <option value="1999">1999 — Y2K Eve</option>
+                  <option value="2004">2004 — MiniDV / Flip Phone</option>
+                  <option value="glitched">ERR // ?? ?? ????</option>
+                  <option value="custom">Custom Date / Text</option>
+                </select>
+              </div>
+
+              <div class="control-row" id="dr-stamp-custom-date-row" hidden>
+                <div class="control-meta">
+                  <span class="control-label">CUSTOM BOTTOM TEXT / DATE</span>
+                </div>
+                <input type="text" id="dr-stamp-custom-date" class="atmo-name-input" maxlength="28" placeholder="e.g. DEC 13 2001 or SAN JUAN // PR">
+              </div>
+
+              <div class="dr-stamp-fields">
+                <div class="control-row">
+                  <div class="control-meta">
+                    <span class="control-label">TOP-LEFT LABEL</span>
+                  </div>
+                  <input type="text" id="dr-stamp-label" class="atmo-name-input" maxlength="24" value="PLAY ►" placeholder="PLAY ► (blank hides)">
+                </div>
+
+                <div class="control-row">
+                  <div class="control-meta">
+                    <span class="control-label">TOP-RIGHT TAG</span>
+                  </div>
+                  <input type="text" id="dr-stamp-tag" class="atmo-name-input" maxlength="10" value="SP" placeholder="SP / HI-8">
+                </div>
+              </div>
+
+              <div class="dr-stamp-toggles">
+                <button type="button" id="btn-stamp-time" class="hw-btn hw-btn--sm active" aria-pressed="true">Timecode</button>
+                <button type="button" id="btn-stamp-battery" class="hw-btn hw-btn--sm active" aria-pressed="true">Battery</button>
+                <button type="button" id="btn-stamp-code" class="hw-btn hw-btn--sm active" aria-pressed="true">FX Code</button>
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">STAMP COLOR</span>
+                </div>
+                <div class="seg-group" id="dr-stamp-color-group">
+                  <button type="button" class="seg-btn active" data-stamp-color="white">VCR White</button>
+                  <button type="button" class="seg-btn" data-stamp-color="amber">90s Amber</button>
+                  <button type="button" class="seg-btn" data-stamp-color="green">Phosphor</button>
+                  <button type="button" class="seg-btn" data-stamp-color="gold">Sakura</button>
+                </div>
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">STAMP SCALE</span>
+                  <span class="control-val" id="val-stampScale">1.00x</span>
+                </div>
+                <input type="range" class="hw-slider" id="ctrl-stampScale" min="0.70" max="1.60" step="0.05" value="1.00">
+              </div>
+            </div>
+          </div>
+
+          <!-- SINGLE STREAMLINED PNG WATERMARK / STICKER -->
+          <div class="dr-module">
+            <div class="dr-module-head">
+              <div class="dr-module-title">PNG Watermark / Sticker</div>
+              <button type="button" id="btn-wm-clear" class="hw-btn hw-btn--sm" hidden>Remove</button>
+            </div>
+
+            <div class="dr-wm-upload-row">
+              <button type="button" id="btn-wm-upload" class="hw-btn hw-btn--sm primary" style="flex: 1;">+ Load PNG Watermark</button>
+              <button type="button" id="btn-wm-toggle-handle" class="hw-btn hw-btn--sm active" aria-pressed="true" hidden>Handle</button>
+            </div>
+
+            <div class="dr-wm-presets" aria-label="Built-in Studio Marks">
+              <span class="dr-wm-presets__lbl">STUDIO MARKS:</span>
+              <button type="button" class="hw-btn hw-btn--sm" data-wm-builtin="limina">Limina</button>
+              <button type="button" class="hw-btn hw-btn--sm" data-wm-builtin="pss">Paper Saucer</button>
+              <button type="button" class="hw-btn hw-btn--sm" data-wm-builtin="sakura">Gold Sakura</button>
+            </div>
+
+            <div class="dr-export-grid" id="dr-wm-controls" hidden>
+              <div class="dr-wm-snap-bar">
+                <span class="atmo-sun-coords" id="val-wmPos">BR · 86% × 86%</span>
+                <div class="dr-wm-snap-btns">
+                  <button type="button" class="hw-btn hw-btn--sm" data-wm-snap="tl" title="Top Left">TL</button>
+                  <button type="button" class="hw-btn hw-btn--sm" data-wm-snap="tr" title="Top Right">TR</button>
+                  <button type="button" class="hw-btn hw-btn--sm" data-wm-snap="center" title="Center">CTR</button>
+                  <button type="button" class="hw-btn hw-btn--sm" data-wm-snap="bl" title="Bottom Left">BL</button>
+                  <button type="button" class="hw-btn hw-btn--sm" data-wm-snap="br" title="Bottom Right">BR</button>
+                </div>
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">WATERMARK SIZE</span>
+                  <span class="control-val" id="val-wmScale">18%</span>
+                </div>
+                <input type="range" class="hw-slider" id="ctrl-wmScale" min="6" max="85" step="1" value="18">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">OPACITY</span>
+                  <span class="control-val" id="val-wmOpacity">88%</span>
+                </div>
+                <input type="range" class="hw-slider" id="ctrl-wmOpacity" min="5" max="100" step="1" value="88">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">ROTATION</span>
+                  <span class="control-val" id="val-wmRotation">0°</span>
+                </div>
+                <input type="range" class="hw-slider" id="ctrl-wmRotation" min="-180" max="180" step="1" value="0">
+              </div>
+
+              <div class="control-row">
+                <div class="control-meta">
+                  <span class="control-label">BLEND MODE</span>
+                </div>
+                <select id="dr-wm-blend" class="hw-select" style="width: 100%;">
+                  <option value="source-over" selected>Normal</option>
+                  <option value="screen">Screen (Glow / Light)</option>
+                  <option value="overlay">Overlay (Contrast)</option>
+                  <option value="soft-light">Soft Light (Subtle)</option>
+                </select>
+              </div>
+            </div>
+          </div>
         </div>
       </aside>
     </div>
@@ -783,7 +909,16 @@
         <div class="dr-shortcut-row"><span>Toggle 100% / Fit Stage</span><span><kbd>Dbl-Click</kbd></span></div>
       </div>
       <div class="dr-shortcuts-foot">
-        Tip: Drag &amp; drop photos or <code>.CUBE</code> 3D LUTs directly onto the viewport.
+        <div>Tip: Drag &amp; drop photos or <code>.CUBE</code> 3D LUTs directly onto the viewport.</div>
+        <div class="dr-credits-foot">
+          <img src="../assets/paper-saucer-logo.png?v=62" alt="Paper Saucer Softworks" width="32" height="22">
+          <span>
+            Dedicated to <a href="https://arymidol.com" target="_blank" rel="noopener noreferrer">Arym</a>
+            (<a href="https://www.instagram.com/arymidol" target="_blank" rel="noopener noreferrer">@arymidol</a>)
+            &middot; By <a href="https://www.melodyhsong.com" target="_blank" rel="noopener noreferrer">Melody H. Song</a>
+            (<a href="https://www.instagram.com/melodyhsong" target="_blank" rel="noopener noreferrer">@melodyhsong</a>)
+          </span>
+        </div>
       </div>
     </div>
   </div>
@@ -810,9 +945,9 @@
 
   <div id="dr-toast" role="status" aria-live="polite"></div>
 
-  <script src="../js/filters.js?v=61" defer></script>
-  <script src="../js/tapes-db.js?v=61" defer></script>
-  <script src="../js/darkroom-atmo.js?v=61" defer></script>
-  <script src="../js/darkroom.js?v=61" defer></script>
+  <script src="../js/filters.js?v=62" defer></script>
+  <script src="../js/tapes-db.js?v=62" defer></script>
+  <script src="../js/darkroom-atmo.js?v=62" defer></script>
+  <script src="../js/darkroom.js?v=62" defer></script>
 </body>
 </html>
