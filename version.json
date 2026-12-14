@@ -1,5 +1,5 @@
 {
-  "version": "2.3.0-dev",
-  "build": "2026-12-13.61",
-  "notes": "Darkroom // 3D Atmospheric Post-Processing Engine (RGBA16F) staging release: 5 flagship presets (7 AM with 2-pass off-frame god rays & Sun Disc toggle, ZERO-G high-key cleanroom aqua/rose, Nocturne Mist CineStill 800T Pro-Mist, 3 AM deep petrol-cyan fog, and MONSOON wet-asphalt neon & light-caught rain), artifact-free 13-tap Jimenez bloom & cascaded halation, on-demand GPU rendering, fixed Undo stack, inline Save Look input, auto-hiding sun reticle, streamlined Lossless PNG Original/Max default export, and first-visit mobile desktop notice."
+  "version": "2.4.0-dev",
+  "build": "2026-12-13.63",
+  "notes": "Darkroom // 3D Custom Burn-In Camcorder Stamps (custom top-left label, top-right tag, custom bottom date/text, timecode/battery/code toggles, 4 color palettes & scale), single streamlined PNG Watermark / Sticker slot (upload any transparent PNG or 1-tap studio marks with draggable canvas handle, corner snaps, size/opacity/rotation/blend & local persistence), optimized Paper Saucer Softworks & Melody H. Song Gold Sakura brand emblems, Dedication to Arym (@arymidol / arymidol.com), and Melody H. Song links (@melodyhsong / melodyhsong.com)."
 }

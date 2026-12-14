@@ -82,6 +82,25 @@
       panY: 0,
       burnStamp: false,
       stampEra: "real",
+      stampLabel: "PLAY ►",
+      stampTag: "SP",
+      stampCustomDate: "",
+      stampShowTime: true,
+      stampShowBattery: true,
+      stampShowCode: true,
+      stampColor: "white",
+      stampScale: 1.0,
+      watermark: {
+        enabled: false,
+        x: 0.86,
+        y: 0.86,
+        scale: 0.18,
+        opacity: 0.88,
+        rotation: 0,
+        blend: "source-over",
+        builtin: null,
+        name: ""
+      },
       activeShaderId: null, // Optional Limina 29-shader overlay
       shaderValues: {},
       atmo: window.LiminaAtmoEngine
@@ -157,6 +176,11 @@
   let activeInspectorTab = "grade";
   let isAtmoDragging = false;
   let draggingSunReticle = false;
+  const wmReticleEl = document.getElementById("dr-wm-reticle");
+  let showWmHandle = true;
+  let draggingWmReticle = false;
+  let watermarkImage = null;
+  let watermarkDataUrl = null;
 
   let toastTimer = null;
   function showToast(msg) {
@@ -1095,7 +1119,17 @@
   // =========================================================================
   // 6. MULTI-PASS RENDERER, CAMCORDER STAMP & FAST 128×128 HISTOGRAM
   // =========================================================================
+  const STAMP_COLORS = {
+    white: { fill: "rgba(245, 242, 220, 0.94)", stroke: "rgba(8, 10, 14, 0.88)" },
+    amber: { fill: "rgba(255, 148, 42, 0.96)", stroke: "rgba(24, 10, 4, 0.88)" },
+    green: { fill: "rgba(110, 255, 154, 0.94)", stroke: "rgba(4, 18, 10, 0.88)" },
+    gold: { fill: "rgba(255, 224, 150, 0.96)", stroke: "rgba(18, 12, 8, 0.88)" }
+  };
+
   function getFormattedEraDate(era) {
+    if (era === "custom") {
+      return (state.stampCustomDate || "").trim() || "LIMINA // 3D";
+    }
     if (era === "glitched") return "ERR // ?? ?? ????";
     const now = new Date();
     const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
@@ -1105,42 +1139,83 @@
 
   function drawBurnInStamp(ctx, w, h) {
     const minDim = Math.min(w, h);
-    const fs = Math.max(15, Math.round(minDim * 0.036));
+    const scale = Math.max(0.7, Math.min(1.6, Number(state.stampScale) || 1.0));
+    const fs = Math.max(14, Math.round(minDim * 0.036 * scale));
     const padX = Math.round(w * 0.045);
     const padY = Math.round(h * 0.045);
     const code = state.activeShaderId && liminaFilters[state.activeShaderId]
       ? liminaFilters[state.activeShaderId].code
       : "DR-3D";
+    const pal = STAMP_COLORS[state.stampColor] || STAMP_COLORS.white;
 
     ctx.save();
     ctx.font = `700 ${fs}px "SFMono-Regular", Consolas, Menlo, monospace`;
     ctx.textBaseline = "top";
     ctx.lineJoin = "round";
-    ctx.lineWidth = Math.max(2.5, fs * 0.14);
-    ctx.strokeStyle = "rgba(8, 10, 14, 0.88)";
-    ctx.fillStyle = "rgba(245, 242, 220, 0.94)";
+    ctx.lineWidth = Math.max(2.2, fs * 0.14);
+    ctx.strokeStyle = pal.stroke;
+    ctx.fillStyle = pal.fill;
 
-    const put = (txt, x, y) => { ctx.strokeText(txt, x, y); ctx.fillText(txt, x, y); };
-    put(`PLAY ►  ${code}`, padX, padY);
+    const put = (txt, x, y) => {
+      if (!txt) return;
+      ctx.strokeText(txt, x, y);
+      ctx.fillText(txt, x, y);
+    };
 
-    const spText = "SP";
-    const trW = ctx.measureText(spText).width;
+    const lbl = (state.stampLabel || "").trim();
+    const tlText = lbl && state.stampShowCode
+      ? `${lbl}  ${code}`
+      : lbl || (state.stampShowCode ? code : "");
+    if (tlText) put(tlText, padX, padY);
+
+    const spText = (state.stampTag || "").trim();
     const batW = Math.round(fs * 1.35);
     const batH = Math.round(fs * 0.68);
     const batX = w - padX - batW;
     const batY = padY + Math.round((fs - batH) * 0.5);
-    put(spText, batX - trW - fs * 0.6, padY);
 
-    ctx.strokeStyle = "rgba(245, 242, 220, 0.9)";
-    ctx.lineWidth = Math.max(1.5, fs * 0.09);
-    ctx.strokeRect(batX, batY, batW, batH);
-    ctx.fillStyle = "rgba(245, 242, 220, 0.9)";
-    ctx.fillRect(batX + batW, batY + batH * 0.25, Math.max(2, fs * 0.14), batH * 0.5);
-    ctx.fillRect(batX + 3, batY + 3, (batW - 6) * 0.72, batH - 6);
+    if (spText) {
+      const trW = ctx.measureText(spText).width;
+      const tagX = state.stampShowBattery ? batX - trW - fs * 0.6 : w - padX - trW;
+      put(spText, tagX, padY);
+    }
+
+    if (state.stampShowBattery) {
+      ctx.strokeStyle = pal.fill;
+      ctx.lineWidth = Math.max(1.5, fs * 0.09);
+      ctx.strokeRect(batX, batY, batW, batH);
+      ctx.fillStyle = pal.fill;
+      ctx.fillRect(batX + batW, batY + batH * 0.25, Math.max(2, fs * 0.14), batH * 0.5);
+      ctx.fillRect(batX + 3, batY + 3, (batW - 6) * 0.72, batH - 6);
+      ctx.strokeStyle = pal.stroke;
+      ctx.lineWidth = Math.max(2.2, fs * 0.14);
+    }
 
     ctx.textBaseline = "bottom";
-    put(new Date().toTimeString().slice(0, 8), padX, h - padY - fs * 1.25);
+    if (state.stampShowTime) {
+      put(new Date().toTimeString().slice(0, 8), padX, h - padY - fs * 1.25);
+    }
     put(getFormattedEraDate(state.stampEra), padX, h - padY);
+    ctx.restore();
+  }
+
+  function drawWatermarkOverlay(ctx, w, h) {
+    const wm = state.watermark;
+    if (!wm || !wm.enabled || !watermarkImage || !watermarkImage.complete || !watermarkImage.naturalWidth) return;
+    const minDim = Math.min(w, h);
+    const targetLong = Math.max(8, minDim * Math.max(0.05, Math.min(0.95, wm.scale || 0.18)));
+    const natW = watermarkImage.naturalWidth;
+    const natH = watermarkImage.naturalHeight;
+    const scaleFactor = targetLong / Math.max(natW, natH);
+    const drawW = natW * scaleFactor;
+    const drawH = natH * scaleFactor;
+
+    ctx.save();
+    ctx.globalAlpha = Math.max(0.05, Math.min(1.0, wm.opacity || 0.88));
+    ctx.globalCompositeOperation = wm.blend || "source-over";
+    ctx.translate((wm.x || 0.5) * w, (wm.y || 0.5) * h);
+    ctx.rotate(((wm.rotation || 0) * Math.PI) / 180);
+    ctx.drawImage(watermarkImage, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
     ctx.restore();
   }
 
@@ -1268,6 +1343,10 @@
       targetCtx.restore();
     } else {
       targetCtx.drawImage(gradedCanvas, 0, 0, w, h);
+    }
+
+    if (!(allowSplit && state.holdRaw)) {
+      drawWatermarkOverlay(targetCtx, w, h);
     }
 
     if (state.burnStamp && !(allowSplit && state.holdRaw)) {
@@ -1629,6 +1708,15 @@
       stockSpeed: state.stockSpeed,
       burnStamp: state.burnStamp,
       stampEra: state.stampEra,
+      stampLabel: state.stampLabel,
+      stampTag: state.stampTag,
+      stampCustomDate: state.stampCustomDate,
+      stampShowTime: state.stampShowTime,
+      stampShowBattery: state.stampShowBattery,
+      stampShowCode: state.stampShowCode,
+      stampColor: state.stampColor,
+      stampScale: state.stampScale,
+      watermark: state.watermark,
       activeShaderId: state.activeShaderId,
       shaderValues: state.shaderValues,
       atmo: state.atmo,
@@ -1674,6 +1762,15 @@
       state.stockSpeed = snap.stockSpeed;
       state.burnStamp = snap.burnStamp;
       state.stampEra = snap.stampEra;
+      if (snap.stampLabel !== undefined) state.stampLabel = snap.stampLabel;
+      if (snap.stampTag !== undefined) state.stampTag = snap.stampTag;
+      if (snap.stampCustomDate !== undefined) state.stampCustomDate = snap.stampCustomDate;
+      if (snap.stampShowTime !== undefined) state.stampShowTime = snap.stampShowTime;
+      if (snap.stampShowBattery !== undefined) state.stampShowBattery = snap.stampShowBattery;
+      if (snap.stampShowCode !== undefined) state.stampShowCode = snap.stampShowCode;
+      if (snap.stampColor) state.stampColor = snap.stampColor;
+      if (snap.stampScale !== undefined) state.stampScale = snap.stampScale;
+      if (snap.watermark) state.watermark = { ...state.watermark, ...snap.watermark };
       state.activeShaderId = snap.activeShaderId;
       state.shaderValues = snap.shaderValues || state.shaderValues;
       if (snap.atmo && window.LiminaAtmoEngine) {
@@ -1714,6 +1811,8 @@
 
       selectLutPreset(state.lutIndex);
       if (typeof syncAtmoUI === "function") syncAtmoUI();
+      if (typeof syncStampUI === "function") syncStampUI();
+      if (typeof syncWatermarkUI === "function") syncWatermarkUI();
       updateCurveTextureAndCanvas();
       renderLiminaShaderUI();
       renderLiminaShaderSliders();
@@ -1752,6 +1851,7 @@
       panel.hidden = panel.getAttribute("data-dr-panel") !== target;
     });
     if (typeof updateSunReticlePosition === "function") updateSunReticlePosition();
+    if (typeof updateWatermarkReticlePosition === "function") updateWatermarkReticlePosition();
   }
 
   document.querySelectorAll("[data-dr-tab]").forEach((btn) => {
@@ -2604,18 +2704,13 @@
     state.shaderValues = keepShaderVals;
     curves = defaultCurves();
 
-    document.getElementById("ctrl-lutStrength").value = 85;
-    document.getElementById("ctrl-halationAmt").value = 32;
-    document.getElementById("ctrl-halationThresh").value = 0.72;
-    document.getElementById("ctrl-grainAmt").value = 24;
-    document.getElementById("ctrl-grainSize").value = 1.35;
-    document.getElementById("ctrl-exposure").value = 0;
-    document.getElementById("ctrl-contrast").value = 1.04;
-    document.getElementById("ctrl-temp").value = 0;
-    document.getElementById("ctrl-tint").value = 0;
-    document.getElementById("ctrl-saturation").value = 1.0;
-    document.getElementById("ctrl-vignette").value = 18;
-    document.querySelectorAll(".hw-slider:not(.atmo-slider)").forEach((s) => s.dispatchEvent(new Event("input")));
+    for (const [id, defVal] of Object.entries(SLIDER_DEFAULTS)) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.value = defVal;
+        el.dispatchEvent(new Event("input"));
+      }
+    }
 
     selectLutPreset(1);
     if (window.LiminaAtmoEngine) {
@@ -2623,6 +2718,8 @@
       if (atmoEngine) atmoEngine.dispose();
       syncAtmoUI();
     }
+    if (typeof syncStampUI === "function") syncStampUI();
+    if (typeof syncWatermarkUI === "function") syncWatermarkUI();
     updateCurveTextureAndCanvas();
     renderLiminaShaderUI();
     renderLiminaShaderSliders();
@@ -2641,6 +2738,7 @@
     splitLine.style.display = state.splitEnabled ? "block" : "none";
     splitLine.style.left = `${state.splitPos * 100}%`;
     updateSunReticlePosition();
+    if (typeof updateWatermarkReticlePosition === "function") updateWatermarkReticlePosition();
     requestRender();
   });
 
@@ -2664,6 +2762,7 @@
     state.holdRaw = on;
     btnHoldRaw.classList.toggle("active", on);
     updateSunReticlePosition();
+    if (typeof updateWatermarkReticlePosition === "function") updateWatermarkReticlePosition();
     requestRender();
   };
   btnHoldRaw.addEventListener("pointerdown", () => setRaw(true));
@@ -2685,7 +2784,7 @@
   }, { passive: false });
 
   canvasStage.addEventListener("pointerdown", (e) => {
-    if (draggingSplit || draggingSunReticle || e.target.closest("button") || e.target.closest("#split-line") || e.target.closest("#atmo-sun-reticle")) return;
+    if (draggingSplit || draggingSunReticle || draggingWmReticle || e.target.closest("button") || e.target.closest("#split-line") || e.target.closest("#atmo-sun-reticle") || e.target.closest("#dr-wm-reticle")) return;
     panning = true;
     panStartX = e.clientX; panStartY = e.clientY;
     basePanX = state.panX; basePanY = state.panY;
@@ -2699,7 +2798,7 @@
   window.addEventListener("pointerup", () => { panning = false; });
 
   canvasStage.addEventListener("dblclick", (e) => {
-    if (draggingSplit || draggingSunReticle || e.target.closest("button") || e.target.closest("#split-line") || e.target.closest("#atmo-sun-reticle")) return;
+    if (draggingSplit || draggingSunReticle || draggingWmReticle || e.target.closest("button") || e.target.closest("#split-line") || e.target.closest("#atmo-sun-reticle") || e.target.closest("#dr-wm-reticle")) return;
     if (Math.abs(state.zoom - 1.0) > 0.05) {
       resetPanZoom();
     } else {
@@ -2741,22 +2840,510 @@
     if (item) window.setTimeout(() => fitCanvasToStage(item.previewSource.width, item.previewSource.height), 40);
   });
 
-  // Stamp & Export buttons
+  // =========================================================================
+  // 8C. CUSTOM BURN-IN CAMCORDER STAMP & SINGLE STREAMLINED PNG WATERMARK
+  // =========================================================================
+  const STAMP_STORAGE_KEY = "limina-darkroom-stamp-v1";
+  const WM_STORAGE_KEY = "limina-darkroom-watermark-v1";
+  const BUILTIN_WATERMARKS = {
+    limina: { url: "../assets/logo.png?v=63", name: "Limina Emblem" },
+    pss: { url: "../assets/paper-saucer-logo.png?v=63", name: "Paper Saucer Softworks" },
+    sakura: { url: "../assets/gold-sakura.png?v=63", name: "Gold Sakura" }
+  };
+
   const stampBtn = document.getElementById("dr-stamp-toggle");
+  const stampGroupEl = document.getElementById("dr-stamp-custom-group");
   const stampEraSel = document.getElementById("dr-stamp-era");
-  stampBtn.addEventListener("click", () => {
-    state.burnStamp = !state.burnStamp;
-    stampBtn.textContent = state.burnStamp ? "On" : "Off";
-    stampBtn.classList.toggle("primary", state.burnStamp);
-    stampBtn.setAttribute("aria-pressed", String(state.burnStamp));
-    requestRender();
-    pushHistory();
+  const stampCustomDateRow = document.getElementById("dr-stamp-custom-date-row");
+  const stampCustomDateInp = document.getElementById("dr-stamp-custom-date");
+  const stampLabelInp = document.getElementById("dr-stamp-label");
+  const stampTagInp = document.getElementById("dr-stamp-tag");
+  const btnStampTime = document.getElementById("btn-stamp-time");
+  const btnStampBattery = document.getElementById("btn-stamp-battery");
+  const btnStampCode = document.getElementById("btn-stamp-code");
+  const ctrlStampScale = document.getElementById("ctrl-stampScale");
+  const valStampScale = document.getElementById("val-stampScale");
+
+  function persistStampPrefs() {
+    try {
+      window.localStorage.setItem(
+        STAMP_STORAGE_KEY,
+        JSON.stringify({
+          stampEra: state.stampEra,
+          stampLabel: state.stampLabel,
+          stampTag: state.stampTag,
+          stampCustomDate: state.stampCustomDate,
+          stampShowTime: state.stampShowTime,
+          stampShowBattery: state.stampShowBattery,
+          stampShowCode: state.stampShowCode,
+          stampColor: state.stampColor,
+          stampScale: state.stampScale
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  function hydrateStampPrefs() {
+    try {
+      const raw = window.localStorage.getItem(STAMP_STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (saved.stampEra) state.stampEra = saved.stampEra;
+      if (typeof saved.stampLabel === "string") state.stampLabel = saved.stampLabel;
+      if (typeof saved.stampTag === "string") state.stampTag = saved.stampTag;
+      if (typeof saved.stampCustomDate === "string") state.stampCustomDate = saved.stampCustomDate;
+      if (typeof saved.stampShowTime === "boolean") state.stampShowTime = saved.stampShowTime;
+      if (typeof saved.stampShowBattery === "boolean") state.stampShowBattery = saved.stampShowBattery;
+      if (typeof saved.stampShowCode === "boolean") state.stampShowCode = saved.stampShowCode;
+      if (saved.stampColor && STAMP_COLORS[saved.stampColor]) state.stampColor = saved.stampColor;
+      if (Number.isFinite(Number(saved.stampScale))) {
+        state.stampScale = Math.max(0.7, Math.min(1.6, Number(saved.stampScale)));
+      }
+    } catch {
+      // Ignore parse errors
+    }
+  }
+
+  function syncStampUI() {
+    if (stampBtn) {
+      stampBtn.textContent = state.burnStamp ? "On" : "Off";
+      stampBtn.classList.toggle("primary", state.burnStamp);
+      stampBtn.setAttribute("aria-pressed", String(state.burnStamp));
+    }
+    if (stampGroupEl) stampGroupEl.hidden = !state.burnStamp;
+    if (stampEraSel) stampEraSel.value = state.stampEra;
+    if (stampCustomDateRow) stampCustomDateRow.hidden = state.stampEra !== "custom";
+    if (stampCustomDateInp) stampCustomDateInp.value = state.stampCustomDate || "";
+    if (stampLabelInp) stampLabelInp.value = state.stampLabel !== undefined ? state.stampLabel : "PLAY ►";
+    if (stampTagInp) stampTagInp.value = state.stampTag !== undefined ? state.stampTag : "SP";
+    if (btnStampTime) {
+      btnStampTime.classList.toggle("active", Boolean(state.stampShowTime));
+      btnStampTime.setAttribute("aria-pressed", String(Boolean(state.stampShowTime)));
+    }
+    if (btnStampBattery) {
+      btnStampBattery.classList.toggle("active", Boolean(state.stampShowBattery));
+      btnStampBattery.setAttribute("aria-pressed", String(Boolean(state.stampShowBattery)));
+    }
+    if (btnStampCode) {
+      btnStampCode.classList.toggle("active", Boolean(state.stampShowCode));
+      btnStampCode.setAttribute("aria-pressed", String(Boolean(state.stampShowCode)));
+    }
+    document.querySelectorAll("[data-stamp-color]").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-stamp-color") === state.stampColor);
+    });
+    if (ctrlStampScale) ctrlStampScale.value = String(state.stampScale || 1.0);
+    if (valStampScale) valStampScale.textContent = `${(state.stampScale || 1.0).toFixed(2)}x`;
+  }
+
+  if (stampBtn) {
+    stampBtn.addEventListener("click", () => {
+      state.burnStamp = !state.burnStamp;
+      syncStampUI();
+      requestRender();
+      pushHistory();
+    });
+  }
+  if (stampEraSel) {
+    stampEraSel.addEventListener("change", () => {
+      state.stampEra = stampEraSel.value;
+      syncStampUI();
+      persistStampPrefs();
+      requestRender();
+      pushHistory();
+    });
+  }
+  if (stampCustomDateInp) {
+    stampCustomDateInp.addEventListener("input", () => {
+      state.stampCustomDate = stampCustomDateInp.value;
+      persistStampPrefs();
+      requestRender();
+    });
+    stampCustomDateInp.addEventListener("change", () => pushHistory());
+  }
+  if (stampLabelInp) {
+    stampLabelInp.addEventListener("input", () => {
+      state.stampLabel = stampLabelInp.value;
+      persistStampPrefs();
+      requestRender();
+    });
+    stampLabelInp.addEventListener("change", () => pushHistory());
+  }
+  if (stampTagInp) {
+    stampTagInp.addEventListener("input", () => {
+      state.stampTag = stampTagInp.value;
+      persistStampPrefs();
+      requestRender();
+    });
+    stampTagInp.addEventListener("change", () => pushHistory());
+  }
+  if (btnStampTime) {
+    btnStampTime.addEventListener("click", () => {
+      state.stampShowTime = !state.stampShowTime;
+      syncStampUI();
+      persistStampPrefs();
+      requestRender();
+      pushHistory();
+    });
+  }
+  if (btnStampBattery) {
+    btnStampBattery.addEventListener("click", () => {
+      state.stampShowBattery = !state.stampShowBattery;
+      syncStampUI();
+      persistStampPrefs();
+      requestRender();
+      pushHistory();
+    });
+  }
+  if (btnStampCode) {
+    btnStampCode.addEventListener("click", () => {
+      state.stampShowCode = !state.stampShowCode;
+      syncStampUI();
+      persistStampPrefs();
+      requestRender();
+      pushHistory();
+    });
+  }
+  document.querySelectorAll("[data-stamp-color]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const col = btn.getAttribute("data-stamp-color");
+      if (!STAMP_COLORS[col]) return;
+      state.stampColor = col;
+      syncStampUI();
+      persistStampPrefs();
+      requestRender();
+      pushHistory();
+    });
   });
-  stampEraSel.addEventListener("change", () => {
-    state.stampEra = stampEraSel.value;
-    requestRender();
-    pushHistory();
+  if (ctrlStampScale) {
+    ctrlStampScale.addEventListener("input", () => {
+      state.stampScale = Math.max(0.7, Math.min(1.6, parseFloat(ctrlStampScale.value) || 1.0));
+      if (valStampScale) valStampScale.textContent = `${state.stampScale.toFixed(2)}x`;
+      persistStampPrefs();
+      requestRender();
+    });
+    ctrlStampScale.addEventListener("change", () => pushHistory());
+    ctrlStampScale.addEventListener("dblclick", () => {
+      state.stampScale = 1.0;
+      syncStampUI();
+      persistStampPrefs();
+      requestRender();
+      pushHistory();
+    });
+  }
+
+  // Single Streamlined PNG Watermark / Sticker Controls
+  const wmFileInput = document.getElementById("input-watermark-png");
+  const btnWmUpload = document.getElementById("btn-wm-upload");
+  const btnWmClear = document.getElementById("btn-wm-clear");
+  const btnWmToggleHandle = document.getElementById("btn-wm-toggle-handle");
+  const wmControlsEl = document.getElementById("dr-wm-controls");
+  const valWmPos = document.getElementById("val-wmPos");
+  const ctrlWmScale = document.getElementById("ctrl-wmScale");
+  const valWmScale = document.getElementById("val-wmScale");
+  const ctrlWmOpacity = document.getElementById("ctrl-wmOpacity");
+  const valWmOpacity = document.getElementById("val-wmOpacity");
+  const ctrlWmRotation = document.getElementById("ctrl-wmRotation");
+  const valWmRotation = document.getElementById("val-wmRotation");
+  const selWmBlend = document.getElementById("dr-wm-blend");
+
+  function persistWatermarkPrefs() {
+    try {
+      const wm = state.watermark;
+      if (!wm || !wm.enabled) {
+        window.localStorage.removeItem(WM_STORAGE_KEY);
+        return;
+      }
+      const payload = {
+        x: wm.x,
+        y: wm.y,
+        scale: wm.scale,
+        opacity: wm.opacity,
+        rotation: wm.rotation,
+        blend: wm.blend,
+        builtin: wm.builtin || null,
+        name: wm.name || "",
+        // Cache custom PNG dataURL up to ~1.2 MB so personal watermarks persist cleanly across reloads
+        dataUrl: !wm.builtin && watermarkDataUrl && watermarkDataUrl.length < 1600000 ? watermarkDataUrl : null
+      };
+      window.localStorage.setItem(WM_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // Ignore localStorage quota limits for huge PNGs
+    }
+  }
+
+  function updateWatermarkReticlePosition() {
+    const wm = state.watermark;
+    const active = Boolean(wm && wm.enabled && watermarkImage);
+    if (valWmPos && wm) {
+      valWmPos.textContent = `${Math.round(wm.x * 100)}% · ${Math.round(wm.y * 100)}%`;
+    }
+    if (wmReticleEl) {
+      const visible =
+        active &&
+        activeInspectorTab === "export" &&
+        showWmHandle &&
+        !state.holdRaw &&
+        !state.splitEnabled;
+      wmReticleEl.hidden = !visible;
+      if (wm) {
+        wmReticleEl.style.left = `${Math.max(2, Math.min(98, wm.x * 100))}%`;
+        wmReticleEl.style.top = `${Math.max(2, Math.min(98, wm.y * 100))}%`;
+      }
+    }
+  }
+
+  function syncWatermarkUI() {
+    const wm = state.watermark;
+    const active = Boolean(wm && wm.enabled && watermarkImage);
+    if (wmControlsEl) wmControlsEl.hidden = !active;
+    if (btnWmClear) btnWmClear.hidden = !active;
+    if (btnWmToggleHandle) {
+      btnWmToggleHandle.hidden = !active;
+      btnWmToggleHandle.classList.toggle("active", showWmHandle);
+      btnWmToggleHandle.setAttribute("aria-pressed", String(showWmHandle));
+    }
+    if (btnWmUpload) {
+      btnWmUpload.textContent = active ? `Replace PNG (${(wm.name || "Custom").slice(0, 14)})` : "+ Load PNG Watermark";
+    }
+    document.querySelectorAll("[data-wm-builtin]").forEach((btn) => {
+      btn.classList.toggle("active", active && wm.builtin === btn.getAttribute("data-wm-builtin"));
+    });
+    if (ctrlWmScale) ctrlWmScale.value = String(Math.round((wm.scale || 0.18) * 100));
+    if (valWmScale) valWmScale.textContent = `${Math.round((wm.scale || 0.18) * 100)}%`;
+    if (ctrlWmOpacity) ctrlWmOpacity.value = String(Math.round((wm.opacity || 0.88) * 100));
+    if (valWmOpacity) valWmOpacity.textContent = `${Math.round((wm.opacity || 0.88) * 100)}%`;
+    if (ctrlWmRotation) ctrlWmRotation.value = String(Math.round(wm.rotation || 0));
+    if (valWmRotation) valWmRotation.textContent = `${Math.round(wm.rotation || 0)}°`;
+    if (selWmBlend) selWmBlend.value = wm.blend || "source-over";
+    updateWatermarkReticlePosition();
+  }
+
+  function loadWatermarkSource(srcUrl, opts = {}) {
+    const img = new Image();
+    img.onload = () => {
+      watermarkImage = img;
+      watermarkDataUrl = opts.dataUrl || null;
+      state.watermark.enabled = true;
+      state.watermark.builtin = opts.builtin || null;
+      state.watermark.name = opts.name || "Watermark";
+      syncWatermarkUI();
+      persistWatermarkPrefs();
+      requestRender();
+      if (opts.recordHistory !== false) pushHistory();
+      if (opts.announce) showToast(`Watermark loaded: ${state.watermark.name}`);
+    };
+    img.onerror = () => {
+      if (opts.announce) showToast("Could not load PNG watermark.");
+    };
+    img.src = srcUrl;
+  }
+
+  function hydrateSavedWatermark() {
+    try {
+      const raw = window.localStorage.getItem(WM_STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (!saved) return;
+      state.watermark.x = Number.isFinite(saved.x) ? Math.max(0.03, Math.min(0.97, saved.x)) : 0.86;
+      state.watermark.y = Number.isFinite(saved.y) ? Math.max(0.03, Math.min(0.97, saved.y)) : 0.86;
+      state.watermark.scale = Number.isFinite(saved.scale) ? Math.max(0.06, Math.min(0.85, saved.scale)) : 0.18;
+      state.watermark.opacity = Number.isFinite(saved.opacity) ? Math.max(0.05, Math.min(1.0, saved.opacity)) : 0.88;
+      state.watermark.rotation = Number.isFinite(saved.rotation) ? Math.max(-180, Math.min(180, saved.rotation)) : 0;
+      state.watermark.blend = saved.blend || "source-over";
+      if (saved.builtin && BUILTIN_WATERMARKS[saved.builtin]) {
+        const b = BUILTIN_WATERMARKS[saved.builtin];
+        loadWatermarkSource(b.url, { builtin: saved.builtin, name: b.name, recordHistory: false, announce: false });
+      } else if (saved.dataUrl) {
+        loadWatermarkSource(saved.dataUrl, { dataUrl: saved.dataUrl, name: saved.name || "Custom PNG", recordHistory: false, announce: false });
+      }
+    } catch {
+      // Ignore parse errors
+    }
+  }
+
+  if (btnWmUpload && wmFileInput) {
+    btnWmUpload.addEventListener("click", () => {
+      wmFileInput.value = "";
+      wmFileInput.click();
+    });
+    wmFileInput.addEventListener("change", () => {
+      const file = wmFileInput.files && wmFileInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (typeof reader.result === "string") {
+          loadWatermarkSource(reader.result, {
+            dataUrl: reader.result,
+            builtin: null,
+            name: file.name.replace(/\.[^.]+$/, ""),
+            announce: true
+          });
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  document.querySelectorAll("[data-wm-builtin]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.getAttribute("data-wm-builtin");
+      const b = BUILTIN_WATERMARKS[key];
+      if (!b) return;
+      if (state.watermark.enabled && state.watermark.builtin === key) {
+        state.watermark.enabled = false;
+        state.watermark.builtin = null;
+        watermarkImage = null;
+        watermarkDataUrl = null;
+        syncWatermarkUI();
+        persistWatermarkPrefs();
+        requestRender();
+        pushHistory();
+        showToast("Watermark removed");
+        return;
+      }
+      loadWatermarkSource(b.url, { builtin: key, name: b.name, announce: true });
+    });
   });
+
+  if (btnWmClear) {
+    btnWmClear.addEventListener("click", () => {
+      state.watermark.enabled = false;
+      state.watermark.builtin = null;
+      state.watermark.name = "";
+      watermarkImage = null;
+      watermarkDataUrl = null;
+      syncWatermarkUI();
+      persistWatermarkPrefs();
+      requestRender();
+      pushHistory();
+      showToast("Watermark removed");
+    });
+  }
+
+  if (btnWmToggleHandle) {
+    btnWmToggleHandle.addEventListener("click", () => {
+      showWmHandle = !showWmHandle;
+      syncWatermarkUI();
+    });
+  }
+
+  const WM_SNAPS = {
+    tl: [0.14, 0.14],
+    tr: [0.86, 0.14],
+    center: [0.5, 0.5],
+    bl: [0.14, 0.86],
+    br: [0.86, 0.86]
+  };
+  document.querySelectorAll("[data-wm-snap]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const pos = WM_SNAPS[btn.getAttribute("data-wm-snap")];
+      if (!pos) return;
+      state.watermark.x = pos[0];
+      state.watermark.y = pos[1];
+      updateWatermarkReticlePosition();
+      persistWatermarkPrefs();
+      requestRender();
+      pushHistory();
+    });
+  });
+
+  if (ctrlWmScale) {
+    ctrlWmScale.addEventListener("input", () => {
+      const pct = Math.max(6, Math.min(85, parseFloat(ctrlWmScale.value) || 18));
+      state.watermark.scale = pct * 0.01;
+      if (valWmScale) valWmScale.textContent = `${Math.round(pct)}%`;
+      persistWatermarkPrefs();
+      requestRender();
+    });
+    ctrlWmScale.addEventListener("change", () => pushHistory());
+    ctrlWmScale.addEventListener("dblclick", () => {
+      state.watermark.scale = 0.18;
+      syncWatermarkUI();
+      persistWatermarkPrefs();
+      requestRender();
+      pushHistory();
+    });
+  }
+  if (ctrlWmOpacity) {
+    ctrlWmOpacity.addEventListener("input", () => {
+      const pct = Math.max(5, Math.min(100, parseFloat(ctrlWmOpacity.value) || 88));
+      state.watermark.opacity = pct * 0.01;
+      if (valWmOpacity) valWmOpacity.textContent = `${Math.round(pct)}%`;
+      persistWatermarkPrefs();
+      requestRender();
+    });
+    ctrlWmOpacity.addEventListener("change", () => pushHistory());
+    ctrlWmOpacity.addEventListener("dblclick", () => {
+      state.watermark.opacity = 0.88;
+      syncWatermarkUI();
+      persistWatermarkPrefs();
+      requestRender();
+      pushHistory();
+    });
+  }
+  if (ctrlWmRotation) {
+    ctrlWmRotation.addEventListener("input", () => {
+      const deg = Math.max(-180, Math.min(180, parseFloat(ctrlWmRotation.value) || 0));
+      state.watermark.rotation = deg;
+      if (valWmRotation) valWmRotation.textContent = `${Math.round(deg)}°`;
+      persistWatermarkPrefs();
+      requestRender();
+    });
+    ctrlWmRotation.addEventListener("change", () => pushHistory());
+    ctrlWmRotation.addEventListener("dblclick", () => {
+      state.watermark.rotation = 0;
+      syncWatermarkUI();
+      persistWatermarkPrefs();
+      requestRender();
+      pushHistory();
+    });
+  }
+  if (selWmBlend) {
+    selWmBlend.addEventListener("change", () => {
+      state.watermark.blend = selWmBlend.value || "source-over";
+      persistWatermarkPrefs();
+      requestRender();
+      pushHistory();
+    });
+  }
+
+  if (wmReticleEl) {
+    wmReticleEl.addEventListener("pointerdown", (e) => {
+      e.stopPropagation();
+      draggingWmReticle = true;
+      wmReticleEl.classList.add("is-dragging");
+      wmReticleEl.setPointerCapture(e.pointerId);
+    });
+    wmReticleEl.addEventListener("pointermove", (e) => {
+      if (!draggingWmReticle) return;
+      const rect = displayCanvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      state.watermark.x = Math.max(0.03, Math.min(0.97, (e.clientX - rect.left) / rect.width));
+      state.watermark.y = Math.max(0.03, Math.min(0.97, (e.clientY - rect.top) / rect.height));
+      updateWatermarkReticlePosition();
+      requestRender();
+    });
+    const endWmDrag = () => {
+      if (!draggingWmReticle) return;
+      draggingWmReticle = false;
+      wmReticleEl.classList.remove("is-dragging");
+      persistWatermarkPrefs();
+      pushHistory();
+    };
+    wmReticleEl.addEventListener("pointerup", endWmDrag);
+    wmReticleEl.addEventListener("pointercancel", endWmDrag);
+    wmReticleEl.addEventListener("dblclick", (e) => {
+      e.stopPropagation();
+      state.watermark.x = 0.5;
+      state.watermark.y = 0.5;
+      updateWatermarkReticlePosition();
+      persistWatermarkPrefs();
+      requestRender();
+      pushHistory();
+    });
+  }
 
   if (exportShareBtn) exportShareBtn.addEventListener("click", shareOrDownloadMaster);
   document.getElementById("btn-save-to-tapes").addEventListener("click", saveMasterToTapes);
@@ -3074,8 +3661,12 @@
   // 9. BOOTSTRAP: HYDRATE SAVED LIMINA TAPES PHOTOS OR LOAD DEMO NEGATIVES
   // =========================================================================
   async function boot() {
+    hydrateStampPrefs();
+    hydrateSavedWatermark();
     updateCurveTextureAndCanvas();
     syncAtmoUI();
+    syncStampUI();
+    syncWatermarkUI();
     renderAtmoSavedPresets();
     renderLiminaShaderUI();
     renderLiminaShaderSliders();

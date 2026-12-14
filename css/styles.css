@@ -649,6 +649,76 @@ body.is-locked {
   color: var(--text-main);
 }
 
+/* DEDICATION & CREATOR STRIP */
+.pc-dedication-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.72rem 1.05rem;
+  border-radius: var(--radius-md);
+  background:
+    linear-gradient(105deg, rgba(238, 208, 56, 0.10), rgba(244, 114, 182, 0.08) 55%, transparent),
+    var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-left: 3px solid #f472b6;
+}
+
+.pc-dedication-bar__text {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.pc-dedication-bar__badge {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  padding: 0.16rem 0.45rem;
+  border-radius: 4px;
+  background: rgba(244, 114, 182, 0.16);
+  border: 1px solid rgba(244, 114, 182, 0.42);
+  color: #f9a8d4;
+}
+
+:root[data-theme="light"] .pc-dedication-bar__badge {
+  color: #9d174d;
+  background: rgba(244, 114, 182, 0.16);
+  border-color: rgba(157, 23, 77, 0.35);
+}
+
+.pc-dedication-bar__text p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text-main);
+}
+
+.pc-creator-bar__sakura {
+  padding: 3px;
+  background: radial-gradient(circle, rgba(238, 208, 56, 0.18), var(--surface-bg));
+}
+
+.pc-creator-bar__sakura .pc-creator-bar__avatar {
+  object-fit: contain;
+}
+
+.pc-studio-lockup {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.pc-studio-logo {
+  height: 30px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.45));
+}
+
 /* CREATOR & REPO STRIP */
 .pc-creator-bar {
   display: flex;
@@ -3810,6 +3880,67 @@ body.tab-fx:not(.ui-lock-active) #view-fx[hidden] {
 .about-studio-pill strong {
   color: var(--text-heading);
   font-weight: 700;
+}
+
+/* Dedication & Developer Profile Cards */
+.dedication-card {
+  background:
+    radial-gradient(circle at 92% 18%, rgba(244, 114, 182, 0.14), transparent 52%),
+    var(--card-bg);
+  border-left: 3px solid #f472b6;
+}
+
+.dedication-card__title {
+  margin: 0.35rem 0 0.25rem;
+  font-size: 1.08rem;
+}
+
+.dedication-card__copy {
+  margin: 0 0 0.85rem;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--text-main);
+}
+
+.dev-profile__sakura {
+  padding: 5px;
+  background: radial-gradient(circle, rgba(238, 208, 56, 0.18), var(--surface-bg));
+}
+
+.dev-profile__sakura .dev-profile__avatar {
+  object-fit: contain;
+}
+
+.dev-profile__links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-top: 0.85rem;
+}
+
+.dev-profile__links .btn {
+  padding: 0.55rem 0.5rem;
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
+.studio-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-bottom: 0.65rem;
+}
+
+.studio-card-head h2 {
+  margin: 0.2rem 0 0;
+}
+
+.studio-card-head__logo {
+  height: 46px;
+  width: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.38));
 }
 
 /* Developer Profile Card */

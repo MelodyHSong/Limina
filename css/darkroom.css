@@ -973,6 +973,132 @@ input[type="range"].hw-slider::-webkit-slider-thumb {
   min-height: 38px;
 }
 
+.dr-stamp-fields {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 0.45rem;
+}
+
+.dr-stamp-toggles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.dr-wm-upload-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.5rem;
+}
+
+.dr-wm-presets {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.32rem;
+  margin-bottom: 0.65rem;
+}
+
+.dr-wm-presets__lbl {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.dr-wm-snap-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding: 0.38rem 0.5rem;
+  border-radius: 6px;
+  background: var(--bg-recess);
+  border: 1px solid var(--border-strong);
+}
+
+.dr-wm-snap-btns {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* DRAGGABLE PNG WATERMARK RETICLE ON VIEWPORT */
+.dr-wm-reticle {
+  position: absolute;
+  left: 86%;
+  top: 86%;
+  transform: translate(-50%, -50%);
+  width: 48px;
+  height: 48px;
+  z-index: 19;
+  cursor: grab;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.dr-wm-reticle.is-dragging {
+  cursor: grabbing;
+}
+
+.dr-wm-reticle__box {
+  position: absolute;
+  inset: 4px;
+  border-radius: 6px;
+  border: 2px dashed #38bdf8;
+  box-shadow: 0 0 0 1px rgba(10, 12, 16, 0.85), 0 0 12px rgba(56, 189, 248, 0.55);
+  transition: transform 0.12s ease;
+}
+
+.dr-wm-reticle.is-dragging .dr-wm-reticle__box {
+  transform: scale(1.12);
+  border-color: #eed038;
+}
+
+.dr-wm-reticle__label {
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(10, 12, 16, 0.86);
+  border: 1px solid rgba(56, 189, 248, 0.65);
+  color: #7dd3fc;
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
+
+.dr-credits-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.45rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--border-hairline);
+}
+
+.dr-credits-foot img {
+  height: 22px;
+  width: auto;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.dr-credits-foot a {
+  color: var(--amber);
+  text-decoration: none;
+}
+
+.dr-credits-foot a:hover {
+  text-decoration: underline;
+}
+
 .dr-toggle-row {
   display: flex;
   align-items: center;
