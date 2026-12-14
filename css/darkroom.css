@@ -1198,6 +1198,35 @@ input[type="range"].hw-slider::-webkit-slider-thumb {
   margin-top: 0.5rem;
 }
 
+.atmo-save-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.42rem;
+}
+
+.atmo-name-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  padding: 0 0.52rem;
+  border-radius: 5px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-recess);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+}
+
+.atmo-name-input::placeholder {
+  color: var(--text-muted);
+}
+
+.atmo-name-input:focus {
+  outline: none;
+  border-color: var(--amber);
+}
+
 .atmo-json-actions {
   display: flex;
   flex-wrap: wrap;

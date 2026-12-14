@@ -154,6 +154,7 @@
   const atmoSunCoordsEl = document.getElementById("val-sunPos");
   const atmoSavedListEl = document.getElementById("atmo-saved-list");
   let showSunReticle = true;
+  let activeInspectorTab = "grade";
   let isAtmoDragging = false;
   let draggingSunReticle = false;
 
@@ -798,6 +799,7 @@
     gl.bindTexture(gl.TEXTURE_2D, curveTexture);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, texData);
     drawCurveEditorUI(rgbLut, rLut, gLut, bLut);
+    requestRender();
   }
 
   function drawCurveEditorUI(rgbLut, rLut, gLut, bLut) {
@@ -1013,6 +1015,7 @@
 
     ensureFBOs(targetW, targetH);
     resetPanZoom();
+    requestRender();
   }
 
   function resetPanZoom() {
@@ -1279,8 +1282,8 @@
   const histSampleCtx = histSampleCanvas.getContext("2d", { willReadFrequently: true });
   let lastHistTime = 0;
 
-  function updateHistogram(now) {
-    if (now - lastHistTime < 100) return;
+  function updateHistogram(now, force = false) {
+    if (!force && now - lastHistTime < 100) return;
     lastHistTime = now;
     if (!displayCanvas.width || !displayCanvas.height) return;
 
@@ -1339,22 +1342,47 @@
 
   let frameCount = 0;
   let lastFpsTick = performance.now();
+  let renderDirty = true;
+  let rafScheduled = false;
+  let lastRenderTimeSec = 0;
+
+  function needsContinuousLoop() {
+    return Boolean(state.activeShaderId && !state.holdRaw);
+  }
+
+  function requestRender() {
+    renderDirty = true;
+    if (!rafScheduled) {
+      rafScheduled = true;
+      window.requestAnimationFrame(renderLoop);
+    }
+  }
 
   function renderLoop(now) {
-    if (sourceTexture && displayCanvas.width > 0 && displayCanvas.height > 0) {
-      compositeFrameToTarget(displayCanvas, displayCtx, displayCanvas.width, displayCanvas.height, now * 0.001, true, isAtmoDragging);
-      updateHistogram(now);
+    rafScheduled = false;
+    const continuous = needsContinuousLoop();
+    if (sourceTexture && displayCanvas.width > 0 && displayCanvas.height > 0 && (renderDirty || continuous)) {
+      renderDirty = false;
+      if (continuous) lastRenderTimeSec = now * 0.001;
+      compositeFrameToTarget(displayCanvas, displayCtx, displayCanvas.width, displayCanvas.height, lastRenderTimeSec, true, isAtmoDragging);
+      updateHistogram(now, !continuous && !isAtmoDragging);
     }
 
-    frameCount++;
-    if (now - lastFpsTick >= 500) {
-      const fps = Math.round((frameCount * 1000) / (now - lastFpsTick));
-      if (hudFpsEl) hudFpsEl.textContent = `${fps} FPS`;
+    if (continuous) {
+      frameCount++;
+      if (now - lastFpsTick >= 500) {
+        const fps = Math.round((frameCount * 1000) / (now - lastFpsTick));
+        if (hudFpsEl) hudFpsEl.textContent = `${fps} FPS`;
+        frameCount = 0;
+        lastFpsTick = now;
+      }
+      rafScheduled = true;
+      window.requestAnimationFrame(renderLoop);
+    } else {
       frameCount = 0;
       lastFpsTick = now;
+      if (hudFpsEl) hudFpsEl.textContent = isAtmoDragging ? "LIVE" : "READY";
     }
-    pushHistory();
-    window.requestAnimationFrame(renderLoop);
   }
 
   // =========================================================================
@@ -1714,6 +1742,7 @@
 
   // Inspector tabs
   function switchInspectorTab(target) {
+    activeInspectorTab = target || "grade";
     document.querySelectorAll("[data-dr-tab]").forEach((b) => {
       const active = b.getAttribute("data-dr-tab") === target;
       b.classList.toggle("is-active", active);
@@ -1722,6 +1751,7 @@
     document.querySelectorAll("[data-dr-panel]").forEach((panel) => {
       panel.hidden = panel.getAttribute("data-dr-panel") !== target;
     });
+    if (typeof updateSunReticlePosition === "function") updateSunReticlePosition();
   }
 
   document.querySelectorAll("[data-dr-tab]").forEach((btn) => {
@@ -1736,6 +1766,7 @@
       const num = parseFloat(el.value);
       state[stateKey] = cfg.scale ? num * cfg.scale : num;
       valEl.textContent = cfg.fmt(num);
+      requestRender();
     });
     el.addEventListener("change", () => pushHistory());
 
@@ -1774,6 +1805,7 @@
       btn.classList.toggle("active", parseInt(btn.dataset.lut, 10) === idx);
     });
     updateHudLabel();
+    requestRender();
   }
 
   function updateHudLabel() {
@@ -1826,7 +1858,13 @@
       atmoSunCoordsEl.textContent = `${modeTag} ${Math.round(sx * 100)}% · ${Math.round(sy * 100)}%`;
     }
     if (sunReticleEl) {
-      const visible = state.atmo.enabled && state.atmo.presetId === "7am" && showSunReticle && !state.holdRaw;
+      const visible =
+        state.atmo.enabled &&
+        state.atmo.presetId === "7am" &&
+        activeInspectorTab === "atmo" &&
+        showSunReticle &&
+        !state.holdRaw &&
+        !state.splitEnabled;
       sunReticleEl.hidden = !visible;
       // Keep handle clamped inside canvas edges when dragged off-frame so user can always grab it back
       const clampedX = Math.max(0.03, Math.min(0.97, sx));
@@ -1857,6 +1895,7 @@
     state.atmo.sunPosition = pos;
     state.atmo.sunAutoDetected = true;
     updateSunReticlePosition();
+    requestRender();
     if (announce) {
       showToast(`Auto Sun detected (${Math.round(pos[0] * 100)}%, ${Math.round(pos[1] * 100)}%)`);
     }
@@ -1957,6 +1996,7 @@
 
     updateSunReticlePosition();
     updateHudLabel();
+    requestRender();
   }
 
   function selectAtmoPreset(presetId, announce = true) {
@@ -1995,7 +2035,11 @@
     if (!el || !valEl) return;
 
     el.addEventListener("pointerdown", () => { isAtmoDragging = true; });
-    const endDrag = () => { isAtmoDragging = false; };
+    const endDrag = () => {
+      if (!isAtmoDragging) return;
+      isAtmoDragging = false;
+      requestRender();
+    };
     el.addEventListener("pointerup", endDrag);
     el.addEventListener("pointercancel", endDrag);
 
@@ -2006,10 +2050,12 @@
         state.atmo.gradeStrength = 0.25 + 0.75 * (pct * 0.01);
       }
       valEl.textContent = `${Math.round(pct)}%`;
+      requestRender();
     });
 
     el.addEventListener("change", () => {
       isAtmoDragging = false;
+      requestRender();
       pushHistory();
     });
 
@@ -2133,6 +2179,7 @@
       state.atmo.sunPosition = [u, v];
       state.atmo.sunAutoDetected = false;
       updateSunReticlePosition();
+      requestRender();
     });
 
     const endSunDrag = () => {
@@ -2140,6 +2187,7 @@
       draggingSunReticle = false;
       isAtmoDragging = false;
       sunReticleEl.classList.remove("is-dragging");
+      requestRender();
       pushHistory();
     };
     sunReticleEl.addEventListener("pointerup", endSunDrag);
@@ -2209,24 +2257,41 @@
   }
 
   const btnAtmoSave = document.getElementById("btn-atmo-save-preset");
+  const atmoPresetNameInput = document.getElementById("input-atmo-preset-name");
+  function saveCurrentAtmoPreset() {
+    if (!state.atmo || state.atmo.presetId === "none") {
+      showToast("Select an Atmospheric preset first to save a custom look.");
+      return;
+    }
+    const defMap = {
+      "7am": "7 AM Custom",
+      "zero-g": "ZERO-G Custom",
+      "nocturne-mist": "Nocturne Custom",
+      "3am": "3 AM Custom",
+      monsoon: "MONSOON Custom"
+    };
+    const typed = atmoPresetNameInput ? atmoPresetNameInput.value.trim() : "";
+    const name = (typed || defMap[state.atmo.presetId] || "Custom Atmo").slice(0, 28);
+    const list = loadSavedAtmoPresets();
+    list.unshift({
+      id: `atmo_${Date.now()}`,
+      name,
+      params: window.LiminaAtmoEngine.cloneParams(state.atmo)
+    });
+    saveAtmoPresetsList(list.slice(0, 16));
+    if (atmoPresetNameInput) atmoPresetNameInput.value = "";
+    renderAtmoSavedPresets();
+    showToast(`Saved "${name}"`);
+  }
   if (btnAtmoSave) {
-    btnAtmoSave.addEventListener("click", () => {
-      if (!state.atmo || state.atmo.presetId === "none") {
-        showToast("Select 7 AM or Nocturne Mist first to save a custom look.");
-        return;
+    btnAtmoSave.addEventListener("click", saveCurrentAtmoPreset);
+  }
+  if (atmoPresetNameInput) {
+    atmoPresetNameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        saveCurrentAtmoPreset();
       }
-      const defName = state.atmo.presetId === "7am" ? "7 AM Custom" : "Nocturne Custom";
-      const name = (window.prompt("Name this Atmospheric preset:", defName) || "").trim();
-      if (!name) return;
-      const list = loadSavedAtmoPresets();
-      list.unshift({
-        id: `atmo_${Date.now()}`,
-        name: name.slice(0, 28),
-        params: window.LiminaAtmoEngine.cloneParams(state.atmo)
-      });
-      saveAtmoPresetsList(list.slice(0, 16));
-      renderAtmoSavedPresets();
-      showToast(`Saved "${name.slice(0, 28)}"`);
     });
   }
 
@@ -2315,6 +2380,7 @@
         renderLiminaShaderUI();
         renderLiminaShaderSliders();
         updateHudLabel();
+        requestRender();
         pushHistory();
       });
       shaderGridEl.appendChild(btn);
@@ -2345,7 +2411,7 @@
         inp.type = "color";
         inp.className = "dr-color-input";
         inp.value = vals[ctrl.uniform];
-        inp.addEventListener("input", () => { vals[ctrl.uniform] = inp.value; });
+        inp.addEventListener("input", () => { vals[ctrl.uniform] = inp.value; requestRender(); });
         inp.addEventListener("change", () => pushHistory());
         row.append(lbl, inp);
         shaderCtrlEl.appendChild(row);
@@ -2376,6 +2442,7 @@
         const num = parseFloat(slider.value);
         vals[ctrl.uniform] = num;
         valSpan.textContent = num.toFixed(2);
+        requestRender();
       });
       slider.addEventListener("change", () => pushHistory());
 
@@ -2398,6 +2465,7 @@
     renderLiminaShaderUI();
     renderLiminaShaderSliders();
     updateHudLabel();
+    requestRender();
     pushHistory();
   });
 
@@ -2406,6 +2474,7 @@
     if (!id || !liminaFilters[id]) return;
     for (const c of liminaFilters[id].controls) state.shaderValues[id][c.uniform] = c.default;
     renderLiminaShaderSliders();
+    requestRender();
     pushHistory();
     showToast(`Reset ${liminaFilters[id].name} sliders`);
   });
@@ -2546,7 +2615,7 @@
     document.getElementById("ctrl-tint").value = 0;
     document.getElementById("ctrl-saturation").value = 1.0;
     document.getElementById("ctrl-vignette").value = 18;
-    document.querySelectorAll(".hw-slider").forEach((s) => s.dispatchEvent(new Event("input")));
+    document.querySelectorAll(".hw-slider:not(.atmo-slider)").forEach((s) => s.dispatchEvent(new Event("input")));
 
     selectLutPreset(1);
     if (window.LiminaAtmoEngine) {
@@ -2571,6 +2640,8 @@
     btnSplit.classList.toggle("active", state.splitEnabled);
     splitLine.style.display = state.splitEnabled ? "block" : "none";
     splitLine.style.left = `${state.splitPos * 100}%`;
+    updateSunReticlePosition();
+    requestRender();
   });
 
   let draggingSplit = false;
@@ -2584,6 +2655,7 @@
     const rect = displayCanvas.getBoundingClientRect();
     state.splitPos = Math.max(0.02, Math.min(0.98, (e.clientX - rect.left) / rect.width));
     splitLine.style.left = `${state.splitPos * 100}%`;
+    requestRender();
   });
   splitLine.addEventListener("pointerup", () => { draggingSplit = false; });
 
@@ -2592,6 +2664,7 @@
     state.holdRaw = on;
     btnHoldRaw.classList.toggle("active", on);
     updateSunReticlePosition();
+    requestRender();
   };
   btnHoldRaw.addEventListener("pointerdown", () => setRaw(true));
   btnHoldRaw.addEventListener("pointerup", () => setRaw(false));
@@ -2676,10 +2749,12 @@
     stampBtn.textContent = state.burnStamp ? "On" : "Off";
     stampBtn.classList.toggle("primary", state.burnStamp);
     stampBtn.setAttribute("aria-pressed", String(state.burnStamp));
+    requestRender();
     pushHistory();
   });
   stampEraSel.addEventListener("change", () => {
     state.stampEra = stampEraSel.value;
+    requestRender();
     pushHistory();
   });
 
@@ -3034,7 +3109,7 @@
     }
 
     pushHistory();
-    window.requestAnimationFrame(renderLoop);
+    requestRender();
 
     // First-visit mobile notice: remind phone visitors that Darkroom // 3D is best used on a computer
     const MOBILE_NOTICE_KEY = "limina-darkroom-mobile-notice-v1";
