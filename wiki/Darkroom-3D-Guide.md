@@ -6,28 +6,37 @@
 
 ## Grading Pipeline (Multi-Pass WebGL2 + WebGL1)
 
-Every frame passes through a real-time 60 FPS GPU pipeline designed so your export matches the live viewport (**1:1 WYSIWYG**):
+Darkroom // 3D runs an on-demand GPU pipeline for static photos (cutting idle battery/GPU load to near zero while settling instantly at full resolution) and automatically runs live at 60 FPS whenever an animated Limina shader is stacked on top.
 
-1. **Primary Developer (`Grade` Tab)**: Exposure (EV), Contrast, Color Temperature, Tint, Saturation, and Optical Vignette — plus a real-time **256-bin RGB & Luma Histogram Scope** sampled cleanly without mobile GPU stalls.
-2. **Interactive Tone Curve (`Grade` Tab)**: Monotone cubic spline curves for **RGB**, **Red**, **Green**, and **Blue** channels. Tap/click to add control points (up to 10 per channel); double-tap/double-click an interior point to delete it.
-3. **33³ 3D LUT Engine (`Film` Tab)**:
+1. **Atmospheric Post-Processing Engine (`Atmo` Tab — Linear `RGBA16F` Upstream Render Graph)**:
+   Runs in linear half-float space (with automatic `RGBA8` fallback) upstream of the `33³` 3D LUT using a 13-tap Jorge Jimenez Karis anti-aliased downsample, 9-tap 3×3 tent upsample, bloom-guided incandescent bulb-core protection, and 1-LSB TPDF anti-banding dithering:
+   - **`7 AM` (Dawn • Rays + Mist)**: Auto `32×32` upper-frame sun centroid + draggable canvas sun reticle (drag past the frame border for off-frame light angles, toggle **`Sun Disc`** off for pure god rays with no sun orb), artifact-free 2-pass cascaded crepuscular rays (`1,008` effective samples), Orton bloom, joint-bilateral FBM ground mist, and warm dawn shadow lift.
+   - **`ZERO-G` (Cleanroom • Aqua & Rose)**: High-key glacial silver-white normalization, pearlescent White-Mist / Glimmerglass bloom, skin-protected electric aqua-cyan & berry-magenta accent split, airy silver-slate matte shadow lift, and highlight-only micro prismatic glass sheen.
+   - **`Nocturne Mist` (800T • Pro-Mist)**: Color-preserving Pro-Mist diffusion halos, pre-filtered horizontal anamorphic specular streaks, smooth remjet-free tungsten crimson halation, luminance-weighted `f/1.4` optical lens softness, and midnight emerald-teal grading.
+   - **`3 AM` (Deep Fog • Teal Neon)**: 3-tier circular Mie fog scatter (`mipUp[0]` + `mipUp[2]` + `mipUp[4]`), enveloping joint-bilateral nocturnal petrol-cyan fog, selective red/amber/emerald neon survival, moisture softness, and ink-black silhouette depth.
+   - **`MONSOON` (Wet Neon • Matte Indigo)**: Vertical wet-pavement reflection shimmer ribbons confined to the lower road zone, tight electric LED halos, light-caught falling rain streaks (only glistening inside glowing light cones), 4-way cobalt-indigo/emerald/amber/crimson street neon separation, wet specular punch, and lifted dusty charcoal-teal 35mm matte shadows.
+   - Includes collapsible **Render Pass Switches** (low-power/debug), inline **Save Look** (`localStorage`), and **Export / Import JSON** custom preset sharing.
+2. **Primary Developer (`Grade` Tab)**: Exposure (EV), Contrast, Color Temperature, Tint, Saturation, and Optical Vignette — plus a real-time **256-bin RGB & Luma Histogram Scope** sampled cleanly without mobile GPU stalls.
+3. **Interactive Tone Curve (`Grade` Tab)**: Monotone cubic spline curves for **RGB**, **Red**, **Green**, and **Blue** channels. Tap/click to add control points (up to 10 per channel); double-tap/double-click an interior point to delete it.
+4. **33³ 3D LUT Engine (`Film` Tab)**:
    - Built-in procedural `33³` film stocks: **Bypass (Linear)**, **Kodak Portra 400**, **CineStill 800T**, **Fuji Velvia 50**, and **Ilford HP5 B&W**.
    - **Custom `.CUBE` Import**: Load industry-standard 3D `.CUBE` LUT files via `+ Load .CUBE` (or drag & drop a `.CUBE` file directly onto the viewport on PC).
-4. **WYSIWYG Halation & Analog Film Grain (`Film` Tab)**:
-   - Separable Gaussian red-orange highlight halation normalized in UV space so halation spread stays identical at every export resolution.
+5. **Cascaded WYSIWYG Halation & Analog Film Grain (`Film` Tab)**:
+   - Resolution-normalized (`<= 480px` long edge) 4-tap pre-filtered 2-stage Nyquist-continuous separable Gaussian halation — silky smooth with zero echo stripes at every export resolution.
    - Luminance-weighted analog emulsion grain with **ISO 100**, **ISO 400**, and **ISO 800T** film stock response presets.
-5. **Stackable 29 Limina Shaders (`Limina` Tab)**:
-   - Layer any of Limina's 29 found-footage shaders (with all custom GLSL sliders and color pickers) directly on top of your Darkroom film grade.
-6. **Master Export & Camcorder Stamp (`Export` Tab)**:
-   - Optional **Burn-In Camcorder Stamp** (`PLAY ►`, `SP`, battery, live timecode, and era dates: Real Date, `1996`, `1999`, `2004`, or `ERR // ??`).
-   - **Export Resolution Picker** with live pixel dimension readout:
+6. **Stackable 29 Limina Shaders (`Limina` Tab)**:
+   - Layer any of Limina's 29 found-footage shaders (with all custom GLSL sliders and color pickers) directly on top of your Darkroom & Atmospheric grade.
+7. **Streamlined Master Export, Custom Stamps & PNG Watermarks (`Export` Tab)**:
+   - **Custom Burn-In Camcorder Stamp**: Toggle on to customize the top-left label, top-right mode tag (`SP` / `HI-8` / `DV`), timecode/battery/FX-code toggles, era dates (`Real Date`, `1996`, `1999`, `2004`, `ERR // ??`, or **`Custom Date / Text`**), 4 stamp color palettes (`VCR White`, `90s Amber`, `Phosphor`, `Sakura`), and stamp scale (`0.70x–1.60x`).
+   - **Single Streamlined PNG Watermark / Sticker** *(Mobile & Desktop)*: Load any transparent PNG or pick a built-in studio mark (`Limina`, `Paper Saucer`, `Gold Sakura`), drag directly on the viewport or quick-snap (`TL`, `TR`, `CTR`, `BL`, `BR`), tune **Size**, **Opacity**, **Rotation**, and **Blend Mode** (`Normal`, `Screen`, `Overlay`, `Soft Light`), and keep it persisted locally across reloads with 1:1 WYSIWYG scaling.
+   - **Export Resolution Picker** (available on both Mobile and PC) with live pixel dimension readout:
+     - `Original / Max` (**default**, up to **`2400px`** on mobile for iOS memory safety; up to **`4096px`** on desktop GPUs)
      - `Match Preview (1:1 WYSIWYG)`
-     - `480p Retro (640px max)`
-     - `720p Tape HD (1280px max)`
      - `1080p Full HD (1920px max)`
-     - `Original / Max` (up to **`2400px`** on mobile for iOS memory safety; up to **`4096px`** on desktop GPUs)
-   - Formats: **JPG 95%** or **PNG 8-Bit Lossless**.
-   - Actions: **Export & Share / Save** (native OS `Save As` picker on desktop Chromium, iOS/Android Share Sheet on mobile, `<a download>` fallback), **Copy Graded PNG to Clipboard**, and **Save Master to Limina Tapes** (IndexedDB).
+     - `720p Tape HD (1280px max)`
+     - `480p Retro (640px max)`
+   - Formats: **`PNG 8-Bit (Lossless)`** (**default**) or `JPG 95% (Fast, Compact)`.
+   - Actions: Single dynamic primary **Export** button (native OS `Save As` picker on desktop Chromium, iOS/Android Share Sheet on mobile, `<a download>` fallback), plus compact **Copy PNG** and **Save to Tapes** (IndexedDB) buttons.
 
 ---
 
@@ -59,7 +68,7 @@ On PC, Darkroom // 3D unlocks additional studio tools while keeping the mobile t
 | Fit Photo / Reset Zoom | `F` or `0` |
 | Zoom In / Out | `+` / `-` |
 | Previous / Next Photo | `←` / `→` (or `[` / `]`) |
-| Switch Inspector Tabs (`Grade`, `Film`, `Limina`, `Export`) | `1` – `4` |
+| Switch Inspector Tabs (`Grade`, `Film`, `Atmo`, `Limina`, `Export`) | `1` – `5` |
 | Undo / Redo Edit | `Ctrl/Cmd + Z` / `Ctrl/Cmd + Shift + Z` (or `Ctrl + Y`) |
 | Export Master | `Ctrl/Cmd + S` |
 | Copy Graded PNG to Clipboard | `Ctrl/Cmd + C` |

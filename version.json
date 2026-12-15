@@ -1,5 +1,5 @@
 {
-  "version": "2.2.0",
-  "build": "2026-12-07.52",
-  "notes": "Limina v2.2.0 — FX Lab Live Slider Preview overhaul (locked split-pane preview, Presets | Sliders sub-tabs, built-in offline Liminal Corridor Sample Room, Hold RAW comparison & double-tap slider reset); Backrooms VHS granular stretch controls (Anamorphic 1.50, Vertical 0.00 & bi-directional Aspect Stretch H <-> V); and iOS Safari / Standalone PWA cold-launch 100lvh bottom viewport fix."
+  "version": "2.4.0",
+  "build": "2026-12-14.64",
+  "notes": "Limina v2.4.0: Darkroom // 3D RGBA16F Atmospheric Post-Processing Engine with 5 flagship presets (7 AM with artifact-free 2-pass off-frame god rays & Sun Disc toggle, ZERO-G cleanroom white-mist aqua/rose, Nocturne Mist CineStill 800T Pro-Mist, 3 AM petrol-cyan midnight fog, and MONSOON wet-asphalt vertical shimmer & light-caught rain), artifact-free 13-tap Jimenez bloom & cascaded halation, on-demand GPU rendering, Custom Burn-In Camcorder Stamps, single streamlined PNG Watermark / Sticker with canvas drag & studio marks, streamlined Lossless PNG Original/Max default export, first-visit mobile desktop notice, concise Backrooms Level-0 landing page & Tape Log dedication to Arym (@arymidol), Melody H. Song links (@melodyhsong), and optimized Paper Saucer Softworks & Gold Sakura brand emblems."
 }

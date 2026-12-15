@@ -24,10 +24,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>LIMINA — Found Footage Camera Studio</title>
 
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=52">
-  <link rel="apple-touch-icon" href="assets/logo.png?v=52">
-  <link rel="manifest" href="manifest.webmanifest?v=52">
-  <link rel="stylesheet" href="css/styles.css?v=52">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=64">
+  <link rel="apple-touch-icon" href="assets/logo.png?v=64">
+  <link rel="manifest" href="manifest.webmanifest?v=64">
+  <link rel="stylesheet" href="css/styles.css?v=64">
 </head>
 <body class="tab-camera">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -49,8 +49,8 @@
       <!-- Top Camcorder HUD Strip -->
       <header class="pc-landing__hud">
         <div class="pc-landing__hud-left">
-          <span class="pc-landing__channel">CH-00 // LIMINA</span>
-          <span class="pc-landing__meta-chip">V2.2.0</span>
+          <span class="pc-landing__channel">CH-00 // LEVEL 0</span>
+          <span class="pc-landing__meta-chip">V2.4.0</span>
           <span class="pc-landing__meta-chip">OFFLINE PWA</span>
         </div>
         <div class="pc-landing__hud-right">
@@ -88,20 +88,19 @@
         <div class="pc-landing__hero-main">
           <div class="pc-landing__brand-row">
             <div class="desktop-gate__icon-wrap pc-landing__emblem">
-              <img src="assets/logo.png" alt="Limina App Emblem" width="68" height="68">
+              <img src="assets/logo.png?v=64" alt="Limina App Emblem" width="64" height="64">
             </div>
             <div>
-              <span class="desktop-gate__badge">Found Footage &amp; Analog Lab</span>
+              <span class="desktop-gate__badge">LEVEL-0 // FOUND FOOTAGE TERMINAL</span>
               <h1 id="desktop-gate-title" class="pc-landing__title">LIMINA</h1>
-              <p class="pc-landing__tagline">Capture liminal reality. Develop analog masters.</p>
+              <p class="pc-landing__tagline">60 Hz hum. Fluorescent halls. Analog masters.</p>
             </div>
           </div>
 
           <p id="desktop-gate-desc" class="pc-landing__desc">
-            <strong>Limina</strong> is a zero-dependency, 100% offline-first WebGL studio built for shooting
-            <em>Backrooms VHS</em>, <em>Poolrooms</em>, <em>Sublevel CCTV</em>, and <em>Dreamcore</em> found footage —
-            paired with <strong>Darkroom // 3D</strong>, a multi-pass WebGL2 33&sup3; 3D LUT photo grading workstation.
-            Every shader, tone curve, and ambient soundscape runs locally in your browser with zero uploads.
+            Offline WebGL camcorder &amp; <strong>Darkroom // 3D</strong> lab &mdash; 29 found-footage shaders,
+            5 linear <code>RGBA16F</code> atmospheric engines, 33&sup3; <code>.CUBE</code> LUTs, and procedural fluorescent audio.
+            Runs 100% locally. Zero uploads. Zero trace.
           </p>
 
           <div class="pc-landing__cta-row">
@@ -119,7 +118,7 @@
                 <path d="M23 7l-7 5 7 5V7z"></path>
                 <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
               </svg>
-              <span>Launch Camera Studio</span>
+              <span>Launch Camera</span>
             </button>
 
             <button type="button" class="btn btn--ghost pc-landing__cta-sm" id="desktop-copy-url-btn">
@@ -131,14 +130,14 @@
         <!-- Atmospheric Liminal Signal Monitor Card -->
         <aside class="pc-signal-card" aria-label="Featured Liminal Signal Channels">
           <div class="pc-signal-card__head">
-            <span>SIGNAL BUS // 29 SHADERS</span>
+            <span>SIGNAL BUS // TAPE DECK</span>
             <span class="pc-signal-card__live">LOCAL GPU</span>
           </div>
           <div class="pc-signal-list">
             <div class="pc-signal-item">
               <span class="pc-signal-code">CH-00</span>
               <span class="pc-signal-name">Backrooms VHS</span>
-              <span class="pc-signal-tag">Tape &amp; Skew</span>
+              <span class="pc-signal-tag">Anamorphic</span>
             </div>
             <div class="pc-signal-item">
               <span class="pc-signal-code">PLR-37</span>
@@ -151,19 +150,9 @@
               <span class="pc-signal-tag">Fisheye</span>
             </div>
             <div class="pc-signal-item">
-              <span class="pc-signal-code">ANL-96</span>
-              <span class="pc-signal-name">Analog Horror</span>
-              <span class="pc-signal-tag">Dropout</span>
-            </div>
-            <div class="pc-signal-item">
-              <span class="pc-signal-code">DRM-01</span>
-              <span class="pc-signal-name">Dreamcore</span>
-              <span class="pc-signal-tag">Halation</span>
-            </div>
-            <div class="pc-signal-item">
-              <span class="pc-signal-code">FLR-99</span>
-              <span class="pc-signal-name">Thermal / FLIR</span>
-              <span class="pc-signal-tag">Optics</span>
+              <span class="pc-signal-code">ATMO</span>
+              <span class="pc-signal-name">7 AM &middot; ZERO-G &middot; 3 AM &middot; MONSOON</span>
+              <span class="pc-signal-tag">RGBA16F</span>
             </div>
           </div>
           <div class="pc-signal-card__diag" aria-label="Detected environment">
@@ -174,96 +163,114 @@
         </aside>
       </div>
 
-      <!-- Liminal Studio Features Grid -->
+      <!-- Compact Backrooms Spec Strip -->
       <div class="pc-feature-grid" aria-label="Limina Core Capabilities">
         <article class="pc-feature-card">
-          <span class="pc-feature-card__code">01 // REAL-TIME WEBGL</span>
-          <h2>29 Found-Footage Shaders</h2>
-          <p>
-            Four curated banks — <strong>Liminal</strong>, <strong>Retro</strong>, <strong>Aesthetic</strong>, and <strong>Optics</strong> —
-            with live GLSL sliders in FX Lab, diagonal VHS tape skew, favorites (&#9733;), and saved custom looks.
-          </p>
+          <span class="pc-feature-card__code">01 // 29 SHADERS</span>
+          <p>Backrooms VHS, Poolrooms, CCTV, Dreamcore &amp; live FX Lab sliders.</p>
         </article>
 
         <article class="pc-feature-card">
-          <span class="pc-feature-card__code">02 // CROSS-PLATFORM LAB</span>
-          <h2>Darkroom // 3D Photo Lab</h2>
-          <p>
-            Multi-pass WebGL2 <strong>33&sup3; 3D Film LUTs</strong> + custom <code>.CUBE</code> import, RGB spline curves,
-            WYSIWYG halation &amp; grain, folder batch import, drag &amp; drop, <code>Ctrl+V</code> paste, 40-step Undo/Redo, and <strong>4096px</strong> PC exports.
-          </p>
+          <span class="pc-feature-card__code">02 // DARKROOM 3D</span>
+          <p>5 <code>RGBA16F</code> Atmo looks, 33&sup3; <code>.CUBE</code> LUTs, custom stamps, PNG watermarks &amp; 4K PNG.</p>
         </article>
 
         <article class="pc-feature-card">
-          <span class="pc-feature-card__code">03 // ZERO-FILE DSP</span>
-          <h2>Procedural Audio FX &amp; Hum</h2>
-          <p>
-            100% offline Web Audio synthesis generates 60 Hz fluorescent hums, Poolrooms cavern resonance, CCTV buzz,
-            and per-preset mic distortion baked directly into recorded video with zero speaker feedback.
-          </p>
+          <span class="pc-feature-card__code">03 // 60 HZ AUDIO</span>
+          <p>Offline fluorescent hum, cavern reverb &amp; tape mic distortion baked into video.</p>
         </article>
 
         <article class="pc-feature-card">
-          <span class="pc-feature-card__code">04 // AIRPLANE MODE PWA</span>
-          <h2>Camcorder OSD &amp; Local Tapes</h2>
-          <p>
-            Burn-in retro era dates (<code>1996</code>, <code>1999</code>, <code>2004</code>, <code>ERR // ??</code>),
-            Live Glitch Kick, Self-Timer, persistent IndexedDB Tapes, and full offline launch on phone or desktop.
-          </p>
+          <span class="pc-feature-card__code">04 // LOCAL TAPES</span>
+          <p>On-device IndexedDB vault &amp; full Airplane Mode PWA launch.</p>
         </article>
       </div>
 
-      <!-- Creator & Open-Source Repo Strip -->
+      <!-- Tape Log Dedication Strip: Arym -->
+      <div class="pc-dedication-bar" aria-label="App Dedication">
+        <div class="pc-dedication-bar__text">
+          <span class="pc-dedication-bar__badge">TAPE LOG // DEDICATION</span>
+          <p>
+            For <strong>Arym</strong> &mdash; Puerto Rican Kaigai Idol.
+          </p>
+        </div>
+        <div class="pc-creator-bar__links">
+          <a
+            href="https://arymidol.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn--sm"
+          >
+            <span>arymidol.com</span>
+          </a>
+          <a
+            href="https://www.instagram.com/arymidol"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn--ghost btn--sm"
+          >
+            <span>@arymidol</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Creator & Studio Strip -->
       <div class="pc-creator-bar">
         <div class="pc-creator-bar__who">
-          <div class="pc-creator-bar__avatar-wrap">
+          <div class="pc-creator-bar__avatar-wrap pc-creator-bar__sakura">
             <img
-              src="https://github.com/MelodyHSong.png"
-              alt="MelodyHSong GitHub Avatar"
-              width="44"
-              height="44"
+              src="assets/gold-sakura.png?v=64"
+              alt="Melody H. Song Gold Sakura Mark"
+              width="38"
+              height="38"
               class="pc-creator-bar__avatar"
-              onerror="this.style.display='none'; this.nextElementSibling.hidden=false;"
             >
-            <span class="pc-creator-bar__fallback" hidden aria-hidden="true">MH</span>
           </div>
           <div>
             <div class="pc-creator-bar__name">
-              <strong>MelodyHSong</strong>
+              <strong>Melody H. Song</strong>
               <span>Paper Saucer Softworks &middot; Cassiopeia Studios</span>
             </div>
-            <p class="pc-creator-bar__bio">
-              Developer, musician, writer &amp; world builder crafting open-source creative tools and atmospheric web apps.
-            </p>
           </div>
         </div>
 
         <div class="pc-creator-bar__links">
           <a
-            href="https://github.com/MelodyHSong/Limina"
+            href="https://www.melodyhsong.com"
             target="_blank"
             rel="noopener noreferrer"
             class="btn btn--sm"
           >
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
-              <path d="M12 0.5C5.37 0.5 0 5.87 0 12.5c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.29-.01-1.05-.02-2.06-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22 0 1.61-.01 2.9-.01 3.29 0 .32.22.7.83.58C20.57 22.3 24 17.8 24 12.5 24 5.87 18.63 0.5 12 0.5z"></path>
-            </svg>
-            <span>GitHub Repo</span>
+            <span>melodyhsong.com</span>
           </a>
           <a
-            href="https://github.com/MelodyHSong"
+            href="https://www.instagram.com/melodyhsong"
             target="_blank"
             rel="noopener noreferrer"
             class="btn btn--ghost btn--sm"
           >
-            <span>@MelodyHSong</span>
+            <span>@melodyhsong</span>
+          </a>
+          <a
+            href="https://github.com/MelodyHSong/Limina"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn--ghost btn--sm"
+          >
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+              <path d="M12 0.5C5.37 0.5 0 5.87 0 12.5c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.29-.01-1.05-.02-2.06-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22 0 1.61-.01 2.9-.01 3.29 0 .32.22.7.83.58C20.57 22.3 24 17.8 24 12.5 24 5.87 18.63 0.5 12 0.5z"></path>
+            </svg>
+            <span>GitHub</span>
           </a>
         </div>
       </div>
 
       <footer class="desktop-gate__footer pc-landing__footer">
-        <span>&copy; 2026 Paper Saucer Softworks, a division of Cassiopeia Studios. All rights reserved.</span>
-        <span>Limina source code is licensed under the MIT License.</span>
+        <div class="pc-studio-lockup">
+          <img src="assets/paper-saucer-logo.png?v=64" alt="Paper Saucer Softworks Logo" width="44" height="30" class="pc-studio-logo">
+          <span>&copy; 2026 Paper Saucer Softworks, a division of Cassiopeia Studios. All rights reserved.</span>
+        </div>
+        <span>MIT Source Code</span>
       </footer>
     </div>
   </section>
@@ -1346,24 +1353,52 @@ node scripts/sync-passcode.mjs</code></pre>
         </article>
 
         <!-- Developer Profile Card -->
+        <!-- Tape Log Dedication Card: Arym -->
+        <article class="card dedication-card">
+          <span class="tag-badge">TAPE LOG // DEDICATION</span>
+          <h2 class="dedication-card__title">For Arym</h2>
+          <p class="dedication-card__copy">
+            Puerto Rican Kaigai Idol.
+          </p>
+          <div class="btn-group">
+            <a
+              href="https://arymidol.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn--primary"
+              style="flex: 1;"
+            >
+              <span>arymidol.com</span>
+            </a>
+            <a
+              href="https://www.instagram.com/arymidol"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn"
+              style="flex: 1;"
+            >
+              <span>@arymidol</span>
+            </a>
+          </div>
+        </article>
+
+        <!-- Developer Profile -->
         <article class="card dev-profile-card">
           <span class="tag-badge">DEVELOPER PROFILE</span>
           <div class="dev-profile__top">
-            <div class="dev-profile__avatar-wrap">
+            <div class="dev-profile__avatar-wrap dev-profile__sakura">
               <img
-                src="https://github.com/MelodyHSong.png?size=160"
-                alt="MelodyHSong GitHub Avatar"
-                width="64"
-                height="64"
+                src="assets/gold-sakura.png?v=64"
+                alt="Melody H. Song Gold Sakura Mark"
+                width="58"
+                height="58"
                 loading="lazy"
                 class="dev-profile__avatar"
-                onerror="this.style.display='none'; this.nextElementSibling.hidden=false;"
               >
-              <span class="dev-profile__fallback" hidden aria-hidden="true">MH</span>
             </div>
             <div class="dev-profile__meta">
-              <h2 class="dev-profile__name">MelodyHSong</h2>
-              <span class="dev-profile__handle">@MelodyHSong</span>
+              <h2 class="dev-profile__name">Melody H. Song</h2>
+              <span class="dev-profile__handle">@melodyhsong</span>
               <span class="dev-profile__role">Developer | Musician | Writer | World Builder</span>
             </div>
           </div>
@@ -1372,35 +1407,53 @@ node scripts/sync-passcode.mjs</code></pre>
             A passionate creative bringing ideas to life through the magic of writing and code.
           </p>
 
-          <div class="btn-group">
+          <div class="dev-profile__links">
+            <a
+              href="https://www.melodyhsong.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn--primary"
+            >
+              <span>melodyhsong.com</span>
+            </a>
+            <a
+              href="https://www.instagram.com/melodyhsong"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn"
+            >
+              <span>@melodyhsong</span>
+            </a>
             <a
               href="https://github.com/MelodyHSong"
               target="_blank"
               rel="noopener noreferrer"
-              class="btn btn--primary"
-              style="flex: 1;"
+              class="btn"
             >
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
                 <path d="M12 0.5C5.37 0.5 0 5.87 0 12.5c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.29-.01-1.05-.02-2.06-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22 0 1.61-.01 2.9-.01 3.29 0 .32.22.7.83.58C20.57 22.3 24 17.8 24 12.5 24 5.87 18.63 0.5 12 0.5z"></path>
               </svg>
-              <span>View GitHub Profile</span>
+              <span>GitHub</span>
             </a>
-            <button
-              type="button"
-              class="btn"
-              data-copy-target="dev-github-url"
-              aria-label="Copy GitHub profile URL"
-            >
-              Copy URL
-            </button>
-            <span id="dev-github-url" class="sr-only">https://github.com/MelodyHSong</span>
           </div>
         </article>
 
         <!-- License & Legal Notice -->
         <article class="card">
-          <span class="tag-badge">LEGAL &amp; LICENSE</span>
-          <h2>License &amp; Copyright</h2>
+          <div class="studio-card-head">
+            <img
+              src="assets/paper-saucer-logo.png?v=64"
+              alt="Paper Saucer Softworks Logo"
+              width="72"
+              height="49"
+              loading="lazy"
+              class="studio-card-head__logo"
+            >
+            <div>
+              <span class="tag-badge">LEGAL &amp; LICENSE</span>
+              <h2>License &amp; Copyright</h2>
+            </div>
+          </div>
 
           <div class="license-summary">
             <p>
@@ -1678,11 +1731,11 @@ SOFTWARE.</pre>
        ===================================================================== -->
   <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="js/dev-lock.js?v=52" defer></script>
-  <script src="js/filters.js?v=52" defer></script>
-  <script src="js/audio-fx.js?v=52" defer></script>
-  <script src="js/tapes-db.js?v=52" defer></script>
-  <script src="js/camera.js?v=52" defer></script>
-  <script src="js/main.js?v=52" defer></script>
+  <script src="js/dev-lock.js?v=64" defer></script>
+  <script src="js/filters.js?v=64" defer></script>
+  <script src="js/audio-fx.js?v=64" defer></script>
+  <script src="js/tapes-db.js?v=64" defer></script>
+  <script src="js/camera.js?v=64" defer></script>
+  <script src="js/main.js?v=64" defer></script>
 </body>
 </html>

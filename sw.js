@@ -3,26 +3,31 @@
 // (including in Airplane Mode / zero-signal locations) without network errors.
 // Strips Cloudflare Pages' /index.html -> / redirect flag so iOS Safari never
 // throws "Response served by service worker has redirections".
-const CACHE_NAME = "limina-shell-2026-12-07.52";
+const CACHE_NAME = "limina-shell-2026-12-14.64";
 
 const PRECACHE_URLS = [
   "./",
   "./darkroom/",
   "./manifest.webmanifest",
-  "./manifest.webmanifest?v=52",
-  "./css/styles.css?v=52",
-  "./css/darkroom.css?v=52",
-  "./js/dev-lock.js?v=52",
-  "./js/filters.js?v=52",
-  "./js/audio-fx.js?v=52",
-  "./js/tapes-db.js?v=52",
-  "./js/camera.js?v=52",
-  "./js/main.js?v=52",
-  "./js/darkroom.js?v=52",
+  "./manifest.webmanifest?v=64",
+  "./css/styles.css?v=64",
+  "./css/darkroom.css?v=64",
+  "./js/dev-lock.js?v=64",
+  "./js/filters.js?v=64",
+  "./js/audio-fx.js?v=64",
+  "./js/tapes-db.js?v=64",
+  "./js/camera.js?v=64",
+  "./js/main.js?v=64",
+  "./js/darkroom-atmo.js?v=64",
+  "./js/darkroom.js?v=64",
   "./assets/favicon.svg",
-  "./assets/favicon.svg?v=52",
+  "./assets/favicon.svg?v=64",
   "./assets/logo.png",
-  "./assets/logo.png?v=52",
+  "./assets/logo.png?v=64",
+  "./assets/paper-saucer-logo.png",
+  "./assets/paper-saucer-logo.png?v=64",
+  "./assets/gold-sakura.png",
+  "./assets/gold-sakura.png?v=64",
   "./assets/mark.svg"
 ];
 
