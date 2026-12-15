@@ -603,19 +603,26 @@ body.is-locked {
   padding: 0.2rem 0.5rem;
 }
 
-/* LIMINAL FEATURES GRID */
+/* LIMINAL FEATURES GRID (COMPACT BACKROOMS SPEC STRIP) */
 .pc-feature-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.85rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+@media (max-width: 1020px) {
+  .pc-feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .pc-feature-card {
   text-align: left;
-  padding: 0.95rem 1.05rem;
-  border-radius: var(--radius-md);
+  padding: 0.72rem 0.85rem;
+  border-radius: var(--radius-sm);
   background: var(--bg-subtle);
   border: 1px solid var(--border-color);
+  border-top: 2px solid rgba(238, 208, 56, 0.28);
   transition: border-color var(--transition-fast);
 }
 
@@ -626,22 +633,16 @@ body.is-locked {
 .pc-feature-card__code {
   display: inline-block;
   font-family: var(--font-mono);
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
   color: var(--accent);
-  margin-bottom: 0.35rem;
-}
-
-.pc-feature-card h2 {
-  font-size: 0.98rem;
-  color: var(--text-heading);
-  margin-bottom: 0.32rem;
+  margin-bottom: 0.25rem;
 }
 
 .pc-feature-card p {
-  font-size: 0.82rem;
-  line-height: 1.55;
+  font-size: 0.76rem;
+  line-height: 1.48;
   color: var(--text-muted);
 }
 
@@ -649,51 +650,58 @@ body.is-locked {
   color: var(--text-main);
 }
 
-/* DEDICATION & CREATOR STRIP */
+/* TAPE LOG DEDICATION & CREATOR STRIP (LEVEL-0 FLUORESCENT BACKROOMS FEEL) */
 .pc-dedication-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  padding: 0.72rem 1.05rem;
-  border-radius: var(--radius-md);
+  gap: 0.65rem;
+  padding: 0.62rem 0.95rem;
+  border-radius: var(--radius-sm);
   background:
-    linear-gradient(105deg, rgba(238, 208, 56, 0.10), rgba(244, 114, 182, 0.08) 55%, transparent),
+    repeating-linear-gradient(
+      to bottom,
+      rgba(238, 208, 56, 0.03) 0px,
+      rgba(238, 208, 56, 0.03) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    radial-gradient(circle at 12% 50%, rgba(238, 208, 56, 0.12), transparent 58%),
     var(--bg-subtle);
-  border: 1px solid var(--border-color);
-  border-left: 3px solid #f472b6;
+  border: 1px dashed var(--accent-border);
+  border-left: 3px solid var(--accent);
 }
 
 .pc-dedication-bar__text {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.6rem;
+  gap: 0.55rem;
 }
 
 .pc-dedication-bar__badge {
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: 0.62rem;
   font-weight: 800;
   letter-spacing: 0.1em;
-  padding: 0.16rem 0.45rem;
-  border-radius: 4px;
-  background: rgba(244, 114, 182, 0.16);
-  border: 1px solid rgba(244, 114, 182, 0.42);
-  color: #f9a8d4;
-}
-
-:root[data-theme="light"] .pc-dedication-bar__badge {
-  color: #9d174d;
-  background: rgba(244, 114, 182, 0.16);
-  border-color: rgba(157, 23, 77, 0.35);
+  padding: 0.15rem 0.44rem;
+  border-radius: 3px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
 }
 
 .pc-dedication-bar__text p {
   margin: 0;
-  font-size: 0.84rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
   color: var(--text-main);
+}
+
+.pc-dedication-bar__text strong {
+  color: var(--accent);
 }
 
 .pc-creator-bar__sakura {
@@ -3885,21 +3893,32 @@ body.tab-fx:not(.ui-lock-active) #view-fx[hidden] {
 /* Dedication & Developer Profile Cards */
 .dedication-card {
   background:
-    radial-gradient(circle at 92% 18%, rgba(244, 114, 182, 0.14), transparent 52%),
+    repeating-linear-gradient(
+      to bottom,
+      rgba(238, 208, 56, 0.025) 0px,
+      rgba(238, 208, 56, 0.025) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    radial-gradient(circle at 92% 18%, rgba(238, 208, 56, 0.12), transparent 52%),
     var(--card-bg);
-  border-left: 3px solid #f472b6;
+  border: 1px dashed var(--accent-border);
+  border-left: 3px solid var(--accent);
 }
 
 .dedication-card__title {
-  margin: 0.35rem 0 0.25rem;
-  font-size: 1.08rem;
+  margin: 0.3rem 0 0.16rem;
+  font-family: var(--font-mono);
+  font-size: 1.02rem;
+  letter-spacing: 0.04em;
 }
 
 .dedication-card__copy {
-  margin: 0 0 0.85rem;
-  font-size: 0.88rem;
-  line-height: 1.55;
-  color: var(--text-main);
+  margin: 0 0 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--text-muted);
 }
 
 .dev-profile__sakura {
