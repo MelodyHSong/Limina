@@ -17,8 +17,8 @@
   // ☆ 1. App Configuration
   // =========================================================================
   const APP_CONFIG = {
-    version: "2.4.0",             // Must match version.json "version"
-    build: "2026-12-14.64",       // Must match version.json "build"
+    version: "2.4.1-exp",         // Must match version.json "version"
+    build: "2026-12-15.65",       // Must match version.json "build"
     enforceMobileOnly: true,      // Display warning gate on desktop browsers
     desktopMinWidth: 900,         // Width threshold (px) for desktop screens
     allowDesktopOverride: true,   // Set to false in production to hide preview button
