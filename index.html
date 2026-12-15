@@ -24,10 +24,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>LIMINA — Found Footage Camera Studio</title>
 
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=63">
-  <link rel="apple-touch-icon" href="assets/logo.png?v=63">
-  <link rel="manifest" href="manifest.webmanifest?v=63">
-  <link rel="stylesheet" href="css/styles.css?v=63">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=64">
+  <link rel="apple-touch-icon" href="assets/logo.png?v=64">
+  <link rel="manifest" href="manifest.webmanifest?v=64">
+  <link rel="stylesheet" href="css/styles.css?v=64">
 </head>
 <body class="tab-camera">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -49,8 +49,8 @@
       <!-- Top Camcorder HUD Strip -->
       <header class="pc-landing__hud">
         <div class="pc-landing__hud-left">
-          <span class="pc-landing__channel">CH-00 // LIMINA</span>
-          <span class="pc-landing__meta-chip">V2.3.0-EXP</span>
+          <span class="pc-landing__channel">CH-00 // LEVEL 0</span>
+          <span class="pc-landing__meta-chip">V2.4.0</span>
           <span class="pc-landing__meta-chip">OFFLINE PWA</span>
         </div>
         <div class="pc-landing__hud-right">
@@ -88,20 +88,19 @@
         <div class="pc-landing__hero-main">
           <div class="pc-landing__brand-row">
             <div class="desktop-gate__icon-wrap pc-landing__emblem">
-              <img src="assets/logo.png" alt="Limina App Emblem" width="68" height="68">
+              <img src="assets/logo.png?v=64" alt="Limina App Emblem" width="64" height="64">
             </div>
             <div>
-              <span class="desktop-gate__badge">Found Footage &amp; Analog Lab</span>
+              <span class="desktop-gate__badge">LEVEL-0 // FOUND FOOTAGE TERMINAL</span>
               <h1 id="desktop-gate-title" class="pc-landing__title">LIMINA</h1>
-              <p class="pc-landing__tagline">Capture liminal reality. Develop analog masters.</p>
+              <p class="pc-landing__tagline">60 Hz hum. Fluorescent halls. Analog masters.</p>
             </div>
           </div>
 
           <p id="desktop-gate-desc" class="pc-landing__desc">
-            <strong>Limina</strong> is a zero-dependency, 100% offline-first WebGL studio built for shooting
-            <em>Backrooms VHS</em>, <em>Poolrooms</em>, <em>Sublevel CCTV</em>, and <em>Dreamcore</em> found footage —
-            paired with <strong>Darkroom // 3D</strong>, a multi-pass WebGL2 33&sup3; 3D LUT photo grading workstation.
-            Every shader, tone curve, and ambient soundscape runs locally in your browser with zero uploads.
+            Offline WebGL camcorder &amp; <strong>Darkroom // 3D</strong> lab &mdash; 29 found-footage shaders,
+            5 linear <code>RGBA16F</code> atmospheric engines, 33&sup3; <code>.CUBE</code> LUTs, and procedural fluorescent audio.
+            Runs 100% locally. Zero uploads. Zero trace.
           </p>
 
           <div class="pc-landing__cta-row">
@@ -119,7 +118,7 @@
                 <path d="M23 7l-7 5 7 5V7z"></path>
                 <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
               </svg>
-              <span>Launch Camera Studio</span>
+              <span>Launch Camera</span>
             </button>
 
             <button type="button" class="btn btn--ghost pc-landing__cta-sm" id="desktop-copy-url-btn">
@@ -131,14 +130,14 @@
         <!-- Atmospheric Liminal Signal Monitor Card -->
         <aside class="pc-signal-card" aria-label="Featured Liminal Signal Channels">
           <div class="pc-signal-card__head">
-            <span>SIGNAL BUS // 29 SHADERS</span>
+            <span>SIGNAL BUS // TAPE DECK</span>
             <span class="pc-signal-card__live">LOCAL GPU</span>
           </div>
           <div class="pc-signal-list">
             <div class="pc-signal-item">
               <span class="pc-signal-code">CH-00</span>
               <span class="pc-signal-name">Backrooms VHS</span>
-              <span class="pc-signal-tag">Tape &amp; Skew</span>
+              <span class="pc-signal-tag">Anamorphic</span>
             </div>
             <div class="pc-signal-item">
               <span class="pc-signal-code">PLR-37</span>
@@ -151,19 +150,9 @@
               <span class="pc-signal-tag">Fisheye</span>
             </div>
             <div class="pc-signal-item">
-              <span class="pc-signal-code">ANL-96</span>
-              <span class="pc-signal-name">Analog Horror</span>
-              <span class="pc-signal-tag">Dropout</span>
-            </div>
-            <div class="pc-signal-item">
-              <span class="pc-signal-code">DRM-01</span>
-              <span class="pc-signal-name">Dreamcore</span>
-              <span class="pc-signal-tag">Halation</span>
-            </div>
-            <div class="pc-signal-item">
-              <span class="pc-signal-code">FLR-99</span>
-              <span class="pc-signal-name">Thermal / FLIR</span>
-              <span class="pc-signal-tag">Optics</span>
+              <span class="pc-signal-code">ATMO</span>
+              <span class="pc-signal-name">7 AM &middot; ZERO-G &middot; 3 AM &middot; MONSOON</span>
+              <span class="pc-signal-tag">RGBA16F</span>
             </div>
           </div>
           <div class="pc-signal-card__diag" aria-label="Detected environment">
@@ -174,51 +163,35 @@
         </aside>
       </div>
 
-      <!-- Liminal Studio Features Grid -->
+      <!-- Compact Backrooms Spec Strip -->
       <div class="pc-feature-grid" aria-label="Limina Core Capabilities">
         <article class="pc-feature-card">
-          <span class="pc-feature-card__code">01 // REAL-TIME WEBGL</span>
-          <h2>29 Found-Footage Shaders</h2>
-          <p>
-            Four curated banks — <strong>Liminal</strong>, <strong>Retro</strong>, <strong>Aesthetic</strong>, and <strong>Optics</strong> —
-            with live GLSL sliders in FX Lab, diagonal VHS tape skew, favorites (&#9733;), and saved custom looks.
-          </p>
+          <span class="pc-feature-card__code">01 // 29 SHADERS</span>
+          <p>Backrooms VHS, Poolrooms, CCTV, Dreamcore &amp; live FX Lab sliders.</p>
         </article>
 
         <article class="pc-feature-card">
-          <span class="pc-feature-card__code">02 // CROSS-PLATFORM LAB</span>
-          <h2>Darkroom // 3D Photo Lab</h2>
-          <p>
-            Multi-pass WebGL2 <strong>33&sup3; 3D Film LUTs</strong> + custom <code>.CUBE</code> import, RGB spline curves,
-            WYSIWYG halation &amp; grain, folder batch import, drag &amp; drop, <code>Ctrl+V</code> paste, 40-step Undo/Redo, and <strong>4096px</strong> PC exports.
-          </p>
+          <span class="pc-feature-card__code">02 // DARKROOM 3D</span>
+          <p>5 <code>RGBA16F</code> Atmo looks, 33&sup3; <code>.CUBE</code> LUTs, custom stamps, PNG watermarks &amp; 4K PNG.</p>
         </article>
 
         <article class="pc-feature-card">
-          <span class="pc-feature-card__code">03 // ZERO-FILE DSP</span>
-          <h2>Procedural Audio FX &amp; Hum</h2>
-          <p>
-            100% offline Web Audio synthesis generates 60 Hz fluorescent hums, Poolrooms cavern resonance, CCTV buzz,
-            and per-preset mic distortion baked directly into recorded video with zero speaker feedback.
-          </p>
+          <span class="pc-feature-card__code">03 // 60 HZ AUDIO</span>
+          <p>Offline fluorescent hum, cavern reverb &amp; tape mic distortion baked into video.</p>
         </article>
 
         <article class="pc-feature-card">
-          <span class="pc-feature-card__code">04 // AIRPLANE MODE PWA</span>
-          <h2>Camcorder OSD &amp; Local Tapes</h2>
-          <p>
-            Burn-in retro era dates (<code>1996</code>, <code>1999</code>, <code>2004</code>, <code>ERR // ??</code>),
-            Live Glitch Kick, Self-Timer, persistent IndexedDB Tapes, and full offline launch on phone or desktop.
-          </p>
+          <span class="pc-feature-card__code">04 // LOCAL TAPES</span>
+          <p>On-device IndexedDB vault &amp; full Airplane Mode PWA launch.</p>
         </article>
       </div>
 
-      <!-- Dedication Strip: Arym -->
+      <!-- Tape Log Dedication Strip: Arym -->
       <div class="pc-dedication-bar" aria-label="App Dedication">
         <div class="pc-dedication-bar__text">
-          <span class="pc-dedication-bar__badge">DEDICATION</span>
+          <span class="pc-dedication-bar__badge">TAPE LOG // DEDICATION</span>
           <p>
-            Dedicated to <strong>Arym</strong> &mdash; Puerto Rican Kaigai Idol.
+            For <strong>Arym</strong> &mdash; Puerto Rican Kaigai Idol.
           </p>
         </div>
         <div class="pc-creator-bar__links">
@@ -241,15 +214,15 @@
         </div>
       </div>
 
-      <!-- Creator & Open-Source Repo Strip -->
+      <!-- Creator & Studio Strip -->
       <div class="pc-creator-bar">
         <div class="pc-creator-bar__who">
           <div class="pc-creator-bar__avatar-wrap pc-creator-bar__sakura">
             <img
-              src="assets/gold-sakura.png?v=63"
+              src="assets/gold-sakura.png?v=64"
               alt="Melody H. Song Gold Sakura Mark"
-              width="42"
-              height="42"
+              width="38"
+              height="38"
               class="pc-creator-bar__avatar"
             >
           </div>
@@ -258,9 +231,6 @@
               <strong>Melody H. Song</strong>
               <span>Paper Saucer Softworks &middot; Cassiopeia Studios</span>
             </div>
-            <p class="pc-creator-bar__bio">
-              Developer, musician, writer &amp; world builder crafting open-source creative tools and atmospheric web apps.
-            </p>
           </div>
         </div>
 
@@ -297,10 +267,10 @@
 
       <footer class="desktop-gate__footer pc-landing__footer">
         <div class="pc-studio-lockup">
-          <img src="assets/paper-saucer-logo.png?v=63" alt="Paper Saucer Softworks Logo" width="46" height="32" class="pc-studio-logo">
+          <img src="assets/paper-saucer-logo.png?v=64" alt="Paper Saucer Softworks Logo" width="44" height="30" class="pc-studio-logo">
           <span>&copy; 2026 Paper Saucer Softworks, a division of Cassiopeia Studios. All rights reserved.</span>
         </div>
-        <span>Limina source code is licensed under the MIT License.</span>
+        <span>MIT Source Code</span>
       </footer>
     </div>
   </section>
@@ -1383,12 +1353,12 @@ node scripts/sync-passcode.mjs</code></pre>
         </article>
 
         <!-- Developer Profile Card -->
-        <!-- Dedication Card: Arym -->
+        <!-- Tape Log Dedication Card: Arym -->
         <article class="card dedication-card">
-          <span class="tag-badge">DEDICATION</span>
-          <h2 class="dedication-card__title">Dedicated to Arym</h2>
+          <span class="tag-badge">TAPE LOG // DEDICATION</span>
+          <h2 class="dedication-card__title">For Arym</h2>
           <p class="dedication-card__copy">
-            Limina is dedicated to <strong>Arym</strong>, a Puerto Rican Kaigai Idol.
+            Puerto Rican Kaigai Idol.
           </p>
           <div class="btn-group">
             <a
@@ -1418,7 +1388,7 @@ node scripts/sync-passcode.mjs</code></pre>
           <div class="dev-profile__top">
             <div class="dev-profile__avatar-wrap dev-profile__sakura">
               <img
-                src="assets/gold-sakura.png?v=63"
+                src="assets/gold-sakura.png?v=64"
                 alt="Melody H. Song Gold Sakura Mark"
                 width="58"
                 height="58"
@@ -1472,7 +1442,7 @@ node scripts/sync-passcode.mjs</code></pre>
         <article class="card">
           <div class="studio-card-head">
             <img
-              src="assets/paper-saucer-logo.png?v=63"
+              src="assets/paper-saucer-logo.png?v=64"
               alt="Paper Saucer Softworks Logo"
               width="72"
               height="49"
@@ -1761,11 +1731,11 @@ SOFTWARE.</pre>
        ===================================================================== -->
   <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="js/dev-lock.js?v=63" defer></script>
-  <script src="js/filters.js?v=63" defer></script>
-  <script src="js/audio-fx.js?v=63" defer></script>
-  <script src="js/tapes-db.js?v=63" defer></script>
-  <script src="js/camera.js?v=63" defer></script>
-  <script src="js/main.js?v=63" defer></script>
+  <script src="js/dev-lock.js?v=64" defer></script>
+  <script src="js/filters.js?v=64" defer></script>
+  <script src="js/audio-fx.js?v=64" defer></script>
+  <script src="js/tapes-db.js?v=64" defer></script>
+  <script src="js/camera.js?v=64" defer></script>
+  <script src="js/main.js?v=64" defer></script>
 </body>
 </html>

@@ -26,8 +26,9 @@ Darkroom // 3D runs an on-demand GPU pipeline for static photos (cutting idle ba
    - Luminance-weighted analog emulsion grain with **ISO 100**, **ISO 400**, and **ISO 800T** film stock response presets.
 6. **Stackable 29 Limina Shaders (`Limina` Tab)**:
    - Layer any of Limina's 29 found-footage shaders (with all custom GLSL sliders and color pickers) directly on top of your Darkroom & Atmospheric grade.
-7. **Streamlined Master Export & Camcorder Stamp (`Export` Tab)**:
-   - Optional **Burn-In Camcorder Stamp** (`PLAY ►`, `SP`, battery, live timecode, and era dates: Real Date, `1996`, `1999`, `2004`, or `ERR // ??`).
+7. **Streamlined Master Export, Custom Stamps & PNG Watermarks (`Export` Tab)**:
+   - **Custom Burn-In Camcorder Stamp**: Toggle on to customize the top-left label, top-right mode tag (`SP` / `HI-8` / `DV`), timecode/battery/FX-code toggles, era dates (`Real Date`, `1996`, `1999`, `2004`, `ERR // ??`, or **`Custom Date / Text`**), 4 stamp color palettes (`VCR White`, `90s Amber`, `Phosphor`, `Sakura`), and stamp scale (`0.70x–1.60x`).
+   - **Single Streamlined PNG Watermark / Sticker** *(Mobile & Desktop)*: Load any transparent PNG or pick a built-in studio mark (`Limina`, `Paper Saucer`, `Gold Sakura`), drag directly on the viewport or quick-snap (`TL`, `TR`, `CTR`, `BL`, `BR`), tune **Size**, **Opacity**, **Rotation**, and **Blend Mode** (`Normal`, `Screen`, `Overlay`, `Soft Light`), and keep it persisted locally across reloads with 1:1 WYSIWYG scaling.
    - **Export Resolution Picker** (available on both Mobile and PC) with live pixel dimension readout:
      - `Original / Max` (**default**, up to **`2400px`** on mobile for iOS memory safety; up to **`4096px`** on desktop GPUs)
      - `Match Preview (1:1 WYSIWYG)`
