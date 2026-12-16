@@ -673,6 +673,19 @@ body.is-locked {
   border-left: 3px solid var(--accent);
 }
 
+.pc-dedication-bar__who {
+  display: flex;
+  align-items: center;
+  gap: 0.72rem;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.pc-dedication-bar__avatar img {
+  object-fit: cover;
+  object-position: center 22%;
+}
+
 .pc-dedication-bar__text {
   display: flex;
   align-items: center;
@@ -3906,18 +3919,27 @@ body.tab-fx:not(.ui-lock-active) #view-fx[hidden] {
   border-left: 3px solid var(--accent);
 }
 
+.dedication-card__top {
+  margin: 0.45rem 0 0.85rem;
+}
+
+.dedication-card__avatar img {
+  object-fit: cover;
+  object-position: center 22%;
+}
+
 .dedication-card__title {
-  margin: 0.3rem 0 0.16rem;
+  margin: 0;
   font-family: var(--font-mono);
-  font-size: 1.02rem;
+  font-size: 1.04rem;
   letter-spacing: 0.04em;
 }
 
 .dedication-card__copy {
-  margin: 0 0 0.75rem;
+  margin: 0.14rem 0 0;
   font-family: var(--font-mono);
   font-size: 0.78rem;
-  line-height: 1.5;
+  line-height: 1.45;
   color: var(--text-muted);
 }
 

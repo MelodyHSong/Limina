@@ -21,7 +21,7 @@ Built by **Paper Saucer Softworks**, a division of **Cassiopeia Studios**.
   - **Optics (5)**: Thermal / FLIR, Night Vision Gen-1, Infrared Aerochrome, Wireframe, Clean Camera.
 - **Optional Preset Audio FX & Procedural Ambient (100% Offline)**: Off by default and toggleable via the right-rail **Audio FX** button (`FX Off → Distort → Ambient → FX + Amb`) or **Settings**—applies per-preset Web Audio microphone distortion/EQ/echo and synthesized background ambient beds (60 Hz fluorescent hum, Poolrooms cavern resonance, CCTV intercom buzz, RF static, 8-bit crunch, dreamy pads) directly into recorded videos with zero external audio files and zero speaker feedback.
 - **Live FX & Shader Lab**: Keeps the filtered camera feed pinned compactly at the top while you filter by category (`All`, `Liminal`, `Retro`, `Aesthetic`, `Optics`), audition each preset's ambient soundscape, and tune every GLSL uniform slider and custom tint color picker in real time, persisted automatically in `localStorage`.
-- **Cross-Platform Darkroom // 3D Photo Lab (`/darkroom/`, Mobile + PC)**: A dedicated, offline-ready grading studio available on **both mobile** (with a one-time desktop recommendation notice) and **PC / desktop** (directly from the Desktop Gate)—featuring a multi-pass WebGL2 engine with a **Linear Half-Float (`RGBA16F`) Atmospheric Post-Processing Engine (`Atmo` Tab)** featuring **5 flagship presets** (**`7 AM`** warm backlit dawn with 2-pass artifact-free god rays, draggable/off-frame sun origin & optional `Sun Disc` toggle; **`ZERO-G`** high-key cleanroom white-mist with skin-protected aqua/rose split & prismatic sheen; **`Nocturne Mist`** CineStill 800T + Pro-Mist halos & anamorphic streaks; **`3 AM`** deep petrol-cyan midnight fog with 3-tier Mie scatter & selective neon pop; and **`MONSOON`** wet-pavement vertical shimmer, light-caught rain & matte indigo street neon) plus custom JSON preset Save/Export/Import, `33³` 3D Film LUTs (Portra 400, CineStill 800T, Velvia 50, Ilford HP5 + custom `.CUBE` import), interactive `RGB / R / G / B` monotone cubic spline tone curves, Nyquist-continuous cascaded halation & analog grain (`ISO 100/400/800T`), Primary Developer controls, live 256-bin RGB/Luma scope, split-screen wipe + Hold RAW compare, all **29 Limina shaders** stackable on top, burn-in camcorder stamp, Contact Sheet filmstrip synced with IndexedDB Tapes, **40-step Undo/Redo**, on-demand GPU rendering for static photos, streamlined **Lossless PNG at Original / Max** default export (with selectable `Original / Max`, `Match Preview`, `1080p`, `720p`, `480p` & `JPG 95%` on both mobile and PC), and PC workstation utilities (**Open Folder**, **Drag & Drop**, **`Ctrl+V` / `Ctrl+C` clipboard I/O**, native **Save As**, Theme toggle, and **Keyboard Shortcuts** via `?`).
+- **Cross-Platform Darkroom // 3D Photo Lab (`/darkroom/`, Mobile + PC)**: A dedicated, offline-ready grading studio available on **both mobile** (with a one-time desktop recommendation notice) and **PC / desktop** (directly from the Backrooms Level-0 PC Landing Page)—featuring a multi-pass WebGL2 engine with a **Linear Half-Float (`RGBA16F`) Atmospheric Post-Processing Engine (`Atmo` Tab)** featuring **5 flagship presets** (**`7 AM`** warm backlit dawn with 2-pass artifact-free god rays, draggable/off-frame sun origin & `Sun Disc` toggle; **`ZERO-G`** high-key cleanroom white-mist with skin-protected aqua/rose split & prismatic sheen; **`Nocturne Mist`** CineStill 800T + Pro-Mist halos & anamorphic streaks; **`3 AM`** deep petrol-cyan midnight fog with 3-tier Mie scatter & selective neon pop; and **`MONSOON`** wet-pavement vertical shimmer, light-caught rain & matte indigo street neon) plus inline Save Look & JSON Export/Import, `33³` 3D Film LUTs (Portra 400, CineStill 800T, Velvia 50, Ilford HP5 + custom `.CUBE` import), interactive `RGB / R / G / B` monotone cubic spline tone curves, Nyquist-continuous cascaded halation & analog grain (`ISO 100/400/800T`), Primary Developer controls, live 256-bin RGB/Luma scope, split-screen wipe + Hold RAW compare, all **29 Limina shaders** stackable on top, **Custom Burn-In Camcorder Stamps** (custom labels, tags, custom dates, timecode/battery/FX toggles, 4 color palettes & scale), a **Single Streamlined PNG Watermark / Sticker** slot (upload any transparent PNG or 1-tap studio marks with draggable canvas handle, quick snaps, size/opacity/rotation/blend & local persistence on both mobile and PC), Contact Sheet filmstrip synced with IndexedDB Tapes, **40-step Undo/Redo**, on-demand GPU rendering for static photos, streamlined **Lossless PNG at Original / Max** default export (`Original / Max`, `Match Preview`, `1080p`, `720p`, `480p` & `JPG 95%`), and PC workstation utilities (**Open Folder**, **Drag & Drop**, **`Ctrl+V` / `Ctrl+C` clipboard I/O**, native **Save As**, Theme toggle, and **Keyboard Shortcuts** via `?`).
 - **Expanded Studio Tools (Burger Menu)**:
   - **Optional Burn-In Camcorder Stamp**: Bake authentic retro OSD (`REC ●`, `SP`, battery, live timecode, and selectable era dates: Real Date, `1996`, `1999`, `2004`, or `ERR // ??`) directly into exported PNGs and MP4/WebM videos.
   - **Live Glitch Kick, Self-Timer (`3s`/`10s`), Torch / Front Screen-Flash, 3×3 Grid & Pinch-to-Zoom**: Trigger 0.5s VHS tracking tears + audio crackle bursts mid-recording, shoot hands-free with countdown timers, and pinch-zoom directly on the viewfinder.
@@ -56,9 +56,12 @@ Limina/
 ├── version.json            # Live release version & build manifest for auto-updates
 ├── prototype.html          # Original single-file WebGL prototype (reference)
 ├── assets/
+│   ├── arym.jpg            # Arym portrait featured in the Tape Log Dedication
 │   ├── favicon.svg         # Scalable Limina isometric room + viewfinder icon
+│   ├── gold-sakura.png     # Melody H. Song Gold Sakura mark (web-optimized RGBA PNG)
+│   ├── logo.png            # Limina app emblem
 │   ├── mark.svg            # Crisp vector topbar/drawer brand mark
-│   └── logo.png            # Limina app emblem
+│   └── paper-saucer-logo.png # Paper Saucer Softworks emblem (web-optimized RGBA PNG)
 ├── css/
 │   ├── darkroom.css        # Darkroom // 3D tactile industrial studio styles
 │   └── styles.css          # Limina Tape Dark/Fluorescent tokens & studio UI
@@ -223,11 +226,22 @@ LiminaCamera.enableTestSignal(true);
 
 ---
 
+## Dedication
+
+Limina is dedicated to **Arym** — *Puerto Rican Kaigai Idol*.
+
+- **Website:** [https://arymidol.com](https://arymidol.com)
+- **Instagram:** [https://www.instagram.com/arymidol](https://www.instagram.com/arymidol)
+
+---
+
 ## Developer
 
-- **MelodyHSong** — *Developer | Musician | Writer | World Builder*
+- **Melody H. Song** — *Developer | Musician | Writer | World Builder*
 - *"A passionate creative bringing ideas to life through the magic of writing and code."*
 - **Studio:** Paper Saucer Softworks, a division of Cassiopeia Studios
+- **Bio:** [https://www.melodyhsong.com](https://www.melodyhsong.com)
+- **Instagram:** [https://www.instagram.com/melodyhsong](https://www.instagram.com/melodyhsong)
 - **GitHub:** [https://github.com/MelodyHSong](https://github.com/MelodyHSong)
 
 ---
