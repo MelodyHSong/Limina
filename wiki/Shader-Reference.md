@@ -63,4 +63,4 @@ All **29** real-time WebGL 1.0 shaders live in `js/filters.js` and are available
 
 ## Stacking with Darkroom // 3D
 
-In **Darkroom // 3D**, switch to the **Limina** tab (`3` on PC) to layer any of these 29 shaders directly on top of your `33³` 3D LUT, spline tone curve, halation, and film grain — then export with 1:1 WYSIWYG fidelity.
+In **Darkroom // 3D**, switch to the **Limina** tab (`4` on PC) to layer any of these 29 shaders directly on top of your `RGBA16F` Atmospheric preset, `33³` 3D LUT, spline tone curve, halation, and film grain — then export with 1:1 WYSIWYG fidelity.

@@ -24,10 +24,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>LIMINA — Found Footage Camera Studio</title>
 
-  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=64">
-  <link rel="apple-touch-icon" href="assets/logo.png?v=64">
-  <link rel="manifest" href="manifest.webmanifest?v=64">
-  <link rel="stylesheet" href="css/styles.css?v=64">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=66">
+  <link rel="apple-touch-icon" href="assets/logo.png?v=66">
+  <link rel="manifest" href="manifest.webmanifest?v=66">
+  <link rel="stylesheet" href="css/styles.css?v=66">
 </head>
 <body class="tab-camera">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -50,7 +50,7 @@
       <header class="pc-landing__hud">
         <div class="pc-landing__hud-left">
           <span class="pc-landing__channel">CH-00 // LEVEL 0</span>
-          <span class="pc-landing__meta-chip">V2.4.0</span>
+          <span class="pc-landing__meta-chip">V2.4.1</span>
           <span class="pc-landing__meta-chip">OFFLINE PWA</span>
         </div>
         <div class="pc-landing__hud-right">
@@ -88,7 +88,7 @@
         <div class="pc-landing__hero-main">
           <div class="pc-landing__brand-row">
             <div class="desktop-gate__icon-wrap pc-landing__emblem">
-              <img src="assets/logo.png?v=64" alt="Limina App Emblem" width="64" height="64">
+              <img src="assets/logo.png?v=66" alt="Limina App Emblem" width="64" height="64">
             </div>
             <div>
               <span class="desktop-gate__badge">LEVEL-0 // FOUND FOOTAGE TERMINAL</span>
@@ -188,11 +188,22 @@
 
       <!-- Tape Log Dedication Strip: Arym -->
       <div class="pc-dedication-bar" aria-label="App Dedication">
-        <div class="pc-dedication-bar__text">
-          <span class="pc-dedication-bar__badge">TAPE LOG // DEDICATION</span>
-          <p>
-            For <strong>Arym</strong> &mdash; Puerto Rican Kaigai Idol.
-          </p>
+        <div class="pc-dedication-bar__who">
+          <div class="pc-creator-bar__avatar-wrap pc-dedication-bar__avatar">
+            <img
+              src="assets/arym.jpg?v=66"
+              alt="Arym — Puerto Rican Kaigai Idol"
+              width="42"
+              height="42"
+              class="pc-creator-bar__avatar"
+            >
+          </div>
+          <div class="pc-dedication-bar__text">
+            <span class="pc-dedication-bar__badge">TAPE LOG // DEDICATION</span>
+            <p>
+              For <strong>Arym</strong> &mdash; Puerto Rican Kaigai Idol.
+            </p>
+          </div>
         </div>
         <div class="pc-creator-bar__links">
           <a
@@ -200,16 +211,28 @@
             target="_blank"
             rel="noopener noreferrer"
             class="btn btn--sm"
+            aria-label="Arym Official Website"
           >
-            <span>arymidol.com</span>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+            <span>Website</span>
           </a>
           <a
             href="https://www.instagram.com/arymidol"
             target="_blank"
             rel="noopener noreferrer"
             class="btn btn--ghost btn--sm"
+            aria-label="Arym Instagram"
           >
-            <span>@arymidol</span>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+            </svg>
+            <span>Instagram</span>
           </a>
         </div>
       </div>
@@ -219,7 +242,7 @@
         <div class="pc-creator-bar__who">
           <div class="pc-creator-bar__avatar-wrap pc-creator-bar__sakura">
             <img
-              src="assets/gold-sakura.png?v=64"
+              src="assets/gold-sakura.png?v=66"
               alt="Melody H. Song Gold Sakura Mark"
               width="38"
               height="38"
@@ -240,24 +263,37 @@
             target="_blank"
             rel="noopener noreferrer"
             class="btn btn--sm"
+            aria-label="Melody H. Song Bio Website"
           >
-            <span>melodyhsong.com</span>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+            <span>Bio</span>
           </a>
           <a
             href="https://www.instagram.com/melodyhsong"
             target="_blank"
             rel="noopener noreferrer"
             class="btn btn--ghost btn--sm"
+            aria-label="Melody H. Song Instagram"
           >
-            <span>@melodyhsong</span>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+            </svg>
+            <span>Instagram</span>
           </a>
           <a
             href="https://github.com/MelodyHSong/Limina"
             target="_blank"
             rel="noopener noreferrer"
             class="btn btn--ghost btn--sm"
+            aria-label="Limina GitHub Repository"
           >
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
               <path d="M12 0.5C5.37 0.5 0 5.87 0 12.5c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.29-.01-1.05-.02-2.06-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22 0 1.61-.01 2.9-.01 3.29 0 .32.22.7.83.58C20.57 22.3 24 17.8 24 12.5 24 5.87 18.63 0.5 12 0.5z"></path>
             </svg>
             <span>GitHub</span>
@@ -267,7 +303,7 @@
 
       <footer class="desktop-gate__footer pc-landing__footer">
         <div class="pc-studio-lockup">
-          <img src="assets/paper-saucer-logo.png?v=64" alt="Paper Saucer Softworks Logo" width="44" height="30" class="pc-studio-logo">
+          <img src="assets/paper-saucer-logo.png?v=66" alt="Paper Saucer Softworks Logo" width="44" height="30" class="pc-studio-logo">
           <span>&copy; 2026 Paper Saucer Softworks, a division of Cassiopeia Studios. All rights reserved.</span>
         </div>
         <span>MIT Source Code</span>
@@ -1356,10 +1392,22 @@ node scripts/sync-passcode.mjs</code></pre>
         <!-- Tape Log Dedication Card: Arym -->
         <article class="card dedication-card">
           <span class="tag-badge">TAPE LOG // DEDICATION</span>
-          <h2 class="dedication-card__title">For Arym</h2>
-          <p class="dedication-card__copy">
-            Puerto Rican Kaigai Idol.
-          </p>
+          <div class="dev-profile__top dedication-card__top">
+            <div class="dev-profile__avatar-wrap dedication-card__avatar">
+              <img
+                src="assets/arym.jpg?v=66"
+                alt="Arym — Puerto Rican Kaigai Idol"
+                width="58"
+                height="58"
+                loading="lazy"
+                class="dev-profile__avatar"
+              >
+            </div>
+            <div class="dev-profile__meta">
+              <h2 class="dedication-card__title">For Arym</h2>
+              <p class="dedication-card__copy">Puerto Rican Kaigai Idol.</p>
+            </div>
+          </div>
           <div class="btn-group">
             <a
               href="https://arymidol.com"
@@ -1367,8 +1415,14 @@ node scripts/sync-passcode.mjs</code></pre>
               rel="noopener noreferrer"
               class="btn btn--primary"
               style="flex: 1;"
+              aria-label="Arym Official Website"
             >
-              <span>arymidol.com</span>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              <span>Website</span>
             </a>
             <a
               href="https://www.instagram.com/arymidol"
@@ -1376,8 +1430,14 @@ node scripts/sync-passcode.mjs</code></pre>
               rel="noopener noreferrer"
               class="btn"
               style="flex: 1;"
+              aria-label="Arym Instagram"
             >
-              <span>@arymidol</span>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+              </svg>
+              <span>Instagram</span>
             </a>
           </div>
         </article>
@@ -1388,7 +1448,7 @@ node scripts/sync-passcode.mjs</code></pre>
           <div class="dev-profile__top">
             <div class="dev-profile__avatar-wrap dev-profile__sakura">
               <img
-                src="assets/gold-sakura.png?v=64"
+                src="assets/gold-sakura.png?v=66"
                 alt="Melody H. Song Gold Sakura Mark"
                 width="58"
                 height="58"
@@ -1398,7 +1458,6 @@ node scripts/sync-passcode.mjs</code></pre>
             </div>
             <div class="dev-profile__meta">
               <h2 class="dev-profile__name">Melody H. Song</h2>
-              <span class="dev-profile__handle">@melodyhsong</span>
               <span class="dev-profile__role">Developer | Musician | Writer | World Builder</span>
             </div>
           </div>
@@ -1413,24 +1472,37 @@ node scripts/sync-passcode.mjs</code></pre>
               target="_blank"
               rel="noopener noreferrer"
               class="btn btn--primary"
+              aria-label="Melody H. Song Bio Website"
             >
-              <span>melodyhsong.com</span>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              <span>Bio</span>
             </a>
             <a
               href="https://www.instagram.com/melodyhsong"
               target="_blank"
               rel="noopener noreferrer"
               class="btn"
+              aria-label="Melody H. Song Instagram"
             >
-              <span>@melodyhsong</span>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+              </svg>
+              <span>Instagram</span>
             </a>
             <a
               href="https://github.com/MelodyHSong"
               target="_blank"
               rel="noopener noreferrer"
               class="btn"
+              aria-label="Melody H. Song GitHub"
             >
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
                 <path d="M12 0.5C5.37 0.5 0 5.87 0 12.5c0 5.3 3.44 9.8 8.21 11.39.6.11.82-.26.82-.58 0-.29-.01-1.05-.02-2.06-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.33-1.76-1.33-1.76-1.09-.74.08-.73.08-.73 1.2.09 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.49 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22 0 1.61-.01 2.9-.01 3.29 0 .32.22.7.83.58C20.57 22.3 24 17.8 24 12.5 24 5.87 18.63 0.5 12 0.5z"></path>
               </svg>
               <span>GitHub</span>
@@ -1442,7 +1514,7 @@ node scripts/sync-passcode.mjs</code></pre>
         <article class="card">
           <div class="studio-card-head">
             <img
-              src="assets/paper-saucer-logo.png?v=64"
+              src="assets/paper-saucer-logo.png?v=66"
               alt="Paper Saucer Softworks Logo"
               width="72"
               height="49"
@@ -1731,11 +1803,11 @@ SOFTWARE.</pre>
        ===================================================================== -->
   <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
 
-  <script src="js/dev-lock.js?v=64" defer></script>
-  <script src="js/filters.js?v=64" defer></script>
-  <script src="js/audio-fx.js?v=64" defer></script>
-  <script src="js/tapes-db.js?v=64" defer></script>
-  <script src="js/camera.js?v=64" defer></script>
-  <script src="js/main.js?v=64" defer></script>
+  <script src="js/dev-lock.js?v=66" defer></script>
+  <script src="js/filters.js?v=66" defer></script>
+  <script src="js/audio-fx.js?v=66" defer></script>
+  <script src="js/tapes-db.js?v=66" defer></script>
+  <script src="js/camera.js?v=66" defer></script>
+  <script src="js/main.js?v=66" defer></script>
 </body>
 </html>

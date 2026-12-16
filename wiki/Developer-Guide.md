@@ -6,12 +6,12 @@ This guide covers running Limina locally, extending shaders and audio profiles, 
 
 ## 1. Local Development
 
-Clone the repository and switch to `dev` (all development happens on `dev` before merging to `main`):
+Clone the repository and use the 3-tier branch workflow (`experimental` → `dev` → `main`):
 
 ```bash
 git clone https://github.com/MelodyHSong/Limina.git
 cd Limina
-git checkout dev
+git checkout experimental
 ```
 
 Serve the project root over HTTP (no build step):
@@ -93,11 +93,12 @@ Whenever cached runtime files (`index.html`, `darkroom/index.html`, `css/*`, `js
    - `sw.js` (`CACHE_NAME` and `PRECACHE_URLS` — keep `"./"` and `"./darkroom/"`, never `./index.html`)
    - `index.html`
    - `darkroom/index.html`
+   - `js/darkroom.js` (built-in studio watermark `?v=N` URLs)
    - `js/main.js` (`APP_CONFIG.version` & `APP_CONFIG.build`)
    - `version.json`
 2. Run syntax checks on all JS files:
    ```bash
-   node --check sw.js js/main.js js/camera.js js/filters.js js/audio-fx.js js/tapes-db.js js/darkroom.js js/dev-lock.js
+   node --check sw.js js/main.js js/camera.js js/filters.js js/audio-fx.js js/tapes-db.js js/darkroom-atmo.js js/darkroom.js js/dev-lock.js
    ```
 3. Verify balanced HTML tags, unique element IDs, CSS brace balance, and both **Tape Dark** & **Fluorescent Light** themes on mobile (`390×844`) and desktop (`1440×900`).
 

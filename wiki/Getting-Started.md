@@ -30,11 +30,13 @@ Once cached, Limina boots, shoots filtered photos/videos, runs procedural Audio 
 
 ## On PC / Desktop (Windows, macOS, Linux)
 
-Visiting Limina from a desktop browser opens the **Limina PC Landing Page**, giving you direct access to both studios:
+Visiting Limina from a desktop browser opens the concise **Backrooms Level-0 PC Landing Page** (`CH-00 // LEVEL 0`), giving you direct access to both studios:
 
-1. **Open Darkroom // 3D (`/darkroom/`)**: Launches the full PC photo grading workstation with **Open Folder** batch import, **Drag & Drop** (photos and `.CUBE` LUTs), **`Ctrl+V`** clipboard paste, **Copy Graded PNG**, native **Save As** picker, **4096px** master exports, 40-step **Undo/Redo**, and full **Keyboard Shortcuts** (`?`).
-2. **Launch Camera Studio**: Opens Limina's live WebGL camcorder and FX Lab directly in a centered desktop studio frame using your PC webcam or virtual camera — with a top utility bar to jump to Darkroom // 3D or return to the landing page.
+1. **Open Darkroom // 3D (`/darkroom/`)**: Launches the full PC photo grading workstation with the **5-preset `RGBA16F` Atmospheric Engine**, **Open Folder** batch import, **Drag & Drop** (photos and `.CUBE` LUTs), **`Ctrl+V`** clipboard paste, **Copy PNG**, Custom Burn-In Camcorder Stamps, draggable PNG Watermarks, native **Save As** picker, **Lossless PNG at Original / Max** (up to `4096px` on PC / `2400px` on mobile), 40-step **Undo/Redo**, and full **Keyboard Shortcuts** (`?`).
+2. **Launch Camera**: Opens Limina's live WebGL camcorder and FX Lab directly in a centered desktop studio frame using your PC webcam or virtual camera — with a top utility bar to jump to Darkroom // 3D or return to the landing page.
 3. **Developer Portal (`🔒`)**: The subtle padlock icon in the top-right HUD opens the passcode-protected Developer Portal for runtime diagnostics, test signal generator, and UI test modals.
+
+> **Mobile Darkroom Tip**: Darkroom // 3D runs locally on phones too (showing a one-time notice recommending a computer for the largest canvas and 4096px exports, with a quick **Copy Link for PC** button).
 
 ---
 
