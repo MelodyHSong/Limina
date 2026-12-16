@@ -1,5 +1,5 @@
 {
-  "version": "2.4.1-exp",
-  "build": "2026-12-15.65",
-  "notes": "Added Arym's portrait (assets/arym.jpg) to the Tape Log Dedication on both PC Landing Page and Mobile Settings, and replaced raw handle/domain text on Arym's and Melody H. Song's profile links with clean labeled icon buttons (Website, Bio, Instagram, GitHub)."
+  "version": "2.4.1",
+  "build": "2026-12-16.66",
+  "notes": "Limina v2.4.1: Added Arym's portrait (assets/arym.jpg) to the Backrooms Tape Log Dedication across PC Landing Page and Mobile Settings, replaced raw handle/domain text on Arym's and Melody H. Song's profile links with clean labeled icon buttons (Website, Bio, Instagram, GitHub), and updated all repository & GitHub Wiki documentation for v2.4."
 }

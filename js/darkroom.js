@@ -2846,9 +2846,9 @@
   const STAMP_STORAGE_KEY = "limina-darkroom-stamp-v1";
   const WM_STORAGE_KEY = "limina-darkroom-watermark-v1";
   const BUILTIN_WATERMARKS = {
-    limina: { url: "../assets/logo.png?v=65", name: "Limina Emblem" },
-    pss: { url: "../assets/paper-saucer-logo.png?v=65", name: "Paper Saucer Softworks" },
-    sakura: { url: "../assets/gold-sakura.png?v=65", name: "Gold Sakura" }
+    limina: { url: "../assets/logo.png?v=66", name: "Limina Emblem" },
+    pss: { url: "../assets/paper-saucer-logo.png?v=66", name: "Paper Saucer Softworks" },
+    sakura: { url: "../assets/gold-sakura.png?v=66", name: "Gold Sakura" }
   };
 
   const stampBtn = document.getElementById("dr-stamp-toggle");

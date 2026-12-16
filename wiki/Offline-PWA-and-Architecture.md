@@ -20,7 +20,8 @@ darkroom/index.html (Cross-Platform Darkroom // 3D Photo Lab)
 ├── css/darkroom.css        # Tactile industrial grading rack, responsive mobile stack & PC workstation styles
 ├── js/filters.js           # Shared 29 WebGL 1.0 shaders (stacked as optional post-pass)
 ├── js/tapes-db.js          # Shared IndexedDB Tapes hydration & Master save
-└── js/darkroom.js          # Multi-pass WebGL2 engine (33³ 3D LUTs, .CUBE, curves, halation, grain, PC I/O)
+├── js/darkroom-atmo.js     # Shared Linear Half-Float (RGBA16F) WebGL2 Atmospheric Engine (5 presets)
+└── js/darkroom.js          # Multi-pass WebGL2 engine (33³ LUTs, .CUBE, curves, cascaded halation, stamps, PNG watermarks)
 ```
 
 ---
@@ -31,11 +32,10 @@ darkroom/index.html (Cross-Platform Darkroom // 3D Photo Lab)
 - Runs a lightweight **WebGL 1.0** pipeline for maximum compatibility across mobile GPUs.
 - Handles `Full Sensor`, `4:3`, `16:9`, and `9:16` framing, `24p / 30p / 60p` and authentic NTSC interlaced (`29.97i / 59.94`) timing, hardware/digital zoom, live Glitch Kick (`uGlitchKick`), and optional 2D canvas OSD burn-in compositing for `MediaRecorder`.
 
-### Darkroom // 3D (`js/darkroom.js`)
-- Runs a **WebGL 2.0** multi-pass framebuffer pipeline (`TEXTURE_3D` for `33³` LUTs, `1D` spline curve LUT texture, highlight extract FBO, separable Gaussian horizontal + vertical halation blur FBOs, and final composite pass with resolution-independent grain & vignette).
-- Chains an offscreen **WebGL 1.0** pass whenever one of the **29 Limina shaders** is stacked on top.
-- **60 FPS Mobile Optimization**: Pre-scales uploaded photos once on import (`<= 1440px` live preview, `<= 2400px` mobile / `<= 4096px` desktop export) and uploads textures to GPU memory once on negative activation rather than per frame.
-- **WYSIWYG Resolution Independence**: Normalizes film grain coordinates and Limina shader `uResolution` to a fixed `900px` reference height and computes halation blur steps in normalized UV space (`1 / 450`, aspect-corrected) so exports at any resolution look virtually identical to the live preview.
+### Darkroom // 3D (`js/darkroom-atmo.js` + `js/darkroom.js`)
+- **Upstream Linear Half-Float (`RGBA16F`) Atmospheric Engine (`js/darkroom-atmo.js`)**: Probes `EXT_color_buffer_half_float` / `EXT_color_buffer_float` with automatic `RGBA8` fallback and lazy FBO pooling (`dispose()` on `pagehide` / `webglcontextlost`). Runs 11 GLSL ES 3.00 shaders including a **13-tap Jorge Jimenez Karis anti-aliased downsample**, **9-tap 3×3 tent upsample**, **2-pass cascaded crepuscular rays** (`1,008` effective samples + off-frame origin & `Sun Disc` toggle), pre-filtered horizontal anamorphic & vertical wet-pavement shimmer passes, luminance-guided joint-bilateral FBM mist, bloom-guided white-core warmth protection, and **1-LSB TPDF anti-banding dithering** before handing off upstream of Darkroom's `33³` 3D LUT.
+- **Downstream Film & Master Engine (`js/darkroom.js`)**: Runs `TEXTURE_3D` (`33³` LUTs), `1D` spline curve LUT texture, a **resolution-normalized (`<= 480px`) 4-tap pre-filtered 2-stage Nyquist-continuous separable Gaussian halation cascade** (zero echo stripes across all resolutions), resolution-independent analog grain & vignette, optional **WebGL 1.0 29-shader overlay**, and normalized 2D compositing for **Custom Burn-In Camcorder Stamps** and **PNG Watermarks / Stickers**.
+- **On-Demand Static GPU Rendering**: Renders static photos strictly on state changes (`requestRender()`, settling to `READY` at ~0% idle GPU/battery load, with `0.5×` interactive drag scaling during active Atmo drags and instant `1.0×` settle on release) and automatically switches to live 60 FPS whenever an animated Limina shader is stacked on top.
 
 ---
 
